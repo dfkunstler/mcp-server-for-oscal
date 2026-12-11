@@ -22,13 +22,13 @@ from mcp_server_for_oscal.tools.list_oscal_resources import (
 from mcp_server_for_oscal.tools.oscal_store import ORIGIN_BUNDLED, ORIGIN_USER, OscalStore
 
 PAGE_KEYS = {"items", "total", "offset", "limit", "hasMore"}
-BUNDLED_ENTRY_COUNT = 82
+BUNDLED_ENTRY_COUNT = 90
 BUNDLED_CATEGORIES = {
-    "Content": 11,
-    "Tools": 50,
+    "Content": 12,
+    "Tools": 55,
     "Articles and Blog Posts": 17,
     "Presentations and Talks": 2,
-    "Other Resources": 2,
+    "Other Resources": 4,
 }
 
 
