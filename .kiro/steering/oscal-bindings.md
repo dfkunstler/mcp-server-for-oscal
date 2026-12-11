@@ -19,10 +19,13 @@ This project uses `oscal-bindings` (imported as `oscal_bindings`) for OSCAL mode
 ### 2. Validation
 - Model validation is strict: models forbid extra fields, so unknown properties fail
 - Use `model_validate` instead of writing custom OSCAL validation logic
-- Validate with `model_validate(dict)` (`json.loads` first). Don't use `model_validate_json` on user content: upstream cairn-proofs/oscal-bindings-python#6 makes the JSON path silently drop keys spelled with Python field names (e.g. `document_ids`), while the dict path rejects them. Reported on pydantic 2.13.x; still reproduces on the project's pydantic 2.14.1
+- Validate with `model_validate(dict)` (`json.loads` first) so every validation site takes the same input; `tests/test_oscal_bindings_upgrade.py` rejects `model_validate_json`. The original reason, upstream cairn-proofs/oscal-bindings-python#6 (the JSON path dropped keys spelled with Python field names), is fixed in 0.4.0 with pydantic 2.14.2 or later
+- `model_validate` checks the JSON Schema datatypes, patterns, and enums. Since 0.6.0 that includes the OSCAL patterns and the RFC grammars of `uri`, `uri-reference`, `email-address`, and `date-time-with-timezone`
+- `model_validate` does not run the 0.7.0 metaschema constraint checks (`constraint_failure` entries) or reject duplicate JSON keys. Only `parse_*`, `validate_oscal`, and `OscalDoc` do
 
 ### 3. Data shapes
-- Datetimes keep their timezone offset; don't normalize them
+- Date-time fields are `OscalDateTime` (a `datetime` subclass, since 0.6.0) that keeps the text as read, including the offset and every fraction digit; don't normalize them
+- `uri`, `uri-reference`, and `email-address` fields hold a `str` (since 0.6.0), not `AnyUrl` or `EmailStr`
 - Array-valued fields can be `RootModel` wrappers (e.g. `MappingCollectionMappings` for mapping-collection `mappings`). Unwrap with `getattr(x, "root", x)` before treating them as a list
 - Catalog groups are two classes: `CatalogGroupWithControls` and `CatalogGroupWithGroups` (union alias `CatalogGroup`). Handle both
 - Closed-enum fields hold `Enum` members, not strings. Compare with `.value` (or the member); `str()` on a member doesn't return the OSCAL value
