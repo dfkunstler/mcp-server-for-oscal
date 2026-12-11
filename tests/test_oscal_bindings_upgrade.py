@@ -3,9 +3,10 @@
 Feature: upgrade-oscal-bindings-0-3-1. Sections:
 
 1. Source scan (Requirement 3.5): the Server validates OSCAL through ``model_validate(dict)``
-   only. ``model_validate_json`` is banned because upstream cairn-proofs/oscal-bindings-python#6
-   makes the JSON path silently drop keys spelled with Python field names, and the union
-   ``parse_*`` helpers are banned because they bypass ``MODEL_MAP``.
+   only, so every validation site takes the same input. ``model_validate_json`` was first banned
+   for upstream cairn-proofs/oscal-bindings-python#6 (the JSON path dropped keys spelled with
+   Python field names), fixed in Bindings 0.4.0. The union ``parse_*`` helpers are banned
+   because they bypass ``MODEL_MAP``.
 2. Property tests (Properties 1-7 of the design).
 3. Enum schema parity (Requirements 4.7, 4.9): closed and open enum value sets in the Bindings
    models match the bundled OSCAL JSON Schema (cairn-proofs/oscal-bindings-specs#9).
@@ -768,9 +769,16 @@ _OPEN_ENUM_FIELDS: dict[OSCALModelType, tuple[type[BaseModel], str, str]] = {
     OSCALModelType.ASSESSMENT_PLAN: (oscal_models.Task, "type", "task"),
 }
 
-# Base-datatype patterns of the open sites, as emitted by Bindings 0.3.1 (pydantic-core matches
-# them with Rust regex semantics, where `\p{L}`/`\p{N}` are Unicode categories).
-STRING_PATTERN = r"^\S(.*\S)?$"
+# Base-datatype patterns of the open sites, as emitted by Bindings 0.6.0 and later (pydantic-core
+# matches them with Rust regex semantics, where `\p{L}`/`\p{N}` are Unicode categories and
+# `\u{..}` is a code point). STRING_PATTERN is the OSCAL `StringDatatype` pattern: no leading or
+# trailing whitespace from the listed set and no line break inside. Bindings 0.3.1 used
+# `^\S(.*\S)?$`.
+_STRING_EDGE = (
+    r"[^\t\n\x0b\x0c\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}"
+    r"\u{3000}\u{feff}]"
+)
+STRING_PATTERN = rf"^{_STRING_EDGE}([^\n\r\u{{2028}}\u{{2029}}]*{_STRING_EDGE})?$"
 NCNAME_PATTERN = r"^(\p{L}|_)(\p{L}|\p{N}|[.\-_])*$"
 
 # Letters and digits from early, long-stable Unicode blocks so Python's `unicodedata` and the
@@ -798,6 +806,13 @@ _non_empty_strings = st.one_of(
         _visible,
     ),
 )
+
+
+def _python_regex(pattern: str) -> str:
+    """Rewrite Rust `\\u{hex}` code point escapes as `\\UXXXXXXXX` for the `regex` module."""
+    return regex.sub(r"\\u\{([0-9a-fA-F]+)\}", lambda m: f"\\U{int(m[1], 16):08x}", pattern)
+
+
 _BASE_DATATYPE_VALUES: dict[str, st.SearchStrategy[str]] = {
     STRING_PATTERN: _non_empty_strings,
     NCNAME_PATTERN: _ncnames,
@@ -1043,7 +1058,9 @@ class TestBindingsUpgradeProperties:
         # value of the base datatype (checked with the `regex` module's `\p{...}` support).
         MODEL_MAP[model_type].model_validate(doc[model_type.value])
         assert value not in {m.value for m in enum_cls}
-        assert regex.fullmatch(pattern, value), f"{value!r} does not match {pattern!r}"
+        assert regex.fullmatch(_python_regex(pattern), value), (
+            f"{value!r} does not match {pattern!r}"
+        )
 
         model_level = validator_model_level(model_type, mutated)
         assert model_level["valid"] is True, f"{path} = {value!r}: {model_level['errors']}"
