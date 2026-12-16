@@ -82,11 +82,8 @@ python "$SCRIPT_DIR/update_oscal_metaschema.py" --version "$CURRENT_RELEASE_VERS
 # -j flattens directory structure (junk paths), -o overwrites existing files
 echo "Extracting schema files"
 unzip -j -o "$OSCAL_RELEASE_FILE" "*.json" "*.xsd" -d "$STAGING_DIR" || exit 1
-# Remove all white space from json files
-for json_file in "$STAGING_DIR"/*.json; do
-    jq -c . "$json_file" > "$WORK_DIR/tmpws.json" || exit 1
-    mv "$WORK_DIR/tmpws.json" "$json_file"
-done
+# Keep the files byte-identical to the release (no reformatting), so their SHA-256
+# matches a copy of the same release asset (#63). get_oscal_schema compacts JSON on output.
 # Copy the finished files into the schema directory
 echo "Copying schema files to: $SCHEMAS_DIR"
 cp -f "$STAGING_DIR"/* "$SCHEMAS_DIR"/ || exit 1
