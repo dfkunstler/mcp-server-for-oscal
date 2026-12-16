@@ -14,6 +14,7 @@
 # The script will:
 #   1. Download zip archive of project from GitHub
 #   2. Extracts a subset of content for indexing by bin/build_oscal_db.py
+#   3. Records the archive's upstream commit in OSCAL-Pages-main/SOURCE_COMMIT
 #==============================================================================
 
 # Determine script directory using POSIX-compliant method
@@ -46,6 +47,17 @@ curl -L -o "$DOWNLOAD_DIR"/"$RELEASE_FILE_NAME" $RELEASE_URL || { echo "FAIL 4";
 # unzip: -d specifies destination directory; -o overwrites existing files
 echo "Extracting release zip to: $DEST_DIR"
 unzip -o "${DOWNLOAD_DIR}/${RELEASE_FILE_NAME}" 'OSCAL-Pages-main/src/content/learn/concepts/*' -d "$DEST_DIR" || { echo "FAIL 3"; exit 3; }
+
+# Record the upstream commit of the downloaded archive (#63). GitHub writes the commit
+# SHA as the zip comment. The file has no .md/.json/.zip suffix, so the store does not
+# ingest it. A comment that is not exactly 40 lowercase hex characters stops the run.
+SOURCE_COMMIT=$(unzip -zq "${DOWNLOAD_DIR}/${RELEASE_FILE_NAME}")
+if ! [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "FAIL 5: archive comment is not a commit SHA: '$SOURCE_COMMIT'" >&2
+    exit 5
+fi
+echo "Source commit: $SOURCE_COMMIT"
+printf '%s\n' "$SOURCE_COMMIT" > "$DEST_DIR/OSCAL-Pages-main/SOURCE_COMMIT" || { echo "FAIL 6"; exit 6; }
 
 # Clean up: remove the downloaded archive file
 echo "Cleaning up temporary files..."
