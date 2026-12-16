@@ -10,7 +10,7 @@
 | `main.py` | Creates the `MCPServer` with instructions, configures logging, parses CLI args, validates transport, checks schema integrity, calls `_init_oscal_store()`, `_setup_tools()`, `run()` | `mcp` and `meta` are module globals created at import time |
 | `config.py` | `Config` reads env vars (after `load_dotenv()`); `update_from_args`; `validate_transport`. Singleton `config` | Imported by most modules; tests patch `<module>.config` |
 | `oscal_agent.py` | `create_oscal_agent()` factory (BedrockModel, `ModelRetryStrategy`, `AgentObservabilityHook`), session managers (file/S3), conversation managers (sliding-window/summarizing/null), CLI `main()` with interactive and `--query` modes | Exit codes: 1 = agent creation failure, 2 = integrity failure |
-| `oscal_schemas/` | NIST OSCAL JSON + XSD schemas (minified) + `hashes.json` | Checked at server startup; refresh with `hatch run update-oscal-schemas`, then `hatch run rehash` |
+| `oscal_schemas/` | NIST OSCAL JSON + XSD schemas, byte-identical to the release asset, + `hashes.json` | Checked at server startup; refresh with `hatch run update-oscal-schemas`, then `hatch run rehash` |
 | `oscal_store.db`, `hashes.json` | Pre-built index of bundled content and its SHA-256 | Build artifacts; gitignored |
 
 ## Tools package `src/mcp_server_for_oscal/tools`
@@ -102,7 +102,7 @@ classDiagram
 | `build_oscal_db.py` | `hatch run build-db` (part of `release`) | Rebuilds `oscal_store.db` from `data/component_definitions` and `data/oscal_docs`, indexes everything up front, writes the DB hash into the package `hashes.json` |
 | `update_hashes.py` | `hatch run rehash` | Regenerates a directory's `hashes.json`; `rehash` also runs `git add` on the manifests |
 | `build_mcpb.py` | `hatch run build-mcpb` | Stages `conf/mcpb`, injects version, wheel, and tool list, runs `uv lock`, `npx @anthropic-ai/mcpb@2 validate/pack` |
-| `update-oscal-schemas.sh` | `hatch run update-oscal-schemas` | Downloads the NIST release `CURRENT_RELEASE_VERSION` and minifies the JSON with `jq` |
+| `update-oscal-schemas.sh` | `hatch run update-oscal-schemas` | Downloads the NIST release `CURRENT_RELEASE_VERSION`, verifies its SHA-256, and copies the JSON and XSD schemas unchanged |
 | `refresh-nist-docs.sh` | `release` | Downloads OSCAL-Pages `main` and extracts `src/content/learn/concepts/*` into `data/oscal_docs` |
 | `update-aws-cdefs.sh` | manual | Rebuilds `data/component_definitions/aws-oscal-content-v<ver>.zip` |
 

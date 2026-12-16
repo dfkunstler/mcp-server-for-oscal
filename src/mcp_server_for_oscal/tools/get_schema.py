@@ -67,7 +67,9 @@ def get_oscal_schema(
                 # XSD is XML: return the bundled text as-is (never JSON-parse it).
                 schema_text = schema_file.read()
             else:
-                schema_text = json.dumps(json.load(schema_file))
+                # Compact separators: the bundled file keeps NIST's formatting (#63), and
+                # whitespace in the response only costs tokens.
+                schema_text = json.dumps(json.load(schema_file), separators=(",", ":"))
     except Exception:
         msg = f"failed to open schema {schema_file_name}"
         logger.exception(msg)

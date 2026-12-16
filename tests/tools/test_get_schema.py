@@ -109,7 +109,7 @@ class TestGetSchemaBugCondition:
 
 def expected_json_output(name: str) -> str:
     """Independent oracle for JSON requests: reproduce the tool's exact output from raw bytes."""
-    return json.dumps(json.loads(expected_text(name, "json")))
+    return json.dumps(json.loads(expected_text(name, "json")), separators=(",", ":"))
 
 
 class TestGetSchemaPreservation:
@@ -124,7 +124,7 @@ class TestGetSchemaPreservation:
 
     @pytest.mark.parametrize("model_name", VALID_MODELS)
     def test_json_output_identical(self, model_name):
-        """JSON output is byte-identical to json.dumps(json.load(file)) and parses equal."""
+        """JSON output is byte-identical to compact json.dumps(json.load(file)) and parses equal."""
         result = get_oscal_schema(model_name, "json")
         assert result == expected_json_output(model_name)
         assert json.loads(result) == json.loads(expected_text(model_name, "json"))
