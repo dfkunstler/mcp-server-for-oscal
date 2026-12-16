@@ -22,6 +22,7 @@ from mcp_server_for_oscal.tools.descriptions import (
 )
 from mcp_server_for_oscal.tools.metaschema_common import check_page
 from mcp_server_for_oscal.tools.oscal_store import ORIGIN_USER, OscalStore
+from mcp_server_for_oscal.tools.provenance import documentation_origin
 from mcp_server_for_oscal.tools.utils import (
     budget_page,
     check_line_range,
@@ -150,8 +151,13 @@ def get_oscal_documentation(
     except ValueError as err:
         try_notify_client_error(str(err), ctx)
         raise
+    # NIST pages carry their OSCAL-Pages repository, commit, path, and file SHA-256 (#63).
+    origin = documentation_origin(store.documentation_source(doc.doc_id))
     return lines_within_budget(
-        {"docId": doc.doc_id, "title": doc.title}, doc.lines, start_line, line_count
+        {"docId": doc.doc_id, "title": doc.title, "origin": origin},
+        doc.lines,
+        start_line,
+        line_count,
     )
 
 

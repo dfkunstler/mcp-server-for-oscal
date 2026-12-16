@@ -221,7 +221,8 @@ class TestMetaschemaIntegrityAtStartup:
         assert str(directory) in caplog.text
 
 
-# Every file in the Metaschema bundle: 14 modules, 12 .ent files, README.md, 2 manifests.
+# Every file in the Metaschema bundle: 14 modules, 12 .ent files, README.md, provenance.json,
+# 2 manifests.
 BUNDLE_FILES: tuple[str, ...] = tuple(
     sorted(
         p.relative_to(SRC_PACKAGE_DIR).as_posix()
@@ -262,7 +263,8 @@ class TestSingleByteTamperingProperty:
     """
 
     def test_bundle_has_expected_files(self):
-        assert len(BUNDLE_FILES) == 29  # 14 modules + 12 .ent + README.md + 2 manifests
+        # 14 modules + 12 .ent + README.md + provenance.json + 2 manifests
+        assert len(BUNDLE_FILES) == 30
 
     @given(change=single_byte_changes())
     # Indentation space -> tab in a manifest: the JSON still parses to the same object

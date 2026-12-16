@@ -32,7 +32,8 @@ from mcp_server_for_oscal.tools.metaschema_index import (
     get_index,
 )
 from mcp_server_for_oscal.tools.metaschema_paths import PathAlternative
-from mcp_server_for_oscal.tools.utils import paginate_within_budget, try_notify_client_error
+from mcp_server_for_oscal.tools.provenance import paginate_with_origin
+from mcp_server_for_oscal.tools.utils import try_notify_client_error
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +94,9 @@ def find_references_to(
 
     pairs = find_reference_pairs(bundle, assembly, modules)
     items = [_reference_item(pair) for pair in pairs]
-    return paginate_within_budget(items, offset, limit, truncatable=())
+    return paginate_with_origin(
+        items, offset, limit, truncatable=(), file_keys=("source-file", "index-source-file")
+    )
 
 
 # --------------------------------------------------------------------------------------

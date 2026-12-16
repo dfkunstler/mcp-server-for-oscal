@@ -33,7 +33,8 @@ from mcp_server_for_oscal.tools.metaschema_index import (
     ModelScope,
     get_index,
 )
-from mcp_server_for_oscal.tools.utils import paginate_within_budget, try_notify_client_error
+from mcp_server_for_oscal.tools.provenance import paginate_with_origin
+from mcp_server_for_oscal.tools.utils import try_notify_client_error
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +107,7 @@ def get_definition(
 
     definitions.sort(key=lambda d: (d.key.location.source_file, d.key.location.line))
     items = [_definition_item(scope, d) for d in definitions]
-    return paginate_within_budget(items, offset, limit, truncatable=("remarks",))
+    return paginate_with_origin(items, offset, limit, truncatable=("remarks",))
 
 
 # --------------------------------------------------------------------------------------

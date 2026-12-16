@@ -87,4 +87,8 @@ unzip -j -o "$OSCAL_RELEASE_FILE" "*.json" "*.xsd" -d "$STAGING_DIR" || exit 1
 # Copy the finished files into the schema directory
 echo "Copying schema files to: $SCHEMAS_DIR"
 cp -f "$STAGING_DIR"/* "$SCHEMAS_DIR"/ || exit 1
+# Record where each schema comes from: repository, tag, commit, release asset, member path (#63)
+python "$SCRIPT_DIR/write_schema_provenance.py" --version "$CURRENT_RELEASE_VERSION" \
+    --commit "$CURRENT_RELEASE_COMMIT" --asset "$OSCAL_RELEASE_FILE" \
+    --asset-sha256 "$CURRENT_RELEASE_SHA256" --dest "$SCHEMAS_DIR" || exit 1
 echo "OSCAL schema update completed successfully!"

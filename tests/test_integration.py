@@ -138,8 +138,9 @@ class TestIntegration:
 
         parsed_result = json.loads(result)
         bundled = json.loads((SCHEMA_DIR / "oscal_catalog_schema.json").read_bytes())
-        assert parsed_result == bundled
-        assert "$schema" in parsed_result
+        assert parsed_result["schema"] == bundled
+        assert "$schema" in parsed_result["schema"]
+        assert parsed_result["origin"]["path"] == "json/schema/oscal_catalog_schema.json"
         mock_context.error.assert_not_called()
 
     def test_get_schema_tool_integration_xsd(self):
@@ -149,8 +150,10 @@ class TestIntegration:
         result = get_oscal_schema(ctx=mock_context, model_name="catalog", schema_type="xsd")
 
         expected = (SCHEMA_DIR / "oscal_catalog_schema.xsd").read_bytes().decode("utf-8")
-        assert result == expected
-        assert result.lstrip().startswith("<xs:schema")
+        parsed_result = json.loads(result)
+        assert parsed_result["schema"] == expected
+        assert parsed_result["schema"].lstrip().startswith("<xs:schema")
+        assert parsed_result["origin"]["path"] == "xml/schema/oscal_catalog_schema.xsd"
         mock_context.error.assert_not_called()
 
     def test_list_models_tool_integration(self):

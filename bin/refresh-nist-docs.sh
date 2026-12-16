@@ -46,6 +46,9 @@ curl -L -o "$DOWNLOAD_DIR"/"$RELEASE_FILE_NAME" $RELEASE_URL || { echo "FAIL 4";
 # Extract relevant files from the archive to destination
 # unzip: -d specifies destination directory; -o overwrites existing files
 echo "Extracting release zip to: $DEST_DIR"
+# Remove the previous extraction first: a file deleted upstream must not stay behind and
+# be attributed to the new commit (#63).
+rm -rf "$DEST_DIR/OSCAL-Pages-main"
 unzip -o "${DOWNLOAD_DIR}/${RELEASE_FILE_NAME}" 'OSCAL-Pages-main/src/content/learn/concepts/*' -d "$DEST_DIR" || { echo "FAIL 3"; exit 3; }
 
 # Record the upstream commit of the downloaded archive (#63). GitHub writes the commit

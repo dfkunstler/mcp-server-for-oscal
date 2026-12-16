@@ -1,0 +1,33 @@
+{
+  "repository": "https://github.com/usnistgov/OSCAL",
+  "tag": "v1.2.3",
+  "commit": "e061961c7702afeabffdf5e59894d35e748dade1",
+  "files": {
+    "oscal_assessment-common_metaschema.xml": "src/metaschema/oscal_assessment-common_metaschema.xml",
+    "oscal_assessment-plan_metaschema.xml": "src/metaschema/oscal_assessment-plan_metaschema.xml",
+    "oscal_assessment-results_metaschema.xml": "src/metaschema/oscal_assessment-results_metaschema.xml",
+    "oscal_catalog_metaschema.xml": "src/metaschema/oscal_catalog_metaschema.xml",
+    "oscal_complete_metaschema.xml": "src/metaschema/oscal_complete_metaschema.xml",
+    "oscal_component_metaschema.xml": "src/metaschema/oscal_component_metaschema.xml",
+    "oscal_control-common_metaschema.xml": "src/metaschema/oscal_control-common_metaschema.xml",
+    "oscal_implementation-common_metaschema.xml": "src/metaschema/oscal_implementation-common_metaschema.xml",
+    "oscal_mapping-common_metaschema.xml": "src/metaschema/oscal_mapping-common_metaschema.xml",
+    "oscal_mapping_metaschema.xml": "src/metaschema/oscal_mapping_metaschema.xml",
+    "oscal_metadata_metaschema.xml": "src/metaschema/oscal_metadata_metaschema.xml",
+    "oscal_poam_metaschema.xml": "src/metaschema/oscal_poam_metaschema.xml",
+    "oscal_profile_metaschema.xml": "src/metaschema/oscal_profile_metaschema.xml",
+    "oscal_ssp_metaschema.xml": "src/metaschema/oscal_ssp_metaschema.xml",
+    "shared-constraints/allowed-values-component-type.ent": "src/metaschema/shared-constraints/allowed-values-component-type.ent",
+    "shared-constraints/allowed-values-component_component_link-rel.ent": "src/metaschema/shared-constraints/allowed-values-component_component_link-rel.ent",
+    "shared-constraints/allowed-values-component_component_property-name.ent": "src/metaschema/shared-constraints/allowed-values-component_component_property-name.ent",
+    "shared-constraints/allowed-values-component_component_service.ent": "src/metaschema/shared-constraints/allowed-values-component_component_service.ent",
+    "shared-constraints/allowed-values-component_component_software.ent": "src/metaschema/shared-constraints/allowed-values-component_component_software.ent",
+    "shared-constraints/allowed-values-component_inventory-item_property-name.ent": "src/metaschema/shared-constraints/allowed-values-component_inventory-item_property-name.ent",
+    "shared-constraints/allowed-values-control-group-property-name.ent": "src/metaschema/shared-constraints/allowed-values-control-group-property-name.ent",
+    "shared-constraints/allowed-values-property-name-asset-type-values.ent": "src/metaschema/shared-constraints/allowed-values-property-name-asset-type-values.ent",
+    "shared-constraints/allowed-values-property-name-networked-components.ent": "src/metaschema/shared-constraints/allowed-values-property-name-networked-components.ent",
+    "shared-constraints/allowed-values-responsible-roles-component-production.ent": "src/metaschema/shared-constraints/allowed-values-responsible-roles-component-production.ent",
+    "shared-constraints/allowed-values-responsible-roles-operations.ent": "src/metaschema/shared-constraints/allowed-values-responsible-roles-operations.ent",
+    "shared-constraints/allowed-values-responsible-roles-system.ent": "src/metaschema/shared-constraints/allowed-values-responsible-roles-system.ent"
+  }
+}

@@ -38,6 +38,7 @@ from mcp_server_for_oscal.tools.utils import (
     TRUNCATION_MARK,
     OSCALModelType,
 )
+from tests.provenance_oracle import assert_metaschema_origin
 
 from .test_get_allowed_values import _GONE_ENT, _PROFILE_BODY, _signature_rows
 from .test_metaschema_index import (
@@ -265,7 +266,8 @@ class TestRequiredExamples:
         """Req 10.1, 10.5: the default page is the first 10 matches of the full order."""
         everything = _all_matches("uuid")
         page = get_definition(name="uuid")
-        assert set(page) == {"items", "total", "offset", "limit", "hasMore"}
+        assert set(page) == {"items", "total", "offset", "limit", "hasMore", "origin"}
+        assert_metaschema_origin(page)
         assert page["offset"] == 0
         assert page["limit"] == 10
         assert page["total"] == len(everything)
@@ -422,7 +424,8 @@ def _walk_pages(name: str, model: str | None, kind: Kind | None, limits: list[in
         text = json.dumps(page)  # JSON-serializable
         assert len(text) <= RESPONSE_BUDGET
         assert not _has_null(page)
-        assert set(page) == {"items", "total", "offset", "limit", "hasMore"}
+        assert set(page) == {"items", "total", "offset", "limit", "hasMore", "origin"}
+        assert_metaschema_origin(page)
         if total is None:
             total = page["total"]
         assert page["total"] == total

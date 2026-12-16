@@ -9,7 +9,7 @@ Each tool's description is its docstring: a summary sentence, an optional "Use w
 | Tool | Description |
 |------|-------------|
 | `list_oscal_models` | List all 8 OSCAL model types with metadata (layer, status, descriptions) |
-| `get_oscal_schema` | Retrieve the JSON or XSD schema of one OSCAL model (`model_name` required) |
+| `get_oscal_schema` | Retrieve the JSON or XSD schema of one OSCAL model, with its NIST origin (`model_name` required) |
 | `get_allowed_values` | Look up the values bundled OSCAL Metaschema `allowed-values` constraints permit at a target (e.g. `defined-component/prop/@name`), with per-value namespace and conditions (paginated) |
 | `get_constraints` | List the bundled OSCAL Metaschema constraints (`allowed-values`, `matches`, `index`, `index-has-key`, `is-unique`, `has-cardinality`, `expect`) that apply at a target, with source file and line, optionally filtered by type (paginated) |
 | `find_references_to` | Find the fields, flags, props, and links that bundled OSCAL Metaschema `index-has-key` constraints require to reference a given assembly by key (e.g. what refers to a `component` by UUID), optionally scoped to a model, with source file and line (paginated) |
@@ -22,7 +22,7 @@ Each tool's description is its docstring: a summary sentence, an optional "Use w
 | `get_capability` | Retrieve a single capability by UUID as OSCAL JSON (`uuid` required) |
 | `query_oscal_documentation` | Search OSCAL documentation (Bedrock Knowledge Base when configured, plus local docs) and return `{title, snippet, docId}` passages (paginated within the response budget) |
 | `get_oscal_documentation` | Read a local OSCAL documentation page by `docId` as a verbatim line range (paged by line range within the response budget) |
-| `about` | Server metadata including version and supported OSCAL version |
+| `about` | Server metadata including version, supported OSCAL version, and the NIST source of each bundled file |
 | **Generic document tools (all 8 model types)** | |
 | `list_documents` | List loaded OSCAL documents of one `model_type` with UUID, title, child count, and size (paginated) |
 | `query_documents` | Return loaded OSCAL documents of one `model_type` by UUID or title, or list all, with `childTypeCounts` (paginated) |
@@ -30,6 +30,22 @@ Each tool's description is its docstring: a summary sentence, an optional "Use w
 | **Cross-cutting tools** | |
 | `text_search_oscal` | Full-text search across loaded OSCAL documents and child elements (not documentation) using SQLite FTS5; hits carry the ID to pass to `query_documents` or `get_child_element` (paginated within the response budget) |
 | `get_child_element` | Retrieve a single child element by its identifier (UUID or token ID), with optional parent document scoping |
+
+### NIST origin of results
+
+A result that comes from NIST material carries an `origin` object, so a client can check it against its own copy of the NIST files (#63). Each `origin` has `server-version`. The rest depends on the source:
+
+| Tools | `origin` keys |
+|---|---|
+| `get_oscal_schema` | `repository`, `tag`, `commit`, `release-asset` (e.g. `oscal-1.2.3.zip`), `release-asset-sha256`, `path` (the file's path in the release asset, e.g. `json/schema/oscal_catalog_schema.json`), `sha256` |
+| `get_definition`, `get_constraints`, `get_allowed_values`, `find_references_to`, `get_metaschema_source` | `repository`, `tag`, `commit`, and `files`: one entry per `source-file` (and `index-source-file`) the response cites, with `path` (e.g. `src/metaschema/oscal_catalog_metaschema.xml`) and `sha256` |
+| `get_oscal_documentation` | For an OSCAL-Pages page: `repository`, `commit`, `path`, `sha256`. For other docs (`awesome-oscal.md`, `OSCAL_DOCUMENTS_DIR`): `server-version` only |
+
+- Paged results carry one `origin` per response, not one per item. Items keep their `source-file` and `line`.
+- `sha256` is the SHA-256 of the bundled file, which is byte-identical to the upstream file. A response is a serialization of the file, not its bytes: check a JSON schema by parsing `schema` and comparing it with your copy; an XSD `schema` is the file's exact text.
+- `about` lists every bundled NIST file in `nist-sources`.
+- Sources: `oscal_schemas/provenance.json` (written by `bin/write_schema_provenance.py` from `update-oscal-schemas`), `oscal_metaschema/provenance.json` (written by `bin/update_oscal_metaschema.py`), and the store's `doc_sources` table (filled by `build-db` from `data/oscal_docs/OSCAL-Pages-main/SOURCE_COMMIT`, which `bin/refresh-nist-docs.sh` writes). SHA-256 values of bundled files come from the bundle's `hashes.json`, which is verified at startup.
+- An `origin` never contains a local filesystem path.
 
 ### 1. List OSCAL Models
 **Tool**: `list_oscal_models`
@@ -57,7 +73,7 @@ Retrieves JSON or XSD schemas for OSCAL models. OSCAL schemas are self-documenti
 - `model_name` (str, required): OSCAL model name from `list_oscal_models`, or `"complete"` for all models (very large)
 - `schema_type` (`"json"` | `"xsd"`, default `"json"`): Other values are rejected by input validation
 
-**Returns**: JSON string for `json`; raw XSD (XML) text for `xsd`
+**Returns**: Compact JSON text `{"origin": {...}, "schema": ...}`. For `json`, `schema` is the JSON schema object; for `xsd`, it is the XSD (XML) text, exactly as bundled. See [NIST origin of results](#nist-origin-of-results). The tool builds the JSON text itself because the MCP SDK serializes dict results with two-space indentation, which would make a JSON schema about 50% larger
 
 ---
 
@@ -183,6 +199,7 @@ A Doc_ID is a UUID v5 derived from the document's Origin (`bundled` or `user`) a
 
 **Returns**: Dictionary with:
 - `docId`, `title`: The document's Doc_ID and title
+- `origin`: The NIST source of an OSCAL-Pages page, or `server-version` only for other docs (see [NIST origin of results](#nist-origin-of-results))
 - `start-line`, `end-line`: The 1-based, inclusive line range returned
 - `total-lines`: Number of lines in the document
 - `has-more`: Whether lines follow `end-line`; continue from `end-line` + 1
@@ -291,8 +308,9 @@ Returns metadata about the MCP server itself.
 **Returns**: Dictionary containing:
 - `version`: Server version
 - `keywords`: Server keywords
-- `oscal-version`: Supported OSCAL version (currently 1.2.1)
+- `oscal-version`: Supported OSCAL version, read from the bundled schemas
 - `user-documents-loaded`: Number of documents in the store from `OSCAL_DOCUMENTS_DIR`, counting files unchanged since an earlier scan (0 when unset or the directory is missing)
+- `nist-sources`: One entry per upstream NIST source (the schema release asset, the Metaschema sources, the OSCAL-Pages docs), each with `repository`, `tag` where there is one, `commit`, the release asset where there is one, and `files`, which maps each upstream path to the SHA-256 of the bundled file
 
 ---
 
@@ -410,6 +428,8 @@ The `utils.py` module provides shared functionality:
 - `check_line_range()`, `lines_within_budget()`: Validate and return a budgeted line range (`get_metaschema_source`, `get_oscal_documentation`)
 - `try_notify_client_error()`: Helper for error notifications
 - `verify_package_integrity()`: Package integrity verification
+
+The `provenance.py` module builds the `origin` of each NIST-derived result and `about`'s `nist-sources` from the bundles' `provenance.json` and `hashes.json` files and the store's doc sources. `paginate_with_origin()` wraps `paginate_within_budget()` and keeps the page with its `origin` within `RESPONSE_BUDGET`.
 
 The `descriptions.py` module holds the shared tool text: `ParamDoc`, the reusable `Annotated` parameter aliases (`Offset`, `Limit`, `ParentDocUuid`, `TargetSelector`, and others), `ABOUT_DESCRIPTION`, and the Routing_Guide. The `tool_budget.py` module holds the description size limits and the pure checks the budget tests run.
 

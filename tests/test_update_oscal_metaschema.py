@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import string
 import tempfile
 import zipfile
@@ -340,8 +341,19 @@ class TestUpdateMetaschemaProperty:
                 if rel in prior:
                     expected[rel] = prior[rel]
             readme = after.pop("README.md").decode("utf-8")
+            provenance = json.loads(after.pop("provenance.json"))
             # Exactly the archive's matching files, byte-identical, plus carried manifests
             assert after == expected
+            # provenance.json (#63) maps every bundled file to its repository path
+            assert provenance == {
+                "repository": "https://github.com/usnistgov/OSCAL",
+                "tag": f"v{s.version}",
+                "commit": s.commit,
+                "files": {
+                    rel: f"src/metaschema/{rel}"
+                    for rel in sorted([m.rel for m in s.modules] + list(s.ents))
+                },
+            }
 
             assert f"Tag: v{s.version}\n" in readme
             assert f"Commit: {s.commit}\n" in readme
