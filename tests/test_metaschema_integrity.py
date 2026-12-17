@@ -221,7 +221,8 @@ class TestMetaschemaIntegrityAtStartup:
         assert str(directory) in caplog.text
 
 
-# Every file in the Metaschema bundle: 14 modules, 12 .ent files, README.md, 2 manifests.
+# Every file in the Metaschema bundle: 14 modules, 12 .ent files, README.md, provenance.json,
+# 2 manifests.
 BUNDLE_FILES: tuple[str, ...] = tuple(
     sorted(
         p.relative_to(SRC_PACKAGE_DIR).as_posix()
@@ -247,10 +248,21 @@ def shared_package_dir(tmp_path_factory) -> Path:
 
 @st.composite
 def single_byte_changes(draw) -> tuple[str, int, int]:
-    """A bundle file, a byte offset in it, and a replacement byte != the original."""
+    """A bundle file, a byte offset in it, and a replacement byte != the original.
+
+    Never inside a manifest's ``commit`` value: it is informational (the repository commit
+    that ``update_hashes.py`` ran at) and verification does not check it, so a change there
+    is not expected to fail. Its quotes and key are still drawn.
+    """
     rel = draw(st.sampled_from(BUNDLE_FILES))
     data = (SRC_PACKAGE_DIR / rel).read_bytes()
-    offset = draw(st.integers(min_value=0, max_value=len(data) - 1))
+    skip = range(0)
+    if rel.endswith("hashes.json"):
+        start = data.index(b'"commit": "') + len(b'"commit": "')
+        skip = range(start, data.index(b'"', start))
+    offset = draw(
+        st.integers(min_value=0, max_value=len(data) - 1).filter(lambda o: o not in skip)
+    )
     replacement = draw(st.integers(min_value=0, max_value=255).filter(lambda b: b != data[offset]))
     return rel, offset, replacement
 
@@ -262,7 +274,8 @@ class TestSingleByteTamperingProperty:
     """
 
     def test_bundle_has_expected_files(self):
-        assert len(BUNDLE_FILES) == 29  # 14 modules + 12 .ent + README.md + 2 manifests
+        # 14 modules + 12 .ent + README.md + provenance.json + 2 manifests
+        assert len(BUNDLE_FILES) == 30
 
     @given(change=single_byte_changes())
     # Indentation space -> tab in a manifest: the JSON still parses to the same object

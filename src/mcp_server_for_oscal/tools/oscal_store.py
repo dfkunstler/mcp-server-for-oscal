@@ -216,6 +216,20 @@ _DOC_SEARCH_JOIN: Final = """
 
 
 @dataclass(frozen=True)
+class DocumentationSource:
+    """The upstream source of a bundled documentation file (#63).
+
+    ``path`` is the file's path in ``repository`` at ``commit``; ``sha256`` is the SHA-256
+    of the file bytes that were ingested.
+    """
+
+    repository: str
+    commit: str
+    path: str
+    sha256: str
+
+
+@dataclass(frozen=True)
 class DocumentationText:
     """A Documentation_Document's Doc_ID, title, and text lines (with line endings)."""
 
@@ -623,6 +637,15 @@ class OscalStore:
         try:
             self._conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_documents_origin ON documents(origin, model_type)"
+            )
+            # doc_sources: upstream repository and commit of bundled docs (#63). Additive, and
+            # created only after a successful upgrade, so a failed upgrade changes nothing. An
+            # older DB gets an empty table, and its docs carry no NIST origin.
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS doc_sources ("
+                "name_prefix TEXT PRIMARY KEY, "
+                "repository TEXT NOT NULL, "
+                "commit_sha TEXT NOT NULL)"
             )
             self._conn.commit()
         except sqlite3.Error as exc:
@@ -2671,6 +2694,48 @@ class OscalStore:
             "title": row["title"] or "",
             "snippet": self._extract_like_snippet(description, first, DOC_SNIPPET_CAP),
         }
+
+    # Bundled documentation rows joined with the doc_sources entry whose name_prefix starts
+    # their Relative_Name. Only rows with a recorded file hash have a source.
+    _DOC_SOURCES_SQL: Final = (
+        "SELECT s.repository, s.commit_sha, s.name_prefix, d.relative_name, d.content_hash "
+        "FROM documents d JOIN doc_sources s "
+        "ON substr(d.relative_name, 1, length(s.name_prefix)) = s.name_prefix "
+        "WHERE d.model_type = 'documentation' AND d.origin = ? "
+        "AND d.content_hash IS NOT NULL AND d.content_hash != '' "
+        "AND (? IS NULL OR d.uuid = ?) "
+        "ORDER BY d.relative_name"
+    )
+
+    def set_doc_source(self, name_prefix: str, repository: str, commit: str) -> None:
+        """Record that bundled docs whose Relative_Name starts with ``name_prefix`` come from
+        ``repository`` at ``commit``. The path in the repository is the rest of the name."""
+        self._conn.execute(
+            "INSERT INTO doc_sources (name_prefix, repository, commit_sha) VALUES (?, ?, ?) "
+            "ON CONFLICT(name_prefix) DO UPDATE SET "
+            "repository = excluded.repository, commit_sha = excluded.commit_sha",
+            (name_prefix, repository, commit),
+        )
+        self._conn.commit()
+
+    @staticmethod
+    def _doc_source(row: sqlite3.Row) -> DocumentationSource:
+        return DocumentationSource(
+            repository=row["repository"],
+            commit=row["commit_sha"],
+            path=row["relative_name"][len(row["name_prefix"]) :],
+            sha256=row["content_hash"],
+        )
+
+    def documentation_source(self, doc_id: str) -> DocumentationSource | None:
+        """Return the upstream source of the bundled doc with Doc_ID ``doc_id``, or None."""
+        row = self._conn.execute(self._DOC_SOURCES_SQL, (ORIGIN_BUNDLED, doc_id, doc_id)).fetchone()
+        return None if row is None else self._doc_source(row)
+
+    def documentation_sources(self) -> list[DocumentationSource]:
+        """Return the upstream source of every bundled doc that has one, by path."""
+        rows = self._conn.execute(self._DOC_SOURCES_SQL, (ORIGIN_BUNDLED, None, None)).fetchall()
+        return [self._doc_source(row) for row in rows]
 
     def get_documentation(self, doc_id: str) -> DocumentationText | None:
         """Return the Documentation_Document whose Doc_ID equals ``doc_id``, or None.

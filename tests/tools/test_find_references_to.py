@@ -29,6 +29,7 @@ from mcp_server_for_oscal.tools.metaschema_index import (
 )
 from mcp_server_for_oscal.tools.metaschema_paths import PathAlternative, normalize_target
 from mcp_server_for_oscal.tools.utils import OSCALModelType, paginate
+from tests.provenance_oracle import assert_metaschema_origin, without_origin
 
 from .test_get_allowed_values import _signature_rows
 from .test_metaschema_index import CAT, PROF, _imports, _mod, _module, _write_bundle
@@ -586,7 +587,14 @@ class TestRequiredExamples:
         """Req 9.8: an empty ``assembly`` returns an empty Page_Response."""
         for model in (None, "system-security-plan"):
             page = find_references_to(assembly="", model=model)
-            assert page == {"items": [], "total": 0, "offset": 0, "limit": 25, "hasMore": False}
+            assert without_origin(page) == {
+                "items": [],
+                "total": 0,
+                "offset": 0,
+                "limit": 25,
+                "hasMore": False,
+            }
+            assert_metaschema_origin(page)
 
     def test_offset_past_end_returns_empty_with_total(self):
         total = find_references_to(assembly="component", model="system-security-plan")["total"]

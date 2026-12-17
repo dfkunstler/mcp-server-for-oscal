@@ -26,6 +26,7 @@ BUNDLE = REPO_ROOT / "src" / "mcp_server_for_oscal" / "oscal_metaschema"
 SHARED = "shared-constraints"
 MANIFEST = "hashes.json"
 README = "README.md"
+PROVENANCE = "provenance.json"
 UPDATE_SCRIPT = REPO_ROOT / "bin" / "update-oscal-schemas.sh"
 
 EXPECTED_MODULES = 14
@@ -56,7 +57,8 @@ def file_list_problems(
     expected_modules: int = EXPECTED_MODULES,
     expected_entities: int = EXPECTED_ENTITIES,
 ) -> list[str]:
-    """Check the bundle holds only modules, ``.ent`` files, README, and two manifests."""
+    """Check the bundle holds only modules, ``.ent`` files, README, provenance.json (#63), and
+    two manifests."""
     problems: list[str] = []
     shared = root / SHARED
     modules = entities = 0
@@ -67,7 +69,7 @@ def file_list_problems(
                 problems.append(f"unexpected directory: {path.name}")
         elif MODULE_RE.fullmatch(path.name):
             modules += 1
-        elif path.name not in {README, MANIFEST}:
+        elif path.name not in {README, MANIFEST, PROVENANCE}:
             problems.append(f"unexpected file: {path.name}")
 
     if not shared.is_dir():

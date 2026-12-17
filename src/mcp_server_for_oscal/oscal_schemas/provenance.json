@@ -1,0 +1,27 @@
+{
+  "repository": "https://github.com/usnistgov/OSCAL",
+  "tag": "v1.2.3",
+  "commit": "e061961c7702afeabffdf5e59894d35e748dade1",
+  "release-asset": "oscal-1.2.3.zip",
+  "release-asset-sha256": "eefb4ec5b1383d3b15fca27e0b63bc84b8661d6ee17e4f92acb437606e9ee982",
+  "files": {
+    "oscal_assessment-plan_schema.json": "json/schema/oscal_assessment-plan_schema.json",
+    "oscal_assessment-plan_schema.xsd": "xml/schema/oscal_assessment-plan_schema.xsd",
+    "oscal_assessment-results_schema.json": "json/schema/oscal_assessment-results_schema.json",
+    "oscal_assessment-results_schema.xsd": "xml/schema/oscal_assessment-results_schema.xsd",
+    "oscal_catalog_schema.json": "json/schema/oscal_catalog_schema.json",
+    "oscal_catalog_schema.xsd": "xml/schema/oscal_catalog_schema.xsd",
+    "oscal_complete_schema.json": "json/schema/oscal_complete_schema.json",
+    "oscal_complete_schema.xsd": "xml/schema/oscal_complete_schema.xsd",
+    "oscal_component_schema.json": "json/schema/oscal_component_schema.json",
+    "oscal_component_schema.xsd": "xml/schema/oscal_component_schema.xsd",
+    "oscal_mapping_schema.json": "json/schema/oscal_mapping_schema.json",
+    "oscal_mapping_schema.xsd": "xml/schema/oscal_mapping_schema.xsd",
+    "oscal_poam_schema.json": "json/schema/oscal_poam_schema.json",
+    "oscal_poam_schema.xsd": "xml/schema/oscal_poam_schema.xsd",
+    "oscal_profile_schema.json": "json/schema/oscal_profile_schema.json",
+    "oscal_profile_schema.xsd": "xml/schema/oscal_profile_schema.xsd",
+    "oscal_ssp_schema.json": "json/schema/oscal_ssp_schema.json",
+    "oscal_ssp_schema.xsd": "xml/schema/oscal_ssp_schema.xsd"
+  }
+}

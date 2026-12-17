@@ -2,9 +2,11 @@
 Tests for the get_schema tool.
 """
 
+import hashlib
 import inspect
 import json
 import re
+from importlib.metadata import version
 from pathlib import Path
 from unittest.mock import AsyncMock, mock_open, patch
 
@@ -27,6 +29,36 @@ SCHEMA_TYPES = ["json", "xsd"]
 def expected_text(name: str, schema_type: str) -> str:
     """Independent oracle: the bundled schema file's raw bytes decoded as UTF-8."""
     return (SCHEMA_DIR / f"{schema_names[name]}.{schema_type}").read_bytes().decode("utf-8")
+
+
+def expected_origin(name: str, schema_type: str) -> dict:
+    """Independent oracle for the origin (#63): provenance.json plus a fresh file hash."""
+    file_name = f"{schema_names[name]}.{schema_type}"
+    prov = json.loads((SCHEMA_DIR / "provenance.json").read_text(encoding="utf-8"))
+    return {
+        "server-version": version("mcp-server-for-oscal"),
+        "repository": prov["repository"],
+        "tag": prov["tag"],
+        "commit": prov["commit"],
+        "release-asset": prov["release-asset"],
+        "release-asset-sha256": prov["release-asset-sha256"],
+        "path": prov["files"][file_name],
+        "sha256": hashlib.sha256((SCHEMA_DIR / file_name).read_bytes()).hexdigest(),
+    }
+
+
+def expected_output(name: str, schema_type: str) -> str:
+    """Independent oracle for the tool's exact output: compact JSON with origin and schema.
+
+    A JSON schema is embedded as an object; an XSD as its exact text.
+    """
+    text = expected_text(name, schema_type)
+    schema = json.loads(text) if schema_type == "json" else text
+    return json.dumps(
+        {"origin": expected_origin(name, schema_type), "schema": schema},
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
 
 
 @pytest.fixture
@@ -65,14 +97,15 @@ class TestGetSchemaBugCondition:
     def test_get_schema_xsd_returns_bundled_text(self, model_name):
         """XSD request returns the bundled XSD file contents exactly."""
         result = get_oscal_schema(model_name, "xsd")
-        assert result == expected_text(model_name, "xsd")
+        assert result == expected_output(model_name, "xsd")
+        assert json.loads(result)["schema"] == expected_text(model_name, "xsd")
 
     def test_get_schema_xsd_does_not_notify_client_error(self):
         """A valid XSD request sends no error notification to the client."""
         ctx = AsyncMock()
         ctx.session.client_params = {}
         result = get_oscal_schema("catalog", "xsd", ctx=ctx)
-        assert result == expected_text("catalog", "xsd")
+        assert result == expected_output("catalog", "xsd")
         ctx.error.assert_not_called()
 
     @pytest.mark.parametrize("schema_type", SCHEMA_TYPES)
@@ -109,7 +142,7 @@ class TestGetSchemaBugCondition:
 
 def expected_json_output(name: str) -> str:
     """Independent oracle for JSON requests: reproduce the tool's exact output from raw bytes."""
-    return json.dumps(json.loads(expected_text(name, "json")), separators=(",", ":"))
+    return expected_output(name, "json")
 
 
 class TestGetSchemaPreservation:
@@ -124,10 +157,10 @@ class TestGetSchemaPreservation:
 
     @pytest.mark.parametrize("model_name", VALID_MODELS)
     def test_json_output_identical(self, model_name):
-        """JSON output is byte-identical to compact json.dumps(json.load(file)) and parses equal."""
+        """JSON output is compact {origin, schema}, and schema parses equal to the file."""
         result = get_oscal_schema(model_name, "json")
         assert result == expected_json_output(model_name)
-        assert json.loads(result) == json.loads(expected_text(model_name, "json"))
+        assert json.loads(result)["schema"] == json.loads(expected_text(model_name, "json"))
 
     def test_model_name_required_and_schema_type_defaults_to_json(self):
         """model_name has no default; schema_type defaults to json, so "complete" gives the

@@ -45,6 +45,7 @@ from mcp_server_for_oscal.tools.metaschema_paths import (
     validate_selector,
 )
 from mcp_server_for_oscal.tools.utils import MAX_PAGE_LIMIT, OSCALModelType, paginate
+from tests.provenance_oracle import assert_metaschema_origin, without_origin
 
 from .test_get_allowed_values import (
     _GONE_ENT,
@@ -163,7 +164,14 @@ class TestSmoke:
 
     def test_no_match_returns_empty_page(self):
         page = get_constraints(model="component-definition", target="defined-component/nope")
-        assert page == {"items": [], "total": 0, "offset": 0, "limit": 25, "hasMore": False}
+        assert without_origin(page) == {
+            "items": [],
+            "total": 0,
+            "offset": 0,
+            "limit": 25,
+            "hasMore": False,
+        }
+        assert_metaschema_origin(page)
 
 
 class TestArgumentRejection:
@@ -281,7 +289,8 @@ class TestRequiredExamples:
         """Req 8.8: an existing Definition with no matching constraint gives an empty page."""
         with patch.object(gc_module, "try_notify_client_error") as notify:
             page = get_constraints(model=model, target=target, constraint_types=types)
-        assert page == _EMPTY_PAGE
+        assert without_origin(page) == _EMPTY_PAGE
+        assert_metaschema_origin(page)
         notify.assert_not_called()
         # The same Definition does have constraints without the filter.
         assert get_constraints(model=model, target=target.split("/")[0])["total"] > 0

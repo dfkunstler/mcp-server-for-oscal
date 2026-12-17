@@ -1,5 +1,5 @@
 {
-  "commit": "'526b1f818f3e594a5c493e9d65db7051ecccbac4'",
+  "commit": "'48a07024da69b8d08c56e0aa7156eb9ddc667ecc'",
   "file_hashes": {
     "README.md": "12f34925ddee1dce735f5bc69b2cd6e9a3616664a02d8c1e0bdcbc4b230f8a87",
     "oscal_assessment-results_schema.json": "4034e2032332dbf597e59e0646ec16c2c31df992962490371e91f47b219ff42c",
@@ -13,6 +13,7 @@
     "oscal_catalog_schema.json": "ab95836e9e8dfeb6fde80007f6cc76fa3192f595d427c751a3f3923c3f474fc2",
     "oscal_component_schema.json": "95e76881151ececd5cb1a93ff0f70ad74b8cc1aa58771626ac8b262bf2c8e001",
     "oscal_component_schema.xsd": "9ee6573f835708bf282c47eaafc6e30a5c9b4dfcd6ffacf8a0a08f9f5b3a4895",
+    "provenance.json": "ecfd320b106e1ee50295522d833d5e5edb7bb338e8ad49dc1485e50b4cb7b45f",
     "oscal_assessment-plan_schema.xsd": "f3e47398c2a30b6297855b7a2ecf0a66fe65f120e0d77babe59955fb794ed777",
     "oscal_mapping_schema.xsd": "b27bc05adaccdd90922095e2cdf02cc0c060da210a5ae8681dd2dbe190c68449",
     "oscal_assessment-results_schema.xsd": "1585329b7e96facd8360cfce49805adfcc9d4fd372387e932b79c29b544c1349",

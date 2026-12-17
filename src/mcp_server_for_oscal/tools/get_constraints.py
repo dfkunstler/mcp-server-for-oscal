@@ -40,7 +40,8 @@ from mcp_server_for_oscal.tools.metaschema_index import (
     ModelScope,
     get_index,
 )
-from mcp_server_for_oscal.tools.utils import paginate_within_budget, try_notify_client_error
+from mcp_server_for_oscal.tools.provenance import paginate_with_origin
+from mcp_server_for_oscal.tools.utils import try_notify_client_error
 
 logger = logging.getLogger(__name__)
 
@@ -127,7 +128,7 @@ def get_constraints(
     else:
         matches = _declared_matches(scope, definitions, types)
     items = [_constraint_item(match, definition_name) for match in matches]
-    return paginate_within_budget(items, offset, limit, truncatable=("message", "test"))
+    return paginate_with_origin(items, offset, limit, truncatable=("message", "test"))
 
 
 # --------------------------------------------------------------------------------------

@@ -98,8 +98,9 @@ StartLine = Annotated[int, ParamDoc(START_LINE_DOC)]
 LineCount = Annotated[int, ParamDoc(LINE_COUNT_DOC)]
 
 ABOUT_DESCRIPTION = (
-    "Return server metadata: package version, keywords, bundled OSCAL version, "
-    "and the number of documents loaded from OSCAL_DOCUMENTS_DIR."
+    "Return server metadata: package version, keywords, bundled OSCAL version, the number "
+    "of documents loaded from OSCAL_DOCUMENTS_DIR, and the NIST source (repository, tag, "
+    "commit, path, SHA-256) of each bundled file."
 )
 
 # --- Server instructions: intro + Routing_Guide (Req 8). Clients load `instructions` into

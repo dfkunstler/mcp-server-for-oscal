@@ -49,9 +49,9 @@ from mcp_server_for_oscal.tools.metaschema_paths import (
     parse_selector,
     validate_selector,
 )
+from mcp_server_for_oscal.tools.provenance import metaschema_origin, paginate_with_origin
 from mcp_server_for_oscal.tools.utils import (
     paginate,
-    paginate_within_budget,
     try_notify_client_error,
 )
 
@@ -117,8 +117,9 @@ def get_allowed_values(
     if not items:
         page = paginate([], offset, limit)
         page["suggested-targets"] = _suggested_targets(scope, definition_name, definitions)
+        page["origin"] = metaschema_origin(())
         return page
-    return paginate_within_budget(items, offset, limit, truncatable=("description",))
+    return paginate_with_origin(items, offset, limit, truncatable=("description",))
 
 
 # --------------------------------------------------------------------------------------

@@ -23,7 +23,12 @@ import hashlib
 import json
 import logging
 import os
+import re
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from mcp_server_for_oscal.tools.oscal_store import OscalStore
 
 logging.basicConfig(
     level=logging.INFO,
@@ -71,6 +76,37 @@ def update_hashes_json(db_hash: str) -> None:
 
     HASHES_FILE.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     logger.info("Updated %s with oscal_store.db hash", HASHES_FILE)
+
+
+_COMMIT_RE = re.compile(r"[0-9a-f]{40}")
+
+
+def record_pages_source(store: OscalStore, oscal_docs_dir: Path) -> str | None:
+    """Record the OSCAL-Pages commit that ``bin/refresh-nist-docs.sh`` wrote (#63).
+
+    Reads ``<oscal_docs_dir>/OSCAL-Pages-main/SOURCE_COMMIT``. Without the file the docs
+    get no NIST origin and a warning is logged. Returns the commit, or None.
+
+    Raises:
+        ValueError: The file is not exactly one 40-character lowercase hex SHA.
+    """
+    from mcp_server_for_oscal.tools.provenance import (
+        OSCAL_PAGES_NAME_PREFIX,
+        OSCAL_PAGES_REPOSITORY_URL,
+        SOURCE_COMMIT_NAME,
+    )
+
+    commit_file = oscal_docs_dir / OSCAL_PAGES_NAME_PREFIX / SOURCE_COMMIT_NAME
+    if not commit_file.is_file():
+        logger.warning("No %s for OSCAL-Pages docs; they get no NIST origin", SOURCE_COMMIT_NAME)
+        return None
+    commit = commit_file.read_text(encoding="ascii").strip()
+    if not _COMMIT_RE.fullmatch(commit):
+        msg = f"{SOURCE_COMMIT_NAME} is not a 40-character lowercase hex commit SHA"
+        raise ValueError(msg)
+    store.set_doc_source(OSCAL_PAGES_NAME_PREFIX, OSCAL_PAGES_REPOSITORY_URL, commit)
+    logger.info("OSCAL-Pages docs come from commit %s", commit)
+    return commit
 
 
 def build_db(
@@ -124,6 +160,7 @@ def build_db(
             n = store.scan_directory(oscal_docs_dir, origin=ORIGIN_BUNDLED)
             logger.info("Scanned oscal_docs/: %d document(s)", n)
             total_scanned += n
+            record_pages_source(store, oscal_docs_dir)
         else:
             logger.info("oscal_docs/ not found, skipping")
 

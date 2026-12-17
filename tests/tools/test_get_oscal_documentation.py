@@ -6,6 +6,7 @@ of both Origins into a fresh OscalStore and install it as the module-level ``_st
 """
 
 import asyncio
+import hashlib
 import json
 import tempfile
 from collections.abc import Iterator, Mapping
@@ -36,10 +37,11 @@ from mcp_server_for_oscal.tools.utils import (
     TRUNCATION_MARK,
     OSCALModelType,
 )
+from tests.provenance_oracle import SERVER_VERSION
 
 # Keys every Doc_Fetch_Tool response has; ``truncated`` is added when one line was cut.
 RESPONSE_KEYS = frozenset(
-    {"docId", "title", "start-line", "end-line", "total-lines", "has-more", "text"}
+    {"docId", "title", "origin", "start-line", "end-line", "total-lines", "has-more", "text"}
 )
 
 _PROPERTY_SETTINGS = settings(
@@ -628,6 +630,7 @@ class TestOutOfRangePagingArguments:
 _RESPONSE_KEY_ORDER = [
     "docId",
     "title",
+    "origin",
     "start-line",
     "end-line",
     "total-lines",
@@ -663,6 +666,8 @@ class TestGetOscalDocumentationUnit:
         assert result == {
             "docId": requested,
             "title": title,
+            # No doc source is recorded in this store: the server version only (#63)
+            "origin": {"server-version": SERVER_VERSION},
             "start-line": 1,
             "end-line": 3,
             "total-lines": 3,
@@ -686,6 +691,7 @@ class TestGetOscalDocumentationUnit:
         assert second == {
             "docId": target,
             "title": "Paging Doc",
+            "origin": {"server-version": SERVER_VERSION},
             "start-line": 3,
             "end-line": 4,
             "total-lines": 5,
@@ -696,6 +702,34 @@ class TestGetOscalDocumentationUnit:
         assert last["start-line"] == last["end-line"] == 5
         assert last["has-more"] is False
         assert last["text"] == "line 5\n"
+
+    def test_nist_origin_only_for_bundled_docs_under_a_recorded_source(self) -> None:
+        """#63: a bundled doc under a recorded source prefix names its repository, commit,
+        repository path, and the SHA-256 of its file bytes. A user doc with the same name and
+        a bundled doc outside the prefix carry the server version only."""
+        nist_text = "# NIST Page\r\n\nbody\n"
+        docs: dict[tuple[Origin, str], str] = {
+            (ORIGIN_BUNDLED, "OSCAL-Pages-main/src/content/a.md"): nist_text,
+            (ORIGIN_USER, "OSCAL-Pages-main/src/content/a.md"): "# Mine\n",
+            (ORIGIN_BUNDLED, "awesome-oscal.md"): "# Awesome\n",
+        }
+        commit = "0123456789abcdef0123456789abcdef01234567"
+        with doc_store(docs) as stored:
+            stored.store.set_doc_source(
+                "OSCAL-Pages-main/", "https://github.com/usnistgov/OSCAL-Pages", commit
+            )
+            nist, user, other = (get_oscal_documentation(stored.ids[key]) for key in docs)
+            sources = stored.store.documentation_sources()
+        assert nist["origin"] == {
+            "server-version": SERVER_VERSION,
+            "repository": "https://github.com/usnistgov/OSCAL-Pages",
+            "commit": commit,
+            "path": "src/content/a.md",
+            "sha256": hashlib.sha256(nist_text.encode("utf-8")).hexdigest(),
+        }
+        assert user["origin"] == {"server-version": SERVER_VERSION}
+        assert other["origin"] == {"server-version": SERVER_VERSION}
+        assert [(d.path, d.commit) for d in sources] == [("src/content/a.md", commit)]
 
     def test_oscal_document_uuid_gets_unknown_id_error(self) -> None:
         """Requirement 12.6: a stored catalog's UUID is not a Doc_ID."""

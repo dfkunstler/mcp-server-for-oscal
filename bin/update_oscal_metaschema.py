@@ -47,6 +47,11 @@ from typing import Final
 from xml.parsers.expat import ExpatError
 
 from mcp_server_for_oscal.tools.metaschema_index import read_schema_versions
+from mcp_server_for_oscal.tools.provenance import (
+    OSCAL_REPOSITORY_URL,
+    PROVENANCE_NAME,
+    provenance_bytes,
+)
 
 REPOSITORY: Final = "usnistgov/OSCAL"
 ARCHIVE_URL_PREFIX: Final = f"https://github.com/{REPOSITORY}/archive/"
@@ -217,6 +222,19 @@ def render_readme(version: str, commit: str, retrieved: str) -> str:
     )
 
 
+def render_provenance(version: str, commit: str, rels: list[str]) -> bytes:
+    """Return the bundle ``provenance.json``: repository, tag, commit, and the repository
+    path of each bundle-relative file (#63)."""
+    return provenance_bytes(
+        {
+            "repository": OSCAL_REPOSITORY_URL,
+            "tag": f"v{version}",
+            "commit": commit,
+            "files": {rel: f"src/metaschema/{rel}" for rel in sorted(rels)},
+        }
+    )
+
+
 def _write_staging(
     staging: Path, dest: Path, files: dict[str, bytes], version: str, commit: str
 ) -> None:
@@ -225,6 +243,7 @@ def _write_staging(
         (staging / rel).write_bytes(data)
     retrieved = datetime.now(UTC).date().isoformat()
     (staging / README).write_bytes(render_readme(version, commit, retrieved).encode("utf-8"))
+    (staging / PROVENANCE_NAME).write_bytes(render_provenance(version, commit, list(files)))
     # Carry the old manifests over (stale until `hatch run rehash`); absent on first run.
     for rel in (HASHES, f"{ENT_DIR}/{HASHES}"):
         old = dest / rel

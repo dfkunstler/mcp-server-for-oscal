@@ -24,6 +24,7 @@ from mcp_server_for_oscal.tools.metaschema_index import (
     get_index,
 )
 from mcp_server_for_oscal.tools.utils import RESPONSE_BUDGET, TRUNCATION_MARK
+from tests.provenance_oracle import metaschema_origin_oracle
 
 from .test_get_allowed_values import _signature_rows
 from .test_metaschema_index import CAT, ENT, _module, _write_bundle
@@ -57,6 +58,7 @@ def test_reads_range_verbatim(rel):
     result = get_metaschema_source(file=rel, start_line=3, line_count=10)
     assert result == {
         "file": rel,
+        "origin": metaschema_origin_oracle([rel]),
         "start-line": 3,
         "end-line": min(12, len(expected)),
         "total-lines": len(expected),
@@ -534,9 +536,11 @@ class TestRequiredExamples:
         assert schema["properties"]["line_count"]["default"] == 200
 
     def test_listing_mode_shape_and_independent_line_counts(self):
-        """Req 11.5: only ``files``; one entry per allowlisted file; counts match the files."""
+        """Req 11.5: ``files`` and ``origin``; one entry per allowlisted file; counts match the
+        files. The listing cites no file, so its origin lists none (#63)."""
         result = get_metaschema_source()
-        assert list(result) == ["files"]
+        assert list(result) == ["files", "origin"]
+        assert result["origin"] == metaschema_origin_oracle([])
         expected = [
             {"file": rel, "line-count": len(_oracle_lines((BUNDLE_DIR / rel).read_bytes()))}
             for rel in sorted(get_index().source_files())

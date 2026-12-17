@@ -16,6 +16,7 @@ from mcp.server.mcpserver import MCPServer
 
 from mcp_server_for_oscal.config import config
 from mcp_server_for_oscal.tools.descriptions import ABOUT_DESCRIPTION, SERVER_INSTRUCTIONS
+from mcp_server_for_oscal.tools.provenance import nist_sources
 from mcp_server_for_oscal.tools.utils import (
     INTEGRITY_ERRORS,
     get_bundled_oscal_version,
@@ -173,7 +174,7 @@ def _warm_metaschema_index() -> None:
 
 def _setup_tools(server: MCPServer | None = None) -> None:
     """Register every tool from get_tool_list() plus `about` on `server` (default: `mcp`)."""
-    from mcp_server_for_oscal.tools import get_tool_list
+    from mcp_server_for_oscal.tools import get_tool_list, query_documentation
 
     server = server or mcp
     for tool_fn in get_tool_list():
@@ -186,6 +187,8 @@ def _setup_tools(server: MCPServer | None = None) -> None:
             "keywords": meta.get("keywords"),
             "oscal-version": get_bundled_oscal_version(),
             "user-documents-loaded": _user_documents_loaded,
+            # The documentation tools' store is the one _install_store set (#63)
+            "nist-sources": nist_sources(query_documentation._store),
         }
 
 

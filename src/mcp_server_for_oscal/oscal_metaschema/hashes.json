@@ -15,6 +15,7 @@
     "oscal_control-common_metaschema.xml": "e6903981455b839e6043cb02adaf9bb4b3a3f2ace84c24f23980ee3c0ab2d46c",
     "oscal_mapping_metaschema.xml": "3f0d4ca01c74cacd751f4ae554c788be89f2049e2c3ba0f47ff8060c899ad482",
     "oscal_assessment-common_metaschema.xml": "b67744cc1a8cb1fe43e0af85b9c0c79494f59f8ce7468739eb5b2a05cda5f388",
-    "oscal_assessment-results_metaschema.xml": "8f3e0ebec44ae985efcd21eab556ce48cd3fd0d823c5a3813a94ee837f9da3a6"
+    "oscal_assessment-results_metaschema.xml": "8f3e0ebec44ae985efcd21eab556ce48cd3fd0d823c5a3813a94ee837f9da3a6",
+    "provenance.json": "d8699ee67c4e1808113f44455d67f17e0002ae274c617c4c4cebf53aa3467c6f"
   }
 }

@@ -16,6 +16,7 @@ from strands import tool
 
 from mcp_server_for_oscal.tools.descriptions import LineCount, ParamDoc, StartLine
 from mcp_server_for_oscal.tools.metaschema_index import get_index
+from mcp_server_for_oscal.tools.provenance import metaschema_origin
 from mcp_server_for_oscal.tools.utils import (
     MAX_LINE_COUNT,  # noqa: F401 - re-exported for tests
     check_line_count,
@@ -55,7 +56,10 @@ def get_metaschema_source(
         index = get_index()
         files = index.source_files()
         if file is None:
-            return {"files": [{"file": f, "line-count": len(index.source_lines(f))} for f in files]}
+            return {
+                "files": [{"file": f, "line-count": len(index.source_lines(f))} for f in files],
+                "origin": metaschema_origin(()),
+            }
 
         # Exact-match allowlist lookup and line_count check before any read (11.3, 11.7).
         _check_file(file, files)
@@ -90,4 +94,5 @@ def _check_file(file: object, files: tuple[str, ...]) -> None:
 
 def _within_budget(file: str, lines: tuple[str, ...], start: int, line_count: int) -> dict:
     """The largest whole-line range from ``start`` that fits the response budget (11.4)."""
-    return lines_within_budget({"file": file}, lines, start, line_count)
+    base = {"file": file, "origin": metaschema_origin((file,))}
+    return lines_within_budget(base, lines, start, line_count)
