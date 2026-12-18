@@ -116,6 +116,9 @@ jobs:
   # Only `hatch test` here: the `typing`/`bandito` scripts use POSIX shell
   # commands, and the `static` job runs them. The Ubuntu 3.14 cell also collects
   # coverage and the JUnit report and uploads them as the `coverage` artifact.
+  # macOS is disabled until GitHub adds arm64 capacity (#71): macos-latest jobs
+  # waited hours to days for a runner, and macos-26-intel was too slow. To
+  # re-enable, delete the `exclude` here and in `mcpb` (expected February 2027).
   test:
     name: test (${{ matrix.os }}, py${{ matrix.python }})
     strategy:
@@ -123,6 +126,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.13", "3.14"]
+        exclude:
+          - os: macos-latest
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -188,6 +193,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-latest, windows-latest]
+        # macOS disabled until arm64 capacity recovers; see the `test` job (#71).
+        exclude:
+          - os: macos-latest
     runs-on: ${{ matrix.os }}
     env:
       # Same CLI version spec as MCPB_CLI in bin/build_mcpb.py
