@@ -713,7 +713,7 @@ class TestStartupStoreWiring:
         main_module._setup_tools(server)
         tool = server._tool_manager.get_tool("about")
         assert tool is not None
-        return tool.fn()
+        return json.loads(tool.fn())  # the server sends compact JSON text (#69)
 
     @staticmethod
     def _init(documents_dir: Path, db_path: Path) -> None:

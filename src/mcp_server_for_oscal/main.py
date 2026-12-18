@@ -6,12 +6,15 @@ Simple OSCAL MCP server using MCPServer.
 
 # Import configuration
 import argparse
+import functools
 import logging
 import os
+from collections.abc import Callable
 from importlib.metadata import metadata
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
+import pydantic_core
 from mcp.server.mcpserver import MCPServer
 
 from mcp_server_for_oscal.config import config
@@ -178,9 +181,8 @@ def _setup_tools(server: MCPServer | None = None) -> None:
 
     server = server or mcp
     for tool_fn in get_tool_list():
-        server.add_tool(tool_fn)
+        server.add_tool(_text_result(tool_fn), structured_output=False)
 
-    @server.tool(name="about", description=ABOUT_DESCRIPTION)
     def about() -> dict:
         return {
             "version": meta.get("version"),
@@ -190,6 +192,39 @@ def _setup_tools(server: MCPServer | None = None) -> None:
             # The documentation tools' store is the one _install_store set (#63)
             "nist-sources": nist_sources(query_documentation._store),
         }
+
+    server.add_tool(
+        _text_result(about), name="about", description=ABOUT_DESCRIPTION, structured_output=False
+    )
+
+
+def _to_text(result: Any) -> str:
+    """Return *result* as the text of one MCP text content block.
+
+    A string is returned unchanged. Anything else becomes compact JSON (no indent, no spaces
+    between tokens, non-ASCII kept), so ``None`` becomes ``null``. The MCP SDK would indent it
+    by 2, which only adds tokens (#69).
+    """
+    if isinstance(result, str):
+        return result
+    return pydantic_core.to_json(result, fallback=str).decode()
+
+
+def _text_result(fn: Callable[..., Any]) -> Callable[..., str]:
+    """Wrap a sync tool function so that the MCP server sends its result as compact JSON text.
+
+    Register the wrapper with ``structured_output=False``: the tool then has no outputSchema,
+    and each result is one text content block without a ``structuredContent`` copy (#69).
+    ``functools.wraps`` keeps the name, docstring, and signature, so the tool's
+    ``inputSchema`` and its ``ctx`` injection do not change. The Strands Agent calls the tool
+    functions directly (``oscal_agent.agent_tools()``), not this wrapper.
+    """
+
+    @functools.wraps(fn)
+    def wrapper(*args: Any, **kwargs: Any) -> str:
+        return _to_text(fn(*args, **kwargs))
+
+    return wrapper
 
 
 def main():
