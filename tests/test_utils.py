@@ -281,7 +281,7 @@ class TestBundledOscalVersion:
         if main.mcp._tool_manager.get_tool("about") is None:
             main._setup_tools()
         about = main.mcp._tool_manager.get_tool("about")
-        result = about.fn()
+        result = json.loads(about.fn())  # the server sends compact JSON text (#69)
         assert result["oscal-version"] == get_bundled_oscal_version()
         # The about output is unchanged by the bindings switch: no bindings-version field
         assert set(result) == {

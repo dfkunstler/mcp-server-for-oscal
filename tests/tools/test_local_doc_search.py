@@ -5,6 +5,7 @@ and query_documentation module refactoring.
 """
 
 import hashlib
+import json
 import logging
 import os
 import re
@@ -1799,7 +1800,8 @@ class TestAboutUserDocumentsLoaded:
     def _about_result(main_module) -> dict:
         server = main_module.build_server()  # fresh instance, never main.mcp
         main_module._setup_tools(server)
-        return server._tool_manager.get_tool("about").fn()
+        # The server sends compact JSON text (#69)
+        return json.loads(server._tool_manager.get_tool("about").fn())
 
     def _run_init(self, main_module, documents_dir: str, db_path: str) -> None:
         with (

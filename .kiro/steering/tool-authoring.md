@@ -13,6 +13,7 @@ Every tool in `get_tool_list()` costs context in each client session: its descri
 3. The docstring is the tool description for clients and LLMs. Write it in the Description_Shape below; the MCPB manifest uses its summary sentence (`tool_budget.summary_sentence`). Write it for an LLM caller.
 4. If the tool reads the store, use the module-level `_store` set by `init_store()`. Add that module's `init_store` call in `main._init_oscal_store()`, and make tests reset the singleton (the autouse `reset_oscal_store` only covers `query_component_definition`).
 5. Report errors with `try_notify_client_error(msg, ctx)` and then raise or return an error dict.
+   Return a `dict` (or a `str` you serialized yourself); never a list. `main._setup_tools` registers each tool with `structured_output=False` and sends the result as one text block of compact JSON, so the tool has no `outputSchema` and the result has no `structuredContent` copy (#69, checked by `tests/test_tool_response_format.py`). The Agent gets the return value itself.
 6. Update the Sync_Targets below, and run `hatch run tests`: the Budget_Tests check the new tool with no test change.
 
 ## Description_Shape

@@ -79,9 +79,9 @@ def get_oscal_schema(
         try_notify_client_error(msg, ctx)
         raise
 
-    # Serialized here, not returned as a dict: the MCP SDK writes dicts with indent=2, which
-    # would add about 50% to a JSON schema. Compact separators: the bundled file keeps NIST's
-    # formatting (#63), and whitespace in the response only costs tokens.
+    # Serialized here, not returned as a dict, so the Agent also gets compact text (the MCP
+    # server sends every result as compact JSON, #69). The bundled file keeps NIST's formatting
+    # (#63), and whitespace in the response only costs tokens.
     return json.dumps(
         {"origin": schema_origin(schema_file_name), "schema": schema},
         separators=(",", ":"),

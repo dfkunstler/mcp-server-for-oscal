@@ -4,6 +4,8 @@ This package contains all tool implementations for the OSCAL MCP server. Each to
 
 Each tool's description is its docstring: a summary sentence, an optional "Use when" sentence, and an optional constraint, with no `Args:` or `Returns:` sections. Parameter descriptions live in the `inputSchema` (declared with `Annotated[T, ParamDoc("...")]`, shared aliases in `descriptions.py`). Closed value sets are `enum`s. The server `instructions` carry a Routing_Guide that maps common tasks to tools. Size limits are in `tool_budget.py` and enforced by `tests/test_tool_budget.py`.
 
+Over MCP, each tool result is one text content block of compact JSON (`main._setup_tools`), with no `outputSchema` and no `structuredContent` copy. The Strands Agent gets each tool's return value unchanged.
+
 ## Available Tools
 
 | Tool | Description |
