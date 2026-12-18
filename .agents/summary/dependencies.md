@@ -40,7 +40,6 @@ A change upstream can drop it silently. See review_notes.
 | jq, curl, unzip, zip | content update scripts |
 | finch | `build-agentcore-container` |
 | mcp-publisher | server.json validation (CI) and registry publish |
-| oscal-cli (optional) | validation level 4 if on PATH |
 
 ## Dependency management
 

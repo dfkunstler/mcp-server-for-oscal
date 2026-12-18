@@ -14,7 +14,7 @@ This power provides AI assistants with comprehensive tools to work with NIST's O
 
 The power enables AI assistants to provide accurate, authoritative guidance about OSCAL architecture, models, use cases, requirements, and implementation by accessing:
 - All OSCAL model schemas (JSON and XSD)
-- Multi-level OSCAL content validation (well-formedness, JSON Schema, OSCAL model, oscal-cli)
+- Multi-level OSCAL content validation (well-formedness, JSON Schema, OSCAL model, OSCAL constraints)
 - Bundled AWS component definitions with capability and component navigation
 - Community resources and tools
 - Structured data about OSCAL's three-layer architecture
@@ -53,7 +53,7 @@ OSCAL (Open Security Controls Assessment Language) is a set of framework-agnosti
 | `get_definition` | Read a bundled OSCAL Metaschema definition (assembly, field, or flag) by name with its formal name, description, remarks, flags, model children, and constraint summaries, optionally scoped to a model or kind, with source file and line (paginated) |
 | `get_metaschema_source` | Read a line range of a bundled OSCAL Metaschema source file verbatim, to check a source file and line reported by the other Metaschema tools; call without a file to list the bundled files (paged by line range) |
 | `list_oscal_resources` | Browse curated OSCAL community resources, tools, and educational content |
-| `validate_oscal_content` | Validate OSCAL JSON content through a 4-level pipeline (well-formedness, JSON Schema, OSCAL model, oscal-cli) |
+| `validate_oscal_content` | Validate OSCAL JSON content through a 4-level pipeline (well-formedness, JSON Schema, OSCAL model, OSCAL constraints) |
 | `validate_oscal_file` | Validate an OSCAL JSON file (local or remote URI) through the same 4-level pipeline |
 | `query_component_definition` | Query component definitions to find capabilities and components by UUID, title, or type |
 | `get_capability` | Retrieve a single capability by UUID with full OSCAL representation |
@@ -279,7 +279,7 @@ Expected response should list the 8 GA OSCAL models across the three layers.
    - Level 1: Well-formedness (valid JSON object?)
    - Level 2: JSON Schema conformance (matches NIST schema?)
    - Level 3: Model checks (oscal-bindings Pydantic model validation, reported as `model`)
-   - Level 4: oscal-cli validation (if installed)
+   - Level 4: OSCAL constraints (metaschema rules such as allowed prop names and hash lengths, duplicate keys; reported as `constraints` with rule id and location)
 
 ### Workflow 3: Explore Component Definitions
 

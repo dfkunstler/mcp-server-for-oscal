@@ -5,14 +5,10 @@ Tool for validating OSCAL content through a multi-level validation pipeline.
 import itertools
 import json
 import logging
-import os
-import re
-import shutil
-import subprocess
-import tempfile
-from pathlib import Path
+from collections.abc import Callable
 from typing import Annotated, Any
 
+import oscal_bindings
 import regex
 import requests
 from mcp.server.mcpserver import Context
@@ -43,54 +39,27 @@ VALIDATE_MODEL_TYPE_DOC = (
 )
 
 # Levels that run after Level 1 (well-formedness); skipped together on early exit.
-_POST_PARSE_LEVELS = ("json_schema", "model", "oscal_cli")
+_POST_PARSE_LEVELS = ("json_schema", "model", "constraints")
 
-# Fixed stand-ins for local paths in oscal-cli output (Requirement 4.4).
-OSCAL_CLI_INPUT_PLACEHOLDER = "<input.json>"
-OSCAL_CLI_BINARY_PLACEHOLDER = "oscal-cli"
-OSCAL_CLI_DIR_PLACEHOLDER = "<oscal-cli-dir>"
+# The oscal-bindings parser for each model type. It is used only for its OscalParseError
+# entries: only the parse_* path runs the metaschema constraint manifest and rejects duplicate
+# keys and lone surrogates. Model classes still come from MODEL_MAP.
+_PARSERS: dict[OSCALModelType, Callable[[str], object]] = {
+    OSCALModelType.CATALOG: oscal_bindings.parse_catalog,
+    OSCALModelType.PROFILE: oscal_bindings.parse_profile,
+    OSCALModelType.COMPONENT_DEFINITION: oscal_bindings.parse_component_definition,
+    OSCALModelType.SYSTEM_SECURITY_PLAN: oscal_bindings.parse_system_security_plan,
+    OSCALModelType.ASSESSMENT_PLAN: oscal_bindings.parse_assessment_plan,
+    OSCALModelType.ASSESSMENT_RESULTS: oscal_bindings.parse_assessment_results,
+    OSCALModelType.PLAN_OF_ACTION_AND_MILESTONES: oscal_bindings.parse_plan_of_action_and_milestones,
+    OSCALModelType.MAPPING: oscal_bindings.parse_mapping_collection,
+}
 
-
-def _path_forms(path: str) -> set[str]:
-    """Return the spellings of ``path`` that tools commonly print.
-
-    Covers the native form, the POSIX form, the resolved form (macOS ``/var`` is a symlink to
-    ``/private/var``), and ``file:`` URIs as Python (``file:///x``) and Java (``file:/x``) write
-    them.
-    """
-    forms: set[str] = set()
-    for base in {path, os.path.realpath(path)}:
-        posix = Path(base).as_posix()
-        rooted = posix if posix.startswith("/") else f"/{posix}"
-        forms.update({base, posix, f"file:{rooted}", f"file://{rooted}"})
-        if Path(base).is_absolute():
-            forms.add(Path(base).as_uri())
-    return {f for f in forms if f}
-
-
-def scrub_cli_output(text: str, tmp_path: str, cli_path: str) -> str:
-    """Replace the temporary input file and the ``oscal-cli`` location in ``text``.
-
-    Every form of ``tmp_path`` becomes ``OSCAL_CLI_INPUT_PLACEHOLDER``, every form of
-    ``cli_path`` becomes ``oscal-cli``, and its directory becomes a fixed placeholder. The rest
-    of the text is kept so validation messages stay useful.
-    """
-    replacements: dict[str, str] = {}
-    for base in {cli_path, os.path.realpath(cli_path)}:
-        directory = Path(base).parent
-        # Skip a filesystem root: replacing "/" would mangle every path in the output.
-        if directory != Path(directory.anchor):
-            for form in _path_forms(str(directory)):
-                replacements[form] = OSCAL_CLI_DIR_PLACEHOLDER
-    for form in _path_forms(cli_path):
-        replacements[form] = OSCAL_CLI_BINARY_PLACEHOLDER
-    for form in _path_forms(tmp_path):
-        replacements[form] = OSCAL_CLI_INPUT_PLACEHOLDER
-
-    # Longest first, so a form that contains another (e.g. /private/var/x vs /var/x) wins.
-    ordered = sorted(replacements, key=len, reverse=True)
-    pattern = re.compile("|".join(re.escape(form) for form in ordered))
-    return pattern.sub(lambda m: replacements[m.group(0)], text)
+# OscalParseError entry types that are not schema faults. Levels 2 and 3 already report schema
+# faults, so after a model-level failure only these entries are new.
+_NON_SCHEMA_ENTRY_TYPES = frozenset(
+    {"constraint_failure", "json_invalid", "string_unicode", "oscal_document_type"}
+)
 
 
 def _pattern_safe(validator: Any, patrn: str, instance: Any, schema: Any) -> Any:  # noqa: ARG001 - jsonschema keyword signature
@@ -130,10 +99,13 @@ def _make_level(
     skipped: bool = False,
     skip_reason: str | None = None,
 ) -> dict[str, Any]:
-    """Create a validation level result dict."""
+    """Create a validation level result dict.
+
+    A skipped level did not run, so its ``valid`` is ``None``, never a pass (#67).
+    """
     return {
         "level": level,
-        "valid": valid,
+        "valid": None if skipped else valid,
         "errors": errors or [],
         "warnings": warnings or [],
         "skipped": skipped,
@@ -230,70 +202,63 @@ def _validate_model(data: dict, model_type: OSCALModelType) -> dict:
     return _make_level("model")
 
 
-def _validate_oscal_cli(content: str, model_type: OSCALModelType) -> dict:  # noqa: ARG001 - same signature as other levels
-    """Level 4: Full NIST validation via oscal-cli if available."""
-    oscal_cli = shutil.which("oscal-cli")
-    if oscal_cli is None:
-        return _make_level(
-            "oscal_cli",
-            skipped=True,
-            skip_reason="oscal-cli not found in PATH",
-        )
+def _is_non_schema_entry(entry: dict[str, Any]) -> bool:
+    entry_type = str(entry.get("type", ""))
+    return entry_type in _NON_SCHEMA_ENTRY_TYPES or entry_type.endswith("_limit")
 
-    tmp_file = None
+
+def _format_parse_entry(entry: dict[str, Any]) -> str:
+    """Return ``<location>: <msg>``; a constraint failure's ``msg`` names its rule ``id``."""
+    text = f"{entry.get('location', '$')}: {entry.get('msg', '')}"
+    rule_id = entry.get("id")
+    if rule_id and rule_id not in text:
+        text = f"{text} (constraint {rule_id})"
+    return text
+
+
+def _validate_constraints(content: str, model_type: OSCALModelType, *, model_valid: bool) -> dict:
+    """Level 4: OSCAL metaschema constraints and strict JSON parsing via oscal-bindings.
+
+    Reports constraint failures (rule ``id`` and RFC 9535 ``location``), duplicate keys, lone
+    surrogates, and resource limits. When the model level failed, the schema-fault entries it
+    already reported are dropped; if nothing else remains, the parser stopped at the schema
+    faults and did not check the constraints, so the level is skipped.
+    """
     try:
-        with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", suffix=".json", delete=False
-        ) as tmp_file:
-            tmp_file.write(content)
-
-        result = subprocess.run(
-            [oscal_cli, "validate", tmp_file.name],
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
-
-        if result.returncode == 0:
-            return _make_level("oscal_cli")
-
-        stderr = result.stderr.strip()
-        stdout = result.stdout.strip()
-        output = stderr or stdout or "Validation failed with no output"
-        error_lines = output.split("\n")
-        errors = [
-            scrub_cli_output(line, tmp_file.name, oscal_cli)
-            for line in error_lines[:MAX_ERRORS_PER_LEVEL]
-        ]
-        warnings = []
-        if len(error_lines) > MAX_ERRORS_PER_LEVEL:
-            warnings.append(f"Showing {MAX_ERRORS_PER_LEVEL} of {len(error_lines)} error lines")
-        warnings = [scrub_cli_output(line, tmp_file.name, oscal_cli) for line in warnings]
-        return _make_level("oscal_cli", valid=False, errors=errors, warnings=warnings)
-
-    except subprocess.TimeoutExpired:
-        return _make_level(
-            "oscal_cli",
-            valid=False,
-            errors=["oscal-cli validation timed out after 60 seconds"],
-        )
-    except Exception as exc:
-        logger.exception("oscal-cli execution error")
-        if tmp_file is None:
-            # The temporary file was never created, so its path is unknown and cannot be
-            # scrubbed; the exception text may name the temp directory.
-            detail = "could not write the temporary input file"
+        _PARSERS[model_type](content)
+    except oscal_bindings.OscalParseError as exc:
+        entries: list[dict[str, Any]] = list(exc.errors)
+        if not entries:
+            # A duplicate key gives no entries; the message is the only detail.
+            errors = [str(exc)]
         else:
-            detail = scrub_cli_output(str(exc), tmp_file.name, oscal_cli)
+            if not model_valid:
+                entries = [e for e in entries if _is_non_schema_entry(e)]
+                if not entries:
+                    return _make_level(
+                        "constraints",
+                        skipped=True,
+                        skip_reason="Skipped: constraints are checked only after the model "
+                        "level passes",
+                    )
+            # The parser can report one rule at one location more than once.
+            errors = list(dict.fromkeys(_format_parse_entry(e) for e in entries))
+    except Exception:
+        logger.exception("oscal-bindings constraint check failed for %s", model_type)
         return _make_level(
-            "oscal_cli",
+            "constraints",
             valid=False,
-            errors=[f"oscal-cli execution error: {detail}"],
+            errors=[f"The constraint check failed unexpectedly for {model_type.value}"],
         )
-    finally:
-        if tmp_file is not None:
-            Path(tmp_file.name).unlink(missing_ok=True)
+    else:
+        return _make_level("constraints")
+
+    warnings = []
+    if len(errors) > MAX_ERRORS_PER_LEVEL:
+        warnings.append(f"Showing {MAX_ERRORS_PER_LEVEL} of {len(errors)} errors")
+    return _make_level(
+        "constraints", valid=False, errors=errors[:MAX_ERRORS_PER_LEVEL], warnings=warnings
+    )
 
 
 @tool
@@ -303,8 +268,8 @@ def validate_oscal_file(
     ctx: Context | None = None,
 ) -> dict:
     """Validate an OSCAL JSON file and return per-level results for JSON syntax, JSON Schema,
-    the OSCAL model, and oscal-cli (skipped when not installed). Use when the document is in a
-    file; for JSON text use validate_oscal_content."""
+    the OSCAL model, and OSCAL constraints (rule id and location per failure). Use when the
+    document is in a file; for JSON text use validate_oscal_content."""
     lf = local_source_path(file_uri)
 
     if lf is not None:
@@ -354,8 +319,8 @@ def validate_oscal_content(
     ctx: Context | None = None,
 ) -> dict:
     """Validate OSCAL JSON text and return per-level results for JSON syntax, JSON Schema, the
-    OSCAL model, and oscal-cli (skipped when not installed). Later levels are skipped when the
-    JSON does not parse."""
+    OSCAL model, and OSCAL constraints (rule id and location per failure). Later levels are
+    skipped when the JSON does not parse."""
     content_length = len(content) if isinstance(content, str) else None
     logger.debug(
         "validate_oscal_content(model_type=%s, content_length=%s)", model_type, content_length
@@ -412,10 +377,11 @@ def validate_oscal_content(
     levels.append(_validate_json_schema(parsed, resolved_type))
 
     # -- Level 3: Model --
-    levels.append(_validate_model(parsed, resolved_type))
+    model_result = _validate_model(parsed, resolved_type)
+    levels.append(model_result)
 
-    # -- Level 4: oscal-cli --
-    levels.append(_validate_oscal_cli(content, resolved_type))
+    # -- Level 4: Constraints --
+    levels.append(_validate_constraints(content, resolved_type, model_valid=model_result["valid"]))
 
     # -- Overall validity --
     overall_valid = all(lvl["valid"] for lvl in levels if not lvl["skipped"])

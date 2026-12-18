@@ -13,15 +13,16 @@ This project uses `oscal-bindings` (imported as `oscal_bindings`) for OSCAL mode
 ### 1. Typed models only
 - Use the typed classes in `oscal_bindings.models` (`Catalog`, `Profile`, `ComponentDefinition`, `SystemSecurityPlan`, `AssessmentPlan`, `AssessmentResults`, `PlanOfActionAndMilestones`, `MappingCollection`)
 - Get the class for a model type from `MODEL_MAP` in `tools/utils.py`, the single source of model classes. Don't import or map classes elsewhere
-- Parse the object under the root key: `MODEL_MAP[model_type].model_validate(doc[root_key])`
-- Never use `parse_oscal()`, `parse_oscal_file()`, or the other `parse_*` helpers; they return union/wrapper types instead of the mapped class
+- To get a model, parse the object under the root key: `MODEL_MAP[model_type].model_validate(doc[root_key])`
 
 ### 2. Validation
 - Model validation is strict: models forbid extra fields, so unknown properties fail
-- Use `model_validate` instead of writing custom OSCAL validation logic
-- Validate with `model_validate(dict)` (`json.loads` first) so every validation site takes the same input; `tests/test_oscal_bindings_upgrade.py` rejects `model_validate_json`. The original reason, upstream cairn-proofs/oscal-bindings-python#6 (the JSON path dropped keys spelled with Python field names), is fixed in 0.4.0 with pydantic 2.14.2 or later
-- `model_validate` checks the JSON Schema datatypes, patterns, and enums. Since 0.6.0 that includes the OSCAL patterns and the RFC grammars of `uri`, `uri-reference`, `email-address`, and `date-time-with-timezone`
-- `model_validate` does not run the 0.7.0 metaschema constraint checks (`constraint_failure` entries) or reject duplicate JSON keys. Only `parse_*`, `validate_oscal`, and `OscalDoc` do
+- Use the library's checks instead of writing custom OSCAL validation logic
+- Choose the check by what the site needs:
+  - Full OSCAL validity: the typed `parse_<model>` helpers (or `validate_oscal` for a bool). Only they run the 0.7.0 metaschema constraint manifest (`constraint_failure` entries with a rule `id` and an RFC 9535 `location`) and reject duplicate JSON keys, lone surrogate escapes, and documents over the depth and digit limits. Errors are `OscalParseError.errors`; a duplicate key gives no entries, only the message. The Validator's `constraints` level (`tools/validate_oscal_content.py`) uses this
+  - A model to work with, or lenient ingest: `MODEL_MAP[model_type].model_validate(dict)`. It checks the JSON Schema datatypes, patterns, and enums (since 0.6.0 including the OSCAL patterns and the RFC grammars of `uri`, `uri-reference`, `email-address`, and `date-time-with-timezone`), but no constraints. The store uses this, so a user document that fails a constraint is still indexed
+- The typed `parse_<model>` helpers return a wrapper (`CatalogDocument`); its root attribute (`.catalog`) is the `MODEL_MAP` class. `parse_oscal()` returns the `OscalDocument` union; prefer the typed helper when the model type is known
+- Upstream cairn-proofs/oscal-bindings-python#6 (the JSON path dropped keys spelled with Python field names) is fixed in 0.4.0 with pydantic 2.14.2 or later, so `model_validate_json` and the JSON `parse_*` path are safe
 
 ### 3. Data shapes
 - Date-time fields are `OscalDateTime` (a `datetime` subclass, since 0.6.0) that keeps the text as read, including the offset and every fraction digit; don't normalize them
@@ -50,11 +51,11 @@ This project uses `oscal-bindings` (imported as `oscal_bindings`) for OSCAL mode
 ## Anti-Patterns to Avoid
 
 - Manually parsing or walking OSCAL JSON when a typed model fits
-- Custom OSCAL validation instead of `model_validate`
+- Custom OSCAL validation instead of `model_validate` or `parse_*`
 - Custom OSCAL type definitions instead of `oscal_bindings.models`
-- Union `parse_*` helpers instead of `MODEL_MAP` classes
+- Mapping or importing model classes outside `MODEL_MAP`
 - Returning Pydantic models from tools
-- `model_validate_json` on untrusted content (see upstream #6)
+- Rejecting store input on constraint failures (it hides imperfect user documents from search)
 
 ## Example
 

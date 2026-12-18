@@ -16,7 +16,7 @@ Each tool's description is its docstring: a summary sentence, an optional "Use w
 | `get_definition` | Read a bundled OSCAL Metaschema definition (assembly, field, or flag) by name with its formal name, description, remarks, flags, model children, and constraint summaries, optionally scoped to a model or kind, with source file and line (paginated) |
 | `get_metaschema_source` | Read a line range of a bundled OSCAL Metaschema source file verbatim, to check a source file and line reported by the other Metaschema tools; call without a file to list the bundled files (paged by line range) |
 | `list_oscal_resources` | List curated OSCAL community resources as `{category, text}` entries (paginated) |
-| `validate_oscal_content` | Validate OSCAL JSON content through a 4-level pipeline (well-formedness, JSON Schema, model, oscal-cli) |
+| `validate_oscal_content` | Validate OSCAL JSON content through a 4-level pipeline (well-formedness, JSON Schema, model, constraints) |
 | `validate_oscal_file` | Validate an OSCAL JSON file (local path, or remote URI when the operator enables it) through the same 4-level pipeline |
 | `query_component_definition` | Return components (or a matching capability) from loaded Component Definitions by UUID, title, or type (paginated) |
 | `get_capability` | Retrieve a single capability by UUID as OSCAL JSON (`uuid` required) |
@@ -222,9 +222,9 @@ Validates OSCAL JSON content through a multi-level pipeline:
 | 1. Well-formedness | Valid JSON, is a dict | `json.loads()` |
 | 2. JSON Schema | Conforms to NIST OSCAL schema | `jsonschema.Draft7Validator` with bundled schemas |
 | 3. Model | Semantic checks via OSCAL Pydantic models | `model_validate()` on the class from `MODEL_MAP` (`oscal_bindings.models`) |
-| 4. oscal-cli | Full NIST validation | `subprocess.run()` if on PATH |
+| 4. Constraints | OSCAL metaschema constraints the JSON Schema cannot express (e.g. hash lengths, prop names, dangling references), duplicate JSON keys, lone surrogate escapes, depth and digit limits | typed `parse_<model>()` from `oscal_bindings`; reports `OscalParseError` entries as `<location>: <msg>`, where `location` is an RFC 9535 Normalized Path and a constraint `msg` names its rule id |
 
-Each entry in `levels` carries the level name: `well_formedness`, `json_schema`, `model`, or `oscal_cli`.
+Each entry in `levels` carries the level name: `well_formedness`, `json_schema`, `model`, or `constraints`.
 
 **Parameters**:
 - `content` (str, required): OSCAL JSON document as a string
@@ -233,11 +233,12 @@ Each entry in `levels` carries the level name: `well_formedness`, `json_schema`,
 **Returns**: Dictionary with:
 - `valid`: Overall validity (true only if all non-skipped levels pass)
 - `model_type`: Detected or provided model type
-- `levels`: Per-level results with `valid`, `errors`, `warnings`, `skipped`, and `skip_reason`
+- `levels`: Per-level results with `valid`, `errors`, `warnings`, `skipped`, and `skip_reason`. A skipped level did not run: its `valid` is `null`, never `true`
 
 **Key behaviors**:
 - If Level 1 fails, Levels 2-4 are skipped
-- If `oscal-cli` is not installed, Level 4 is gracefully skipped
+- Level 4 needs no external tool. The parser checks constraints only on a document that conforms to the schema, so if Level 3 fails and the parser reports only schema faults, Level 4 is skipped; JSON faults Level 1 misses (duplicate keys, lone surrogates) are still reported
+- Constraints that need linked documents (`check_remote_constraints`) are not checked
 - The `model` level runs for all 8 OSCAL model types, including `mapping-collection`
 - If the model class cannot be loaded, the `model` level reports an error starting with `Failed to load OSCAL model class`
 - Errors capped at 20 per level
