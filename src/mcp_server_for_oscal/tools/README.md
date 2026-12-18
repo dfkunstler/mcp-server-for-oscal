@@ -240,7 +240,7 @@ Each entry in `levels` carries the level name: `well_formedness`, `json_schema`,
 - Level 4 needs no external tool. The parser checks constraints only on a document that conforms to the schema, so if Level 3 fails and the parser reports only schema faults, Level 4 is skipped; JSON faults Level 1 misses (duplicate keys, lone surrogates) are still reported
 - Constraints that need linked documents (`check_remote_constraints`) are not checked
 - The `model` level runs for all 8 OSCAL model types, including `mapping-collection`
-- If the model class cannot be loaded, the `model` level reports an error starting with `Failed to load OSCAL model class`
+- If the model class cannot be loaded, the `model` level reports `Failed to load the bundled schema for <model type>`
 - Errors capped at 20 per level
 
 ---

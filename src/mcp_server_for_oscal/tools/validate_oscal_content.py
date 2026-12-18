@@ -133,6 +133,12 @@ def _validate_well_formedness(content: str) -> tuple[dict, dict | None]:
         data = json.loads(content)
     except (json.JSONDecodeError, TypeError) as exc:
         return _make_level("well_formedness", valid=False, errors=[str(exc)]), None
+    except RecursionError:
+        # The stdlib decoder recurses once per nesting level and overflows the stack on very
+        # deep input; report it instead of failing the tool call.
+        return _make_level(
+            "well_formedness", valid=False, errors=["JSON nesting is too deep to parse"]
+        ), None
 
     if not isinstance(data, dict):
         return _make_level(
