@@ -2,17 +2,11 @@
 
 Feature: upgrade-oscal-bindings-0-3-1. Sections:
 
-1. Source scan (Requirement 3.5): the Server validates OSCAL through ``model_validate(dict)``
-   only, so every validation site takes the same input. ``model_validate_json`` was first banned
-   for upstream cairn-proofs/oscal-bindings-python#6 (the JSON path dropped keys spelled with
-   Python field names), fixed in Bindings 0.4.0. The union ``parse_*`` helpers are banned
-   because they bypass ``MODEL_MAP``.
-2. Property tests (Properties 1-7 of the design).
-3. Enum schema parity (Requirements 4.7, 4.9): closed and open enum value sets in the Bindings
+1. Property tests (Properties 1-7 of the design).
+2. Enum schema parity (Requirements 4.7, 4.9): closed and open enum value sets in the Bindings
    models match the bundled OSCAL JSON Schema (cairn-proofs/oscal-bindings-specs#9).
 """
 
-import ast
 import copy
 import enum
 import json
@@ -23,7 +17,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 import pytest
 import regex
@@ -40,123 +33,10 @@ from mcp_server_for_oscal.tools.validate_oscal_content import validate_oscal_con
 from .tools.test_oscal_store import _COMMON_METADATA, _make_mapping_collection
 
 SRC_ROOT = Path(mcp_server_for_oscal.__file__).parent
-BINDINGS_PACKAGE = "oscal_bindings"
-BANNED_METHOD = "model_validate_json"
-BANNED_PREFIX = "parse_"
 
 
 # ---------------------------------------------------------------------------
-# Section 1: Source scan (Requirement 3.5)
-# ---------------------------------------------------------------------------
-
-
-def _is_bindings_module(module: str | None) -> bool:
-    return module is not None and (
-        module == BINDINGS_PACKAGE or module.startswith(f"{BINDINGS_PACKAGE}.")
-    )
-
-
-def _root_name(node: ast.expr) -> str | None:
-    """Return the base name of an attribute chain such as ``a.b.c`` (``a``)."""
-    while isinstance(node, ast.Attribute):
-        node = node.value
-    return node.id if isinstance(node, ast.Name) else None
-
-
-def find_banned_bindings_usage(source: str, filename: str = "<string>") -> list[str]:
-    """Return ``filename:line: reason`` entries for banned oscal-bindings usage in ``source``.
-
-    Flags any ``.model_validate_json`` attribute, any ``parse_*`` name imported from
-    ``oscal_bindings`` or a submodule, and any ``parse_*`` attribute reached through a name
-    bound by an ``oscal_bindings`` import (``import oscal_bindings as ob; ob.parse_oscal()``).
-    """
-    tree = ast.parse(source, filename=filename)
-    violations: list[str] = []
-    bindings_names: set[str] = set()
-
-    # First pass: collect names bound by oscal_bindings imports.
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if _is_bindings_module(alias.name):
-                    # `import a.b` binds `a`; `import a.b as x` binds `x`.
-                    bindings_names.add(alias.asname or alias.name.split(".")[0])
-        elif (
-            isinstance(node, ast.ImportFrom)
-            and node.level == 0
-            and _is_bindings_module(node.module)
-        ):
-            for alias in node.names:
-                if alias.name.startswith(BANNED_PREFIX):
-                    violations.append(
-                        f"{filename}:{node.lineno}: imports {alias.name} from {node.module}"
-                    )
-                bindings_names.add(alias.asname or alias.name)
-
-    # Second pass: attribute access.
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Attribute):
-            continue
-        if node.attr == BANNED_METHOD:
-            violations.append(f"{filename}:{node.lineno}: uses .{BANNED_METHOD}")
-        elif node.attr.startswith(BANNED_PREFIX) and _root_name(node.value) in bindings_names:
-            violations.append(f"{filename}:{node.lineno}: uses oscal_bindings {node.attr}")
-
-    return violations
-
-
-@pytest.mark.unit
-class TestSourceScan:
-    """The Server never uses ``model_validate_json`` or the Bindings ``parse_*`` helpers."""
-
-    def test_src_has_no_banned_bindings_usage(self):
-        files = sorted(SRC_ROOT.rglob("*.py"))
-        assert files, f"no Python files found under {SRC_ROOT}"
-        violations = [
-            v
-            for path in files
-            for v in find_banned_bindings_usage(
-                path.read_text(encoding="utf-8"), str(path.relative_to(SRC_ROOT))
-            )
-        ]
-        assert violations == []
-
-    @pytest.mark.parametrize(
-        "source",
-        [
-            "Catalog.model_validate_json(text)",
-            "f = MODEL_MAP[t].model_validate_json",
-            "from oscal_bindings import parse_oscal",
-            "from oscal_bindings.parsing import parse_oscal_file as p",
-            "import oscal_bindings\noscal_bindings.parse_oscal(doc)",
-            "import oscal_bindings.parsing as obp\nobp.parse_catalog(doc)",
-            "from oscal_bindings import parsing\nparsing.parse_profile(doc)",
-        ],
-    )
-    def test_scanner_detects_violation(self, source):
-        assert find_banned_bindings_usage(source)
-
-    @pytest.mark.parametrize(
-        "source",
-        [
-            "MODEL_MAP[t].model_validate(json.loads(text))",
-            "from oscal_bindings.models import Catalog",
-            "from oscal_bindings import models\nmodels.Catalog.model_validate(doc)",
-            "from argparse import parse_args\nimport urllib\nurllib.parse_qs('a=1')",
-            "import json\njson.parse_thing(x)",
-            "from .utils import parse_page",
-        ],
-    )
-    def test_scanner_allows_clean_source(self, source):
-        assert find_banned_bindings_usage(source) == []
-
-    def test_scanner_reports_location(self):
-        violations = find_banned_bindings_usage("x = 1\nCatalog.model_validate_json(s)", "a.py")
-        assert violations == ["a.py:2: uses .model_validate_json"]
-
-
-# ---------------------------------------------------------------------------
-# Section 2: Property tests (Properties 1-6 of the design)
+# Section 1: Property tests (Properties 1-6 of the design)
 # ---------------------------------------------------------------------------
 #
 # ``oscal_documents()`` generates model-valid documents for all eight model types, each as
@@ -577,11 +457,9 @@ def child_classes(model_type: OSCALModelType, model: BaseModel) -> dict[tuple[st
 def validator_levels(model_type: OSCALModelType, doc: dict) -> dict[str, dict]:
     """Run the public Validator on ``doc`` as JSON text and return its levels keyed by name.
 
-    oscal-cli is hidden from ``PATH`` lookup so level 4 is always skipped and the result does
-    not depend on the local environment. Asserts the reported model type matches.
+    Asserts the reported model type matches.
     """
-    with patch("mcp_server_for_oscal.tools.validate_oscal_content.shutil.which", return_value=None):
-        result = validate_oscal_content(json.dumps(doc), model_type.value, ctx=None)
+    result = validate_oscal_content(json.dumps(doc), model_type.value, ctx=None)
     assert result["model_type"] == model_type.value
     return {level["level"]: level for level in result["levels"]}
 
@@ -1075,7 +953,7 @@ class TestBindingsUpgradeProperties:
 
 
 # ---------------------------------------------------------------------------
-# Section 3: Closed and open enum schema parity (Requirements 4.7, 4.9)
+# Section 2: Closed and open enum schema parity (Requirements 4.7, 4.9)
 # ---------------------------------------------------------------------------
 #
 # Contract: cairn-proofs/oscal-bindings-specs#9 (Python fix cairn-proofs/oscal-bindings-python#21,
@@ -1178,8 +1056,8 @@ class TestEnumSchemaParity:
     """Closed and open enum value sets in Bindings 0.3.1 match the bundled OSCAL JSON Schema.
 
     Model-level checks only: ``model_validate`` raises pydantic ``ValidationError``. The
-    contract's ``parse-error`` (``OscalParseError``) comes only from the banned ``parse_*``
-    helpers, so it is never asserted here.
+    contract's ``parse-error`` (``OscalParseError``) comes from the ``parse_*`` helpers, which
+    only the Validator's constraints level uses, so it is not asserted here.
 
     **Validates: Requirements 4.7, 4.9**
     """

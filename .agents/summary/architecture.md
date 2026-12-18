@@ -27,8 +27,7 @@ graph TB
     Registry --> StoreTools[Store-backed tools<br/>cdef, model query/list, search, resources, docs]
     Static --> Schemas[(oscal_schemas/*.json, *.xsd)]
     Validate --> Schemas
-    Validate --> Bindings[oscal-bindings models<br/>utils.MODEL_MAP]
-    Validate -. optional .-> OscalCli[oscal-cli on PATH]
+    Validate --> Bindings[oscal-bindings models<br/>utils.MODEL_MAP, parse_* constraints]
     StoreTools --> Store[OscalStore<br/>SQLite + FTS5 + LRU parse cache]
     Store --> DB[(oscal_store.db copy)]
     Store --> Bindings

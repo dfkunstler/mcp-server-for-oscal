@@ -4,9 +4,7 @@ Tests for the validate_oscal_content tool.
 
 import json
 import os
-import tempfile
 import uuid as uuid_mod
-from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -17,16 +15,13 @@ from hypothesis import strategies as st
 import mcp_server_for_oscal.tools.validate_oscal_content as vmod
 from mcp_server_for_oscal.tools.utils import MODEL_MAP, OSCALModelType
 from mcp_server_for_oscal.tools.validate_oscal_content import (
+    _PARSERS,
     MAX_ERRORS_PER_LEVEL,
-    OSCAL_CLI_BINARY_PLACEHOLDER,
-    OSCAL_CLI_DIR_PLACEHOLDER,
-    OSCAL_CLI_INPUT_PLACEHOLDER,
     _detect_model_type,
+    _validate_constraints,
     _validate_json_schema,
     _validate_model,
-    _validate_oscal_cli,
     _validate_well_formedness,
-    scrub_cli_output,
     validate_oscal_content,
     validate_oscal_file,
 )
@@ -246,78 +241,112 @@ class TestValidateModel:
         assert result["errors"] == ["Failed to load the bundled schema for catalog"]
 
 
-class TestValidateOscalCli:
-    """Test Level 4: oscal-cli validation."""
+def _catalog_text(**metadata_extra) -> str:
+    """A minimal catalog that passes levels 1-3, with extra metadata members."""
+    metadata = {
+        "title": "Test Catalog",
+        "last-modified": "2024-01-01T00:00:00Z",
+        "version": "1.0",
+        "oscal-version": "1.1.2",
+        **metadata_extra,
+    }
+    return json.dumps(
+        {"catalog": {"uuid": "12345678-1234-4123-8123-123456789abc", "metadata": metadata}}
+    )
 
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content.shutil.which")
-    def test_not_installed_skipped(self, mock_which):
-        """When oscal-cli is not found, Level 4 is skipped."""
-        mock_which.return_value = None
-        result = _validate_oscal_cli('{"catalog": {}}', OSCALModelType.CATALOG)
+
+class TestValidateConstraints:
+    """Test Level 4: oscal-bindings constraint checks (#60)."""
+
+    def test_every_model_type_has_a_parser(self):
+        assert set(_PARSERS) == set(OSCALModelType)
+
+    @pytest.mark.parametrize("root_key", sorted(_VALID_DOC_BUILDERS))
+    def test_valid_document_passes(self, root_key):
+        doc = _VALID_DOC_BUILDERS[root_key](str(uuid_mod.uuid4()), "Title")
+        result = _validate_constraints(json.dumps(doc), OSCALModelType(root_key), model_valid=True)
+        assert result == vmod._make_level("constraints")
+
+    def test_constraint_failure_reports_rule_id_and_location(self):
+        text = _catalog_text(props=[{"name": "not-an-oscal-prop", "value": "x"}])
+        result = _validate_constraints(text, OSCALModelType.CATALOG, model_valid=True)
+        assert result["level"] == "constraints"
+        assert result["valid"] is False
+        assert result["skipped"] is False
+        location = "$['catalog']['metadata']['props'][0]['name']"
+        assert (
+            f"{location}: Value is not allowed (constraint oscal-catalog-metadata-prop-name)"
+            in (result["errors"])
+        )
+        # The parser can repeat a rule at one location; each error is shown once.
+        assert len(result["errors"]) == len(set(result["errors"]))
+
+    def test_duplicate_key_is_reported(self):
+        text = _catalog_text().replace('"version": "1.0"', '"version": "1.0", "version": "2.0"')
+        result = _validate_constraints(text, OSCALModelType.CATALOG, model_valid=True)
+        assert result["valid"] is False
+        assert result["errors"] == ["Invalid JSON: an object has two members with the same key"]
+
+    def test_lone_surrogate_escape_is_reported(self):
+        text = _catalog_text().replace('"1.0"', '"\\ud800"')
+        result = _validate_constraints(text, OSCALModelType.CATALOG, model_valid=False)
+        assert result["valid"] is False
+        assert result["errors"][0].startswith("$: Invalid JSON")
+
+    def test_depth_limit_is_reported(self):
+        text = '{"catalog": ' + "[" * 300 + "]" * 300 + "}"
+        result = _validate_constraints(text, OSCALModelType.CATALOG, model_valid=False)
+        assert result["valid"] is False
+        assert "depth limit" in result["errors"][0]
+
+    def test_schema_faults_after_model_failure_skip_the_level(self):
+        text = json.dumps({"catalog": {"uuid": "12345678-1234-4123-8123-123456789abc"}})
+        result = _validate_constraints(text, OSCALModelType.CATALOG, model_valid=False)
         assert result["skipped"] is True
-        assert "not found" in result["skip_reason"]
-
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content.shutil.which")
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content.subprocess.run")
-    def test_success(self, mock_run, mock_which):
-        """Successful oscal-cli validation."""
-        mock_which.return_value = "/usr/local/bin/oscal-cli"
-        mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
-        result = _validate_oscal_cli('{"catalog": {}}', OSCALModelType.CATALOG)
         assert result["valid"] is True
+        assert "model level" in result["skip_reason"]
 
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content.shutil.which")
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content.subprocess.run")
-    def test_failure(self, mock_run, mock_which):
-        """Failed oscal-cli validation returns errors."""
-        mock_which.return_value = "/usr/local/bin/oscal-cli"
-        mock_run.return_value = MagicMock(
-            returncode=1, stdout="", stderr="Error: missing required field"
-        )
-        result = _validate_oscal_cli('{"catalog": {}}', OSCALModelType.CATALOG)
+    def test_schema_faults_are_reported_when_the_model_level_passed(self):
+        """A fault that only the parser sees (e.g. on the wrapper) is not dropped."""
+        text = json.dumps({"catalog": {"uuid": "12345678-1234-4123-8123-123456789abc"}})
+        result = _validate_constraints(text, OSCALModelType.CATALOG, model_valid=True)
         assert result["valid"] is False
-        assert "missing required field" in result["errors"][0]
+        assert result["errors"]
 
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content.shutil.which")
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content.subprocess.run")
-    def test_failure_output_scrubs_paths(self, mock_run, mock_which):
-        """The temp file and oscal-cli paths in oscal-cli output become placeholders."""
-        cli = "/usr/local/bin/oscal-cli"
-        mock_which.return_value = cli
-
-        def run(argv, **_kwargs):
-            tmp = argv[2]
-            stderr = f"{cli}: [ERROR] {Path(tmp).as_uri()} [1:2] bad\nmissing field in {tmp}"
-            return MagicMock(returncode=1, stdout="", stderr=stderr)
-
-        mock_run.side_effect = run
-        result = _validate_oscal_cli('{"catalog": {}}', OSCALModelType.CATALOG)
-        assert result["errors"] == [
-            f"oscal-cli: [ERROR] {OSCAL_CLI_INPUT_PLACEHOLDER} [1:2] bad",
-            f"missing field in {OSCAL_CLI_INPUT_PLACEHOLDER}",
-        ]
-
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content.shutil.which")
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content.subprocess.run")
-    def test_timeout(self, mock_run, mock_which):
-        """Timeout is handled gracefully."""
-        mock_which.return_value = "/usr/local/bin/oscal-cli"
-        mock_run.side_effect = __import__("subprocess").TimeoutExpired(  # nosec B404 # mock only
-            cmd="oscal-cli", timeout=60
+    def test_error_cap(self):
+        props = [{"name": f"bad-{i}", "value": "x"} for i in range(MAX_ERRORS_PER_LEVEL * 2)]
+        result = _validate_constraints(
+            _catalog_text(props=props), OSCALModelType.CATALOG, model_valid=True
         )
-        result = _validate_oscal_cli('{"catalog": {}}', OSCALModelType.CATALOG)
+        assert len(result["errors"]) == MAX_ERRORS_PER_LEVEL
+        assert len(result["warnings"]) == 1
+        assert result["warnings"][0].startswith(f"Showing {MAX_ERRORS_PER_LEVEL} of ")
+
+    def test_unexpected_error_is_logged_not_shown(self):
+        parser = MagicMock(side_effect=RuntimeError("/secret/path"))
+        with patch.dict(_PARSERS, {OSCALModelType.CATALOG: parser}):
+            result = _validate_constraints("{}", OSCALModelType.CATALOG, model_valid=True)
         assert result["valid"] is False
-        assert "timed out" in result["errors"][0]
+        assert result["errors"] == ["The constraint check failed unexpectedly for catalog"]
+
+    def test_end_to_end_constraint_failure(self, mock_context):
+        text = _catalog_text(props=[{"name": "not-an-oscal-prop", "value": "x"}])
+        result = validate_oscal_content(text, ctx=mock_context)
+        levels = {lvl["level"]: lvl for lvl in result["levels"]}
+        assert levels["json_schema"]["valid"] is True
+        assert levels["model"]["valid"] is True
+        assert levels["constraints"]["valid"] is False
+        assert result["valid"] is False
 
 
 class TestValidateOscalContentEndToEnd:
     """End-to-end tests for the full validation pipeline."""
 
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_oscal_cli")
+    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_constraints")
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_model")
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_json_schema")
     def test_valid_catalog_auto_detect(
-        self, mock_schema, mock_model, mock_cli, mock_context, valid_catalog_json
+        self, mock_schema, mock_model, mock_constraints, mock_context, valid_catalog_json
     ):
         """Full pipeline with auto-detected model type."""
         mock_schema.return_value = {
@@ -336,13 +365,13 @@ class TestValidateOscalContentEndToEnd:
             "skipped": False,
             "skip_reason": None,
         }
-        mock_cli.return_value = {
-            "level": "oscal_cli",
+        mock_constraints.return_value = {
+            "level": "constraints",
             "valid": True,
             "errors": [],
             "warnings": [],
-            "skipped": True,
-            "skip_reason": "oscal-cli not found in PATH",
+            "skipped": False,
+            "skip_reason": None,
         }
 
         result = validate_oscal_content(valid_catalog_json, ctx=mock_context)
@@ -351,11 +380,11 @@ class TestValidateOscalContentEndToEnd:
         assert result["model_type"] == "catalog"
         assert len(result["levels"]) == 4
 
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_oscal_cli")
+    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_constraints")
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_model")
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_json_schema")
     def test_model_type_override(
-        self, mock_schema, mock_model, mock_cli, mock_context, valid_catalog_json
+        self, mock_schema, mock_model, mock_constraints, mock_context, valid_catalog_json
     ):
         """Explicit model_type overrides auto-detection."""
         mock_schema.return_value = {
@@ -374,13 +403,13 @@ class TestValidateOscalContentEndToEnd:
             "skipped": False,
             "skip_reason": None,
         }
-        mock_cli.return_value = {
-            "level": "oscal_cli",
+        mock_constraints.return_value = {
+            "level": "constraints",
             "valid": True,
             "errors": [],
             "warnings": [],
-            "skipped": True,
-            "skip_reason": "oscal-cli not found in PATH",
+            "skipped": False,
+            "skip_reason": None,
         }
 
         result = validate_oscal_content(valid_catalog_json, model_type="profile", ctx=mock_context)
@@ -391,7 +420,7 @@ class TestValidateOscalContentEndToEnd:
         call_args = mock_schema.call_args[0]
         assert call_args[1] == OSCALModelType.PROFILE
 
-    def test_invalid_json_skips_levels_2_3_4(self, mock_context):
+    def test_invalid_json_skips_later_levels(self, mock_context):
         """If JSON is invalid, levels 2-4 are skipped."""
         result = validate_oscal_content("{invalid json}", ctx=mock_context)
 
@@ -425,11 +454,11 @@ class TestValidateOscalContentEndToEnd:
             assert lvl["skipped"] is True
             assert "undetectable model type" in lvl["skip_reason"]
 
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_oscal_cli")
+    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_constraints")
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_model")
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_json_schema")
     def test_overall_validity_false_when_any_level_fails(
-        self, mock_schema, mock_model, mock_cli, mock_context, valid_catalog_json
+        self, mock_schema, mock_model, mock_constraints, mock_context, valid_catalog_json
     ):
         """Overall valid is False if any non-skipped level fails."""
         mock_schema.return_value = {
@@ -448,23 +477,23 @@ class TestValidateOscalContentEndToEnd:
             "skipped": False,
             "skip_reason": None,
         }
-        mock_cli.return_value = {
-            "level": "oscal_cli",
+        mock_constraints.return_value = {
+            "level": "constraints",
             "valid": True,
             "errors": [],
             "warnings": [],
             "skipped": True,
-            "skip_reason": "not found",
+            "skip_reason": "not checked",
         }
 
         result = validate_oscal_content(valid_catalog_json, ctx=mock_context)
         assert result["valid"] is False
 
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_oscal_cli")
+    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_constraints")
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_model")
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_json_schema")
     def test_skipped_levels_dont_affect_validity(
-        self, mock_schema, mock_model, mock_cli, mock_context, valid_catalog_json
+        self, mock_schema, mock_model, mock_constraints, mock_context, valid_catalog_json
     ):
         """Skipped levels don't make the overall result invalid."""
         mock_schema.return_value = {
@@ -483,13 +512,13 @@ class TestValidateOscalContentEndToEnd:
             "skipped": True,
             "skip_reason": "no model",
         }
-        mock_cli.return_value = {
-            "level": "oscal_cli",
+        mock_constraints.return_value = {
+            "level": "constraints",
             "valid": True,
             "errors": [],
             "warnings": [],
             "skipped": True,
-            "skip_reason": "not found",
+            "skip_reason": "not checked",
         }
 
         result = validate_oscal_content(valid_catalog_json, ctx=mock_context)
@@ -511,7 +540,7 @@ class TestValidateOscalContentEndToEnd:
 
 
 # Feature: oscal-bindings migration (#26), Property 4: Level names are stable
-_EXPECTED_LEVEL_NAMES = ["well_formedness", "json_schema", "model", "oscal_cli"]
+_EXPECTED_LEVEL_NAMES = ["well_formedness", "json_schema", "model", "constraints"]
 
 _titles = st.text(
     alphabet=st.characters(categories=("L", "N", "Zs")), min_size=1, max_size=40
@@ -569,178 +598,9 @@ class TestPropertyLevelNamesStable:
     @given(content=_validation_inputs)
     def test_level_names_are_stable(self, content):
         """Every input yields the four levels, in order, whether or not later levels run."""
-        # Hide oscal-cli so the real level-4 function runs and skips instead of shelling out.
-        with patch(
-            "mcp_server_for_oscal.tools.validate_oscal_content.shutil.which", return_value=None
-        ):
-            result = validate_oscal_content(content, ctx=None)
+        result = validate_oscal_content(content, ctx=None)
 
         assert [lvl["level"] for lvl in result["levels"]] == _EXPECTED_LEVEL_NAMES
-
-
-# --- Property 17: oscal-cli output scrubbing --------------------------------------------------
-
-# Path segments: no separators, no leading/trailing space (oscal-cli output is stripped).
-_cli_segments = st.text(alphabet="abcdefghijklmnopqrstuvwxyz0123456789-_ ", min_size=1, max_size=8)
-_cli_segments = _cli_segments.filter(lambda s: s == s.strip())
-_cli_names = st.sampled_from(["oscal-cli", "oscal-cli.bat", "oscal-cli.exe"])
-_posix_cli_paths = st.builds(
-    lambda segs, name: "/" + "/".join([*segs, name]),
-    st.lists(_cli_segments, max_size=4),
-    _cli_names,
-)
-_windows_cli_paths = st.builds(
-    lambda drive, segs, name: f"{drive}:\\" + "\\".join([*segs, name]),
-    st.sampled_from("CDZ"),
-    st.lists(_cli_segments, max_size=4),
-    _cli_names,
-)
-_cli_paths = _posix_cli_paths | _windows_cli_paths
-# Filler text has no path separators, colons, or uppercase, so it never forms or extends a path
-# and never collides with the per-line markers.
-_filler = st.text(alphabet="abcdefghijklmnopqrstuvwxyz0123456789 .,;-=()[]'\"", max_size=20)
-
-_TMP_FORM_KEYS = ("tmp-native", "tmp-posix", "tmp-real", "tmp-uri", "tmp-real-uri", "tmp-java")
-_CLI_FORM_KEYS = ("cli", "cli-posix", "cli-real")
-_DIR_FORM_KEYS = ("cli-dir", "cli-dir-posix")
-_FORM_KEYS = _TMP_FORM_KEYS + _CLI_FORM_KEYS + _DIR_FORM_KEYS
-
-
-def _java_uri(path: str) -> str:
-    """Return the ``file:/x`` form Java's ``File.toURI`` prints."""
-    posix = Path(path).as_posix()
-    return "file:" + (posix if posix.startswith("/") else f"/{posix}")
-
-
-def _cli_output_forms(tmp: str, cli: str) -> dict[str, tuple[str, str]]:
-    """Map each form key to (rendered path, expected placeholder) for ``tmp`` and ``cli``."""
-    real_tmp = os.path.realpath(tmp)
-    forms = {
-        "tmp-native": tmp,
-        "tmp-posix": Path(tmp).as_posix(),
-        "tmp-real": real_tmp,
-        "tmp-uri": Path(tmp).as_uri(),
-        "tmp-real-uri": Path(real_tmp).as_uri(),
-        "tmp-java": _java_uri(real_tmp),
-    }
-    out = {key: (value, OSCAL_CLI_INPUT_PLACEHOLDER) for key, value in forms.items()}
-    for key, value in (
-        ("cli", cli),
-        ("cli-posix", Path(cli).as_posix()),
-        ("cli-real", os.path.realpath(cli)),
-    ):
-        out[key] = (value, OSCAL_CLI_BINARY_PLACEHOLDER)
-    directory = Path(cli).parent
-    # A filesystem-root directory is deliberately not replaced, so it is never embedded.
-    if directory != Path(directory.anchor):
-        out["cli-dir"] = (str(directory), OSCAL_CLI_DIR_PLACEHOLDER)
-        out["cli-dir-posix"] = (directory.as_posix(), OSCAL_CLI_DIR_PLACEHOLDER)
-    return out
-
-
-# One output line: parts that are either ("text", filler) or ("form", key).
-_line_parts = st.lists(
-    st.one_of(
-        st.tuples(st.just("text"), _filler),
-        st.tuples(st.just("form"), st.sampled_from(_FORM_KEYS)),
-    ),
-    max_size=5,
-)
-
-
-def _render_line(parts, marker: str, forms: dict[str, tuple[str, str]], *, scrubbed: bool) -> str:
-    """Join ``parts`` with spaces and end with ``marker``; ``scrubbed`` renders placeholders."""
-    rendered = []
-    for kind, value in parts:
-        if kind == "text":
-            rendered.append(value)
-        elif value in forms:  # dir forms are absent when the dir is a filesystem root
-            rendered.append(forms[value][1 if scrubbed else 0])
-    rendered.append(marker)
-    return " ".join(rendered)
-
-
-def _leaked_forms(line: str, forms: dict[str, tuple[str, str]]) -> list[str]:
-    """Return the path forms still present in ``line``."""
-    return [path for path, _ in forms.values() if path in line]
-
-
-class TestPropertyOscalCliOutputScrubbed:
-    """Property 17: oscal-cli output never shows the temporary file path.
-
-    Feature: search-fetch-pairs, Property 17
-    **Validates: Requirements 4.4**
-    """
-
-    @settings(max_examples=100, deadline=None)
-    @given(
-        cli=_cli_paths,
-        tmp_name=st.text(alphabet="abcdefghijklmnopqrstuvwxyz0123456789_", min_size=1),
-        lines=st.lists(_line_parts, min_size=1, max_size=5),
-    )
-    def test_scrub_cli_output_replaces_every_form(self, cli, tmp_name, lines):
-        """Every embedded path form becomes its placeholder and the other text is unchanged."""
-        tmp = os.path.join(tempfile.gettempdir(), f"tmp{tmp_name}.json")
-        forms = _cli_output_forms(tmp, cli)
-        for i, parts in enumerate(lines):
-            marker = f"MARK{i}X"
-            raw = _render_line(parts, marker, forms, scrubbed=False)
-            scrubbed = scrub_cli_output(raw, tmp, cli)
-            assert scrubbed == _render_line(parts, marker, forms, scrubbed=True)
-            assert _leaked_forms(scrubbed, forms) == []
-
-    @settings(max_examples=50, deadline=None)
-    @given(
-        cli=_cli_paths,
-        lines=st.lists(_line_parts, min_size=1, max_size=MAX_ERRORS_PER_LEVEL * 2),
-        channel=st.sampled_from(["stdout", "stderr"]),
-    )
-    def test_validate_oscal_cli_lines_never_show_paths(self, cli, lines, channel):
-        """No error or warning line names the temp file or oscal-cli; text and limits hold."""
-        seen_tmp: list[str] = []
-
-        def run(argv, **_kwargs):
-            tmp = argv[2]
-            seen_tmp.append(tmp)
-            forms = _cli_output_forms(tmp, cli)
-            output = "\n".join(
-                _render_line(parts, f"MARK{i}X", forms, scrubbed=False)
-                for i, parts in enumerate(lines)
-            )
-            streams = {"stdout": "", "stderr": ""}
-            streams[channel] = output
-            return MagicMock(returncode=1, **streams)
-
-        with (
-            patch(
-                "mcp_server_for_oscal.tools.validate_oscal_content.shutil.which", return_value=cli
-            ),
-            patch(
-                "mcp_server_for_oscal.tools.validate_oscal_content.subprocess.run",
-                side_effect=run,
-            ),
-        ):
-            result = _validate_oscal_cli('{"catalog": {}}', OSCALModelType.CATALOG)
-
-        assert len(seen_tmp) == 1
-        forms = _cli_output_forms(seen_tmp[0], cli)
-        assert result["valid"] is False
-        for line in result["errors"] + result["warnings"]:
-            assert _leaked_forms(line, forms) == [], line
-
-        shown = min(len(lines), MAX_ERRORS_PER_LEVEL)
-        assert len(result["errors"]) == shown
-        for i, error in enumerate(result["errors"]):
-            assert f"MARK{i}X" in error
-            expected = _render_line(lines[i], f"MARK{i}X", forms, scrubbed=True)
-            # The whole output is stripped once, so only the first line loses leading space.
-            assert error == (expected.lstrip() if i == 0 else expected)
-        if len(lines) > MAX_ERRORS_PER_LEVEL:
-            assert result["warnings"] == [
-                f"Showing {MAX_ERRORS_PER_LEVEL} of {len(lines)} error lines"
-            ]
-        else:
-            assert result["warnings"] == []
 
 
 class TestValidateOscalFileMessages:

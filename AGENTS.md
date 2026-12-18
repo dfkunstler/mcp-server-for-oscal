@@ -25,7 +25,7 @@ These rules are defined in `.kiro/steering/`. Read the files for detail; they ta
 |---|---|
 | Run all Python through `hatch` (`hatch test`, `hatch run <script>`, `hatch run python ...`). Never call `python`, `pytest`, `mypy`, `ruff`, or `bandit` directly, and pass pytest flags after `--` | `hatch.md` |
 | Never prefix commands with `cd`; set the working directory instead. Repeat this rule to any subagent you delegate to | `~/.kiro/steering/no-cd-prefix.md` |
-| Use `oscal-bindings` (`oscal_bindings.models` classes via `MODEL_MAP`, `model_validate`) for OSCAL models, validation, and serialization; never the union `parse_*` helpers; document why if you don't | `oscal-bindings.md` |
+| Use `oscal-bindings` for OSCAL models, validation, and serialization: model classes only via `MODEL_MAP` (`model_validate`), and the typed `parse_*` helpers where full validity (metaschema constraints, duplicate keys) is needed; document why if you don't | `oscal-bindings.md` |
 | Follow the tool authoring rules (wiring steps, Description_Shape, `ParamDoc` parameters, size budgets, sync targets) when adding or changing an MCP tool | `tool-authoring.md` |
 | Work on a feature branch tied to a GitHub issue, put `#<issue>` in commits, run `hatch run tests` before committing, and stage only your own files. Never commit to `main` or push without explicit approval | `git-strategy.md` |
 | `structure.md`, `product.md`, and `tech.md` are partly stale (see `.agents/summary/review_notes.md`). Prefer this file and the code | |
@@ -46,7 +46,7 @@ These rules are defined in `.kiro/steering/`. Read the files for detail; they ta
 | `tools/fts_query.py` | Pure FTS5 query normalization: caller text → deduplicated Search_Terms (stop words dropped, at most 16) → quoted, column-scoped phrases, plus `LIKE` patterns for the fallback. No caller character reaches FTS5 as syntax | |
 | `tools/query_component_definition.py` | Two Component Definition tools: `query_component_definition` (capability-first, scoped by cdef UUID or exact title) and `get_capability`. Listing Component Definitions, components, and capabilities goes through `list_documents` and `list_child_elements` | |
 | `tools/query_oscal_models.py` | Five tools: `list_documents` and `query_documents` (take `model_type`, any of the 8 model types), `list_child_elements` (takes `element_type`, optional `parent_doc_uuid`; items carry `sizeInBytes`), `text_search_oscal`, `get_child_element`. Search and fetch pair: a `text_search_oscal` child hit's `entity_id` and `parentDocumentUuid` go to `get_child_element` | |
-| `tools/validate_oscal_content.py` | 4-level validation: JSON → JSON Schema (`regex` pattern handler) → model (oscal-bindings via `MODEL_MAP`) → `oscal-cli` if on PATH | |
+| `tools/validate_oscal_content.py` | 4-level validation: JSON → JSON Schema (`regex` pattern handler) → model (oscal-bindings via `MODEL_MAP`) → constraints (typed oscal-bindings `parse_*`: metaschema constraints, duplicate keys, limits) | |
 | `tools/metaschema_index.py` | Safe `pyexpat` loader and index of the bundled Metaschema modules: definitions, constraints, import graph, `ModelScope`; process-wide `get_index()` singleton | |
 | `tools/metaschema_paths.py` | Pure string algorithms: constraint target → normalized paths and conditions; Target_Selector validate/parse/compose | |
 | `tools/get_allowed_values.py` | `get_allowed_values` tool: `allowed-values` lookup by model and Target_Selector (structural match, paginated) | |

@@ -76,7 +76,7 @@ erDiagram
 | Search item | `entity_type`, `entity_id` (Element_ID or Document_UUID), `title`, `description`, `model_type`, plus `parentDocumentUuid` on child hits | `text_search_oscal` |
 | Doc result item | `title`, `snippet`, `docId` (local docs only) | `query_oscal_documentation` |
 | Doc page | `docId`, `title`, `start-line`, `end-line`, `total-lines`, `has-more`, `text` | `get_oscal_documentation` |
-| Validation result | `valid`, `model_type`, `levels{well_formedness, json_schema, model, oscal_cli}` each `{level, valid, errors[], warnings[], skipped, skip_reason}` | `validate_oscal_*` |
+| Validation result | `valid`, `model_type`, `levels{well_formedness, json_schema, model, constraints}` each `{level, valid, errors[], warnings[], skipped, skip_reason}` | `validate_oscal_*` |
 | cdef query | `components[]` (stored OSCAL JSON, hyphenated keys such as `control-implementations`), `total_count`, `query_type`, `component_definitions_searched`, `filtered_by`, plus pagination | `query_component_definition` |
 
 Tests pin the exact key sets (for example `TestPageResponseFormat`, `TestPropertyBackwardCompatibleReturnFormat`), so a renamed key breaks them.

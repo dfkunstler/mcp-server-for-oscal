@@ -10,7 +10,7 @@ Every tool except `about` comes from `tools.get_tool_list()`. `ctx: Context | No
 |---|---|---|---|
 | Static | `list_oscal_models`, `get_oscal_schema` | `model_name` (default `complete`), `schema_type` `json`/`xsd` | `list_models.py`, `oscal_schemas/` |
 | Resources/docs | `list_oscal_resources`, `query_oscal_documentation`, `get_oscal_documentation` | `query`, `offset`, `limit`; `doc_id`, `start_line`, `line_count` | store `documentation` rows; Bedrock KB. Search returns a page of `{title, snippet, docId?}` (KB hits have no `docId`; KB mode merges `user`-Origin docs); fetch returns a verbatim line range with `end-line`/`has-more` |
-| Validation | `validate_oscal_content`, `validate_oscal_file` | `content` / `file_uri`, optional `model_type` | schemas, oscal-bindings models, oscal-cli |
+| Validation | `validate_oscal_content`, `validate_oscal_file` | `content` / `file_uri`, optional `model_type` | schemas, oscal-bindings models and `parse_*` constraint checks |
 | Component Definition | `query_component_definition`, `get_capability` | `component_definition_filter`, `query_type` ∈ `all, by_uuid, by_title, by_type`, `query_value`, `uuid` | `OscalStore` + oscal-bindings `ComponentDefinition`; components/capabilities are returned as stored OSCAL JSON (hyphenated keys). To list Component Definitions, components, or capabilities, use `list_documents` (`model_type="component-definition"`) and `list_child_elements` (`element_type` `component` or `capability`) |
 | Documents | `list_documents`, `query_documents` | `model_type` (the 8 model types, including `component-definition`), `query_type`, `query_value` | `OscalStore.list_documents` / `OscalStore.query` |
 | Child elements | `list_child_elements` | `element_type` (14 values, each belongs to one model type), `parent_doc_uuid` | `OscalStore.list_child_elements`; items carry `sizeInBytes` and no `raw_json` |
@@ -27,9 +27,9 @@ flowchart LR
     MT -- no --> Err[invalid result]
     MT -- yes --> L2[2. json_schema<br/>Draft7 + regex pattern handler<br/>max 20 errors]
     L2 --> L3[3. model<br/>oscal-bindings model_validate]
-    L3 --> L4{4. oscal-cli on PATH?}
-    L4 -- no --> S4[skipped]
-    L4 -- yes --> R4[subprocess, 60s timeout]
+    L3 --> L4{4. constraints<br/>oscal-bindings parse_&lt;model&gt;}
+    L4 -- only schema faults after a model failure --> S4[skipped]
+    L4 -- else --> R4[constraint failures, duplicate keys, limits<br/>location: msg, max 20 errors]
     S4 --> Out[valid = all non-skipped levels valid]
     R4 --> Out
 ```
@@ -68,7 +68,6 @@ graph LR
     A[Agent] -->|BedrockModel| BR[(Bedrock runtime)]
     A -->|S3SessionManager| S3[(S3 bucket)]
     V[validate_oscal_file] -->|requests.get, opt-in| Web[(http/https)]
-    V -->|subprocess| CLI[oscal-cli]
     Build[bin scripts] -->|curl| GH[(GitHub: NIST OSCAL, OSCAL-Pages, awesome-oscal, AWS cdefs)]
     CI[CI] -->|mcp-publisher| Reg[(MCP Registry)]
     CI -->|trusted publishing| PyPI[(PyPI)]

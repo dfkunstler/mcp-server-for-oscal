@@ -99,7 +99,7 @@ Running tool get_child_element
 Follow-ups that work well: "What does RDS.10 check and how severe is it?" (`get_child_element` returns the control's overview, `SeverityLabel` MEDIUM, its assessment-method Config rule, and the remediation link), or "List every Config rule that implements an S3 control."
 
 ### Example 2: Validate and repair an SSP
-`validate_oscal_content` and `validate_oscal_file` check four levels: JSON syntax, JSON Schema, the OSCAL model (via [oscal-bindings](https://pypi.org/project/oscal-bindings/)), and `oscal-cli` if it's installed. The assistant gets every error at once, so it can fix them in one pass.
+`validate_oscal_content` and `validate_oscal_file` check four levels: JSON syntax, JSON Schema, the OSCAL model, and the OSCAL constraints the JSON Schema can't express (both via [oscal-bindings](https://pypi.org/project/oscal-bindings/), no external tool needed). The assistant gets every error at once, so it can fix them in one pass.
 
 ```markdown
 > Validate my draft SSP and fix whatever's wrong.
@@ -116,12 +116,11 @@ Running tool validate_oscal_content
    system-characteristics.system-information.information-types   List should have at least 1 item
    system-implementation.users                   List should have at least 1 item
    control-implementation.implemented-requirements  List should have at least 1 item
- oscal_cli        skipped (not installed)
+ constraints      skipped (checked after the model level passes)
 
 > Six problems. I'll generate a v4 UUID, set last-modified to "2026-11-15T00:00:00Z",
   change status to "operational", and add one information type, one user, and one
-  implemented requirement as placeholders. Re-validating... all levels pass
-  (oscal-cli skipped).
+  implemented requirement as placeholders. Re-validating... all levels pass.
 ```
 
 ### Example 3: Answer "what's allowed here?" when the JSON Schema doesn't say

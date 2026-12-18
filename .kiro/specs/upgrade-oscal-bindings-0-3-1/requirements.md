@@ -55,7 +55,7 @@ The upgrade must keep all MCP tool behavior unchanged, keep every validation pat
 2. THE MODEL_MAP SHALL map each of the eight `OSCALModelType` members to the Bindings 0.3.1 top-level model class for that model type.
 3. WHEN mypy runs as part of the Test_Suite, THE Server SHALL type-check with zero errors.
 4. THE Server SHALL validate OSCAL documents by passing Python dict input to `model_validate` on the MODEL_MAP class.
-5. THE Server SHALL contain zero calls to `model_validate_json` and zero calls to the Bindings `parse_*` helpers.
+5. THE Server SHALL contain zero calls to `model_validate_json` and zero calls to the Bindings `parse_*` helpers. (Superseded by #60: both reasons are gone, the upstream #6 bug since 0.4.0, and since 0.7.0 only `parse_*` runs the constraint checks. The source-scan test was removed; see `.kiro/steering/oscal-bindings.md`.)
 6. WHERE the Server compares a value from a closed-enum Bindings field with a string, THE Server SHALL compare the string with the Enum member value.
 
 ### Requirement 4: Behavior preservation
