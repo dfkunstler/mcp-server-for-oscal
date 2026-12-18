@@ -303,7 +303,7 @@ class TestValidateConstraints:
         text = json.dumps({"catalog": {"uuid": "12345678-1234-4123-8123-123456789abc"}})
         result = _validate_constraints(text, OSCALModelType.CATALOG, model_valid=False)
         assert result["skipped"] is True
-        assert result["valid"] is True
+        assert result["valid"] is None
         assert "model level" in result["skip_reason"]
 
     def test_schema_faults_are_reported_when_the_model_level_passed(self):
@@ -430,6 +430,7 @@ class TestValidateOscalContentEndToEnd:
 
         for lvl in result["levels"][1:]:
             assert lvl["skipped"] is True
+            assert lvl["valid"] is None
             assert "well-formedness" in lvl["skip_reason"]
 
     def test_invalid_model_type(self, mock_context):
@@ -479,7 +480,7 @@ class TestValidateOscalContentEndToEnd:
         }
         mock_constraints.return_value = {
             "level": "constraints",
-            "valid": True,
+            "valid": None,
             "errors": [],
             "warnings": [],
             "skipped": True,
@@ -506,7 +507,7 @@ class TestValidateOscalContentEndToEnd:
         }
         mock_model.return_value = {
             "level": "model",
-            "valid": True,
+            "valid": None,
             "errors": [],
             "warnings": [],
             "skipped": True,
@@ -514,7 +515,7 @@ class TestValidateOscalContentEndToEnd:
         }
         mock_constraints.return_value = {
             "level": "constraints",
-            "valid": True,
+            "valid": None,
             "errors": [],
             "warnings": [],
             "skipped": True,
@@ -601,6 +602,12 @@ class TestPropertyLevelNamesStable:
         result = validate_oscal_content(content, ctx=None)
 
         assert [lvl["level"] for lvl in result["levels"]] == _EXPECTED_LEVEL_NAMES
+        # A skipped level did not run, so it is never reported as a pass (#67).
+        for lvl in result["levels"]:
+            if lvl["skipped"]:
+                assert lvl["valid"] is None, lvl
+            else:
+                assert isinstance(lvl["valid"], bool), lvl
 
 
 class TestValidateOscalFileMessages:

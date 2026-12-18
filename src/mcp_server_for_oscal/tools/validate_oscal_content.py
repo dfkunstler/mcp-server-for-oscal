@@ -99,10 +99,13 @@ def _make_level(
     skipped: bool = False,
     skip_reason: str | None = None,
 ) -> dict[str, Any]:
-    """Create a validation level result dict."""
+    """Create a validation level result dict.
+
+    A skipped level did not run, so its ``valid`` is ``None``, never a pass (#67).
+    """
     return {
         "level": level,
-        "valid": valid,
+        "valid": None if skipped else valid,
         "errors": errors or [],
         "warnings": warnings or [],
         "skipped": skipped,

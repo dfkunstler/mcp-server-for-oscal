@@ -233,7 +233,7 @@ Each entry in `levels` carries the level name: `well_formedness`, `json_schema`,
 **Returns**: Dictionary with:
 - `valid`: Overall validity (true only if all non-skipped levels pass)
 - `model_type`: Detected or provided model type
-- `levels`: Per-level results with `valid`, `errors`, `warnings`, `skipped`, and `skip_reason`
+- `levels`: Per-level results with `valid`, `errors`, `warnings`, `skipped`, and `skip_reason`. A skipped level did not run: its `valid` is `null`, never `true`
 
 **Key behaviors**:
 - If Level 1 fails, Levels 2-4 are skipped
