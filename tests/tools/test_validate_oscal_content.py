@@ -116,6 +116,14 @@ class TestValidateWellFormedness:
         assert result["errors"] == []
         assert data == {"catalog": {}}
 
+    def test_excessive_nesting_is_reported_not_raised(self):
+        """Nesting deep enough to overflow the stdlib decoder fails level 1 cleanly."""
+        text = '{"catalog": ' + "[" * 200_000 + "]" * 200_000 + "}"
+        result, data = _validate_well_formedness(text)
+        assert data is None
+        assert result["valid"] is False
+        assert result["errors"] == ["JSON nesting is too deep to parse"]
+
     def test_invalid_json(self):
         result, data = _validate_well_formedness("{not valid json}")
         assert result["valid"] is False
