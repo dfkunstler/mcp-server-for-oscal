@@ -23,7 +23,8 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Final
 
-from mcp_server_for_oscal.tools.provenance import OSCAL_REPOSITORY_URL, write_provenance
+from mcp_server_for_oscal.tools.provenance import write_provenance
+from mcp_server_for_oscal.tools.sources import OSCAL_REPOSITORY_URL
 
 _HEX40: Final = re.compile(r"[0-9a-f]{40}")
 _HEX64: Final = re.compile(r"[0-9a-f]{64}")

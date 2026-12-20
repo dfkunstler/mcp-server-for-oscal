@@ -359,7 +359,7 @@ CDEF_ROWS = list(CDEF_REFERENCES)
 OLD_NAME_KEY = {"list_components": "title", "list_capabilities": "name"}
 CHILD_ELEMENT_OF = {"list_components": "component", "list_capabilities": "capability"}
 
-DOCUMENT_ITEM_KEYS = {"uuid", "title", "model_type", "childCount", "sizeInBytes"}
+DOCUMENT_ITEM_KEYS = {"uuid", "title", "model_type", "childCount", "sizeInBytes", "author"}
 CHILD_ITEM_KEYS = {
     "id",
     "title",
@@ -367,6 +367,7 @@ CHILD_ITEM_KEYS = {
     "description",
     "parentDocumentTitle",
     "parentDocumentUuid",
+    "author",
     "sizeInBytes",
 }
 PAGE_KEYS = {"items", "total", "offset", "limit", "hasMore"}

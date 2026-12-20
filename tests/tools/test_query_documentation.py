@@ -135,7 +135,7 @@ class TestKnowledgeBaseMode:
     def test_items_carry_no_kb_location_or_metadata(
         self, session_class, kb_config, no_store, ctx, sample_bedrock_response
     ):
-        """Requirements 3.4, 10.2, 10.4: KB_Hits become {title, snippet} items."""
+        """Requirements 3.4, 10.2, 10.4: KB_Hits become {title, snippet, author} items."""
         _stub_session(session_class, sample_bedrock_response)
 
         result = query_oscal_documentation("What is OSCAL?", ctx=ctx)
@@ -143,8 +143,8 @@ class TestKnowledgeBaseMode:
         session_class.assert_called_once_with()
         texts = [r["content"]["text"] for r in sample_bedrock_response["retrievalResults"]]
         assert result["items"] == [
-            {"title": "oscal overview", "snippet": texts[0]},
-            {"title": "oscal implementation", "snippet": texts[1]},
+            {"title": "oscal overview", "snippet": texts[0], "author": "knowledge-base"},
+            {"title": "oscal implementation", "snippet": texts[1], "author": "knowledge-base"},
         ]
         assert result["total"] == 2
         assert result["hasMore"] is False
@@ -268,7 +268,7 @@ class TestLocalMode:
 
         assert result["total"] == 3
         for item in result["items"]:
-            assert set(item) == {"docId", "title", "snippet"}
+            assert set(item) == {"docId", "title", "snippet", "author"}
             assert len(item["snippet"]) <= 200
 
     def test_unique_user_token_found(self, local_config, doc_store, ctx):
@@ -403,7 +403,9 @@ class TestPureHelpers:
             ],
             "ResponseMetadata": {"RequestId": "r"},
         }
-        assert kb_result_items(response) == [{"title": "", "snippet": "keep"}]
+        assert kb_result_items(response) == [
+            {"title": "", "snippet": "keep", "author": "knowledge-base"}
+        ]
         assert kb_result_items(None) == []
         assert kb_result_items({"retrievalResults": None}) == []
 

@@ -122,6 +122,7 @@ class TestIdentifierSearch:
                 "title": CONTROL_TITLE,
                 "description": hits[0]["description"],
                 "model_type": "catalog",
+                "author": "user",
                 "parentDocumentUuid": CATALOG_UUID,
             }
         ]
@@ -691,6 +692,7 @@ class TestTextSearchUnit:
             "title": GUIDANCE_CONTROL_TITLE,
             "description": first["description"],
             "model_type": "catalog",
+            "author": "user",
             "parentDocumentUuid": TERMS_CATALOG_UUID,
         }
         for got, want in zip(

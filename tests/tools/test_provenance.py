@@ -8,6 +8,7 @@ OSCAL-Pages commit, and ``bin/write_schema_provenance.py``.
 from __future__ import annotations
 
 import hashlib
+import importlib.metadata
 import io
 import json
 import re
@@ -17,11 +18,12 @@ from pathlib import Path
 import pytest
 
 from bin import write_schema_provenance as wsp
-from bin.build_oscal_db import record_pages_source
-from mcp_server_for_oscal.tools import provenance
+from bin.build_oscal_db import record_sources
+from mcp_server_for_oscal.tools import provenance, sources
 from mcp_server_for_oscal.tools.metaschema_index import get_index
-from mcp_server_for_oscal.tools.oscal_store import ORIGIN_BUNDLED, OscalStore
+from mcp_server_for_oscal.tools.oscal_store import ORIGIN_BUNDLED, ContentSource, OscalStore
 from mcp_server_for_oscal.tools.utils import (
+    INTEGRITY_ERRORS,
     RESPONSE_BUDGET,
     get_bundled_oscal_version,
 )
@@ -107,6 +109,7 @@ class TestOrigins:
         prov = read_provenance(SCHEMAS_DIR)
         assert provenance.schema_origin(name) == {
             "server-version": SERVER_VERSION,
+            "author": "nist",
             "repository": prov["repository"],
             "tag": prov["tag"],
             "commit": prov["commit"],
@@ -116,8 +119,11 @@ class TestOrigins:
             "sha256": sha256_of(SCHEMAS_DIR / name),
         }
 
-    def test_unknown_schema_file_gets_server_version_only(self):
-        assert provenance.schema_origin("nope.json") == {"server-version": SERVER_VERSION}
+    def test_unknown_schema_file_gets_server_version_and_author_only(self):
+        assert provenance.schema_origin("nope.json") == {
+            "server-version": SERVER_VERSION,
+            "author": "nist",
+        }
 
     def test_metaschema_origin_lists_only_known_cited_files(self):
         files = ["oscal_catalog_metaschema.xml", "shared-constraints/not-there.ent"]
@@ -127,19 +133,20 @@ class TestOrigins:
     def test_missing_or_malformed_provenance_degrades_to_server_version(
         self, tmp_path, monkeypatch, caplog
     ):
-        """No origin is better than no result: a bad provenance.json is logged, not raised."""
+        """At runtime a bad provenance.json is logged, not raised (startup refuses it)."""
         (tmp_path / "hashes.json").write_text('{"file_hashes": {}}', encoding="utf-8")
         monkeypatch.setattr(provenance, "METASCHEMA_DIR", tmp_path)
         monkeypatch.setattr(provenance, "SCHEMAS_DIR", tmp_path)
-        assert provenance.schema_origin("a.json") == {"server-version": SERVER_VERSION}
-        assert provenance.metaschema_origin(["a.xml"]) == {"server-version": SERVER_VERSION}
+        bare = {"server-version": SERVER_VERSION, "author": "nist"}
+        assert provenance.schema_origin("a.json") == bare
+        assert provenance.metaschema_origin(["a.xml"]) == bare
         assert "unavailable" in caplog.text
         # No local path in the log message's own text (#45)
         assert str(tmp_path) not in caplog.messages[0]
 
         provenance.bundle_provenance.cache_clear()
         (tmp_path / "provenance.json").write_text('{"repository": "x"}', encoding="utf-8")
-        assert provenance.schema_origin("a.json") == {"server-version": SERVER_VERSION}
+        assert provenance.schema_origin("a.json") == bare
 
     def test_file_without_a_hash_is_left_out(self, tmp_path):
         (tmp_path / "hashes.json").write_text(
@@ -159,8 +166,102 @@ class TestOrigins:
         assert bundle.files == {"a.xml": ("src/a.xml", "ab" * 32)}
         assert bundle.source == {"repository": "r", "tag": "t", "commit": "c"}
 
-    def test_documentation_origin(self):
-        assert provenance.documentation_origin(None) == {"server-version": SERVER_VERSION}
+    def test_content_origin_without_source(self):
+        assert provenance.content_origin(None, None) == {"server-version": SERVER_VERSION}
+        assert provenance.content_origin(None, "user") == {
+            "server-version": SERVER_VERSION,
+            "author": "user",
+        }
+
+    def test_content_origin_with_source(self):
+        source = ContentSource("https://r", COMMIT, "src/a.md", "ab" * 32, "nist")
+        assert provenance.content_origin(source, "ignored") == {
+            "server-version": SERVER_VERSION,
+            "author": "nist",
+            "repository": "https://r",
+            "commit": COMMIT,
+            "path": "src/a.md",
+            "sha256": "ab" * 32,
+        }
+
+
+# --------------------------------------------------------------------------------------
+# Startup check of provenance.json (#64, decision 3)
+# --------------------------------------------------------------------------------------
+
+
+class TestVerifyBundleProvenance:
+    def test_bundled_files_pass(self):
+        provenance.verify_bundle_provenance(SCHEMAS_DIR.parent)
+
+    def _bundle(self, root: Path, name: str, text: str | None) -> None:
+        folder = root / name
+        folder.mkdir()
+        (folder / "hashes.json").write_text('{"file_hashes": {}}', encoding="utf-8")
+        if text is not None:
+            (folder / "provenance.json").write_text(text, encoding="utf-8")
+
+    @pytest.mark.parametrize(
+        ("bad", "error"),
+        [
+            (None, OSError),
+            ("not json", ValueError),
+            ("[]", ValueError),
+            ('{"repository": "r", "tag": "t", "commit": "c"}', ValueError),
+            ('{"repository": "r", "tag": "t", "commit": "c", "files": []}', ValueError),
+            ('{"repository": 1, "tag": "t", "commit": "c", "files": {}}', ValueError),
+        ],
+        ids=["missing", "not-json", "not-object", "no-files", "files-not-object", "bad-key"],
+    )
+    @pytest.mark.parametrize("broken", ["oscal_schemas", "oscal_metaschema"])
+    def test_missing_or_malformed_file_fails(self, tmp_path, broken, bad, error):
+        good = '{"repository": "r", "tag": "t", "commit": "c", "files": {}}'
+        for name in provenance.PROVENANCE_BUNDLES:
+            self._bundle(tmp_path, name, bad if name == broken else good)
+        with pytest.raises(error):
+            provenance.verify_bundle_provenance(tmp_path)
+
+    def test_failure_is_an_integrity_error(self):
+        """main() exits with 2 on every error type verify_bundle_provenance raises."""
+        assert issubclass(OSError, INTEGRITY_ERRORS)
+        assert issubclass(ValueError, INTEGRITY_ERRORS)
+
+
+# --------------------------------------------------------------------------------------
+# Validation origin and the contract table (#64, decision 9)
+# --------------------------------------------------------------------------------------
+
+
+class TestValidationOrigin:
+    def test_installed_bindings_version_has_a_contract_entry(self):
+        """A version bump of oscal-bindings cannot ship without its contract version.
+
+        Look the value up in the release's openspec/traceability.json (``pin.archive``) and
+        add it to ``CONTRACT_VERSIONS``.
+        """
+        installed = importlib.metadata.version("oscal-bindings")
+        assert installed in provenance.CONTRACT_VERSIONS, (
+            f"CONTRACT_VERSIONS has no entry for oscal-bindings {installed}"
+        )
+
+    def test_contract_versions_name_the_pinned_oscal_version(self):
+        oscal = get_bundled_oscal_version()
+        for contract in provenance.CONTRACT_VERSIONS.values():
+            assert re.fullmatch(r"\d+\.\d+\.\d+\+oscal\.\d+\.\d+\.\d+", contract)
+        installed = importlib.metadata.version("oscal-bindings")
+        assert provenance.CONTRACT_VERSIONS[installed].endswith(f"+oscal.{oscal}")
+
+    def test_validation_origin(self):
+        installed = importlib.metadata.version("oscal-bindings")
+        assert provenance.validation_origin() == {
+            "server-version": SERVER_VERSION,
+            "oscal-bindings-version": installed,
+            "contract-version": provenance.CONTRACT_VERSIONS[installed],
+        }
+
+    def test_unknown_bindings_version_reports_null(self, monkeypatch):
+        monkeypatch.setattr(provenance, "bindings_version", lambda: "99.0.0")
+        assert provenance.validation_origin()["contract-version"] is None
 
 
 class TestPaginateWithOrigin:
@@ -216,10 +317,11 @@ def _store_with_pages_doc(tmp_path: Path, text: str) -> OscalStore:
 
 class TestNistSources:
     def test_bundles_without_store(self):
-        sources = provenance.nist_sources(None)
-        schemas, metaschema = sources
+        schemas, metaschema = provenance.nist_sources(None)
         prov = read_provenance(SCHEMAS_DIR)
+        assert metaschema["author"] == "nist"
         assert schemas == {
+            "author": "nist",
             "repository": prov["repository"],
             "tag": prov["tag"],
             "commit": prov["commit"],
@@ -240,16 +342,28 @@ class TestNistSources:
         store = _store_with_pages_doc(tmp_path, text)
         try:
             store.set_doc_source(
-                provenance.OSCAL_PAGES_NAME_PREFIX, provenance.OSCAL_PAGES_REPOSITORY_URL, COMMIT
+                sources.OSCAL_PAGES_NAME_PREFIX, sources.OSCAL_PAGES_REPOSITORY_URL, COMMIT
             )
             docs = provenance.nist_sources(store)[-1]
         finally:
             store.close()
         assert docs == {
+            "author": "nist",
             "repository": "https://github.com/usnistgov/OSCAL-Pages",
             "commit": COMMIT,
             "files": {"src/a.md": hashlib.sha256(text.encode("utf-8")).hexdigest()},
         }
+
+    def test_other_sources_leave_out_nist(self, tmp_path):
+        store = _store_with_pages_doc(tmp_path, "# A\n")
+        try:
+            store.set_doc_source(
+                sources.OSCAL_PAGES_NAME_PREFIX, sources.OSCAL_PAGES_REPOSITORY_URL, COMMIT
+            )
+            assert provenance.other_sources(store) == []
+            assert provenance.other_sources(None) == []
+        finally:
+            store.close()
 
     def test_store_without_doc_source_adds_nothing(self, tmp_path):
         store = _store_with_pages_doc(tmp_path, "# A\n")
@@ -260,11 +374,13 @@ class TestNistSources:
 
 
 # --------------------------------------------------------------------------------------
-# bin/build_oscal_db.py: record_pages_source
+# bin/build_oscal_db.py: record_sources
 # --------------------------------------------------------------------------------------
 
+OTHER_COMMIT = "fedcba9876543210fedcba9876543210fedcba98"
 
-class TestRecordPagesSource:
+
+class TestRecordSources:
     def _commit_file(self, root: Path, text: str) -> None:
         folder = root / "OSCAL-Pages-main"
         folder.mkdir(parents=True, exist_ok=True)
@@ -275,21 +391,64 @@ class TestRecordPagesSource:
         store = _store_with_pages_doc(tmp_path, text)
         try:
             self._commit_file(tmp_path / "docs", COMMIT + "\n")
-            assert record_pages_source(store, tmp_path / "docs") == COMMIT
-            [source] = store.documentation_sources()
+            assert record_sources(store, {"oscal_docs": tmp_path / "docs"}) == {"nist": COMMIT}
+            [source] = store.content_sources()
         finally:
             store.close()
-        assert (source.repository, source.commit, source.path) == (
+        assert (source.repository, source.commit, source.path, source.author) == (
             "https://github.com/usnistgov/OSCAL-Pages",
             COMMIT,
             "src/a.md",
+            "nist",
         )
+
+    def test_records_archive_and_renamed_file_sources(self, tmp_path):
+        """AWS zip members keep their upstream paths; awesome-oscal.md is README.md."""
+        cdefs = tmp_path / "cdefs"
+        cdefs.mkdir()
+        member = json.dumps(
+            {
+                "component-definition": {
+                    "uuid": "11111111-2222-4333-8444-555555555555",
+                    "metadata": {
+                        "title": "T",
+                        "last-modified": "2024-01-01T00:00:00Z",
+                        "version": "1",
+                        "oscal-version": "1.2.3",
+                    },
+                }
+            }
+        ).encode("utf-8")
+        with zipfile.ZipFile(cdefs / "aws-oscal-content-v9.9.9.zip", "w") as zf:
+            zf.writestr("component-definitions/x.oscal.json", member)
+        (cdefs / "aws-oscal-content.SOURCE_COMMIT").write_text(OTHER_COMMIT + "\n")
+        docs = tmp_path / "docs"
+        docs.mkdir()
+        (docs / "awesome-oscal.md").write_text("# Awesome\n", encoding="utf-8")
+        (docs / "awesome-oscal.SOURCE_COMMIT").write_text(COMMIT + "\n")
+        store = OscalStore(db_path=str(tmp_path / "s.db"), cache_size=4, seed_from_bundled=False)
+        try:
+            store.scan_directory(cdefs, origin=ORIGIN_BUNDLED)
+            store.scan_directory(docs, origin=ORIGIN_BUNDLED)
+            recorded = record_sources(store, {"component_definitions": cdefs, "oscal_docs": docs})
+            found = {s.author: s for s in store.content_sources()}
+        finally:
+            store.close()
+        assert recorded == {"awslabs": OTHER_COMMIT, "oscal-club": COMMIT}
+        aws, club = found["awslabs"], found["oscal-club"]
+        assert (aws.repository, aws.commit, aws.path, aws.sha256) == (
+            sources.AWS_CONTENT_REPOSITORY_URL,
+            OTHER_COMMIT,
+            "component-definitions/x.oscal.json",
+            hashlib.sha256(member).hexdigest(),
+        )
+        assert (club.repository, club.path) == (sources.AWESOME_OSCAL_REPOSITORY_URL, "README.md")
 
     def test_missing_file_records_nothing(self, tmp_path, caplog):
         store = _store_with_pages_doc(tmp_path, "# A\n")
         try:
-            assert record_pages_source(store, tmp_path / "docs") is None
-            assert store.documentation_sources() == []
+            assert record_sources(store, {"oscal_docs": tmp_path / "docs"}) == {}
+            assert store.content_sources() == []
         finally:
             store.close()
         assert "SOURCE_COMMIT" in caplog.text
@@ -302,8 +461,8 @@ class TestRecordPagesSource:
         try:
             self._commit_file(tmp_path / "docs", bad)
             with pytest.raises(ValueError, match="40-character"):
-                record_pages_source(store, tmp_path / "docs")
-            assert store.documentation_sources() == []
+                record_sources(store, {"oscal_docs": tmp_path / "docs"})
+            assert store.content_sources() == []
         finally:
             store.close()
 

@@ -290,6 +290,7 @@ class TestBundledOscalVersion:
             "oscal-version",
             "user-documents-loaded",
             "nist-sources",
+            "other-sources",
         }
         assert not any("bindings" in key.lower() for key in result)
 

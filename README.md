@@ -99,7 +99,7 @@ Running tool get_child_element
 Follow-ups that work well: "What does RDS.10 check and how severe is it?" (`get_child_element` returns the control's overview, `SeverityLabel` MEDIUM, its assessment-method Config rule, and the remediation link), or "List every Config rule that implements an S3 control."
 
 ### Example 2: Validate and repair an SSP
-`validate_oscal_content` and `validate_oscal_file` check four levels: JSON syntax, JSON Schema, the OSCAL model, and the OSCAL constraints the JSON Schema can't express (both via [oscal-bindings](https://pypi.org/project/oscal-bindings/), no external tool needed). The assistant gets every error at once, so it can fix them in one pass.
+`validate_oscal_content` and `validate_oscal_file` check four levels: JSON syntax, the NIST JSON Schema, the oscal-bindings model, and the OSCAL constraints the JSON Schema can't express (both via [oscal-bindings](https://pypi.org/project/oscal-bindings/), no external tool needed). Each level names whose rules it checks: NIST's, or those the oscal-bindings contract adds. The assistant gets every error at once, so it can fix them in one pass.
 
 ```markdown
 > Validate my draft SSP and fix whatever's wrong.
@@ -108,15 +108,15 @@ Running tool validate_oscal_content
  ⋮  { "content": "{\"system-security-plan\": {\"uuid\": \"not-a-uuid\", ...}}" }
 
  well_formedness  ✓
- json_schema      ✗ 6 errors
- model            ✗ 6 errors for SystemSecurityPlan:
+ json_schema      ✗ 5 errors, 1 pattern warning  (author: nist)
+ bindings_model   ✗ 6 errors for SystemSecurityPlan  (author: oscal-bindings)
    uuid                                          String should match the UUID v4/v5 pattern
    metadata.last-modified                        Input should have timezone info
    system-characteristics.status.state           'live' is not one of operational, under-development, ...
    system-characteristics.system-information.information-types   List should have at least 1 item
    system-implementation.users                   List should have at least 1 item
    control-implementation.implemented-requirements  List should have at least 1 item
- constraints      skipped (checked after the model level passes)
+ constraints      skipped (checked after the bindings_model level passes)
 
 > Six problems. I'll generate a v4 UUID, set last-modified to "2026-11-15T00:00:00Z",
   change status to "operational", and add one information type, one user, and one

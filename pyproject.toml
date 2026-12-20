@@ -216,10 +216,8 @@ rehash = [
 update-oscal-schemas = ["bin/update-oscal-schemas.sh"]
 # TODO: monitor Awesome OSCAL GitHub project for changes and trigger PRs in our project
 # https://github.com/dfkunstler/mcp-server-for-oscal/issues/20
-update-awesome-oscal = [
-  '''curl -L -o data/oscal_docs/awesome-oscal.md \
-  https://raw.githubusercontent.com/oscal-club/awesome-oscal/refs/heads/main/README.md''',
-]
+# Fetches README.md at the current main commit and records that commit (#64)
+update-awesome-oscal = ["bin/update-awesome-oscal.sh"]
 
 # Packaging steps only (no tests). CI's `build` job runs this; the tests, mypy,
 # and bandit run in their own jobs.

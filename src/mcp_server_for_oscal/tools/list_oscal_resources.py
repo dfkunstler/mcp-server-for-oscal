@@ -10,7 +10,9 @@ from mcp.server.mcpserver import Context
 from strands import tool
 
 from mcp_server_for_oscal.tools.descriptions import Limit, Offset
-from mcp_server_for_oscal.tools.oscal_store import ORIGIN_BUNDLED, OscalStore
+from mcp_server_for_oscal.tools.oscal_store import ORIGIN_BUNDLED, OscalStore, doc_id
+from mcp_server_for_oscal.tools.provenance import content_origin
+from mcp_server_for_oscal.tools.sources import AUTHOR_OSCAL_CLUB
 from mcp_server_for_oscal.tools.utils import paginate, try_notify_client_error
 
 logger = logging.getLogger(__name__)
@@ -87,7 +89,8 @@ def parse_resource_entries(markdown: str) -> list[dict[str, str]]:
 @tool
 def list_oscal_resources(offset: Offset = 0, limit: Limit = 10, ctx: Context | None = None) -> dict:
     """List OSCAL community resources (tools, content, articles, talks) from the awesome-oscal
-    list, each with `category` and markdown `text`. Results are paged."""
+    list, each with `category` and markdown `text`. Results are paged; `origin` names the
+    list's author and upstream source."""
     logger.debug(
         "list_oscal_resources(offset=%s, limit=%s) called with session client params: %s",
         offset,
@@ -108,12 +111,26 @@ def list_oscal_resources(offset: Offset = 0, limit: Limit = 10, ctx: Context | N
     try:
         entries = parse_resource_entries(markdown)
         logger.debug("Successfully read OSCAL resources file: %d entries", len(entries))
-        return paginate(entries, offset, limit)
+        page = paginate(entries, offset, limit)
+        page["origin"] = resources_origin()
+        return page
     except Exception:
         # paginate's ValueError names only the offending argument, so it is re-raised as is.
         logger.exception(LIST_RESOURCES_ERROR)
         try_notify_client_error(LIST_RESOURCES_ERROR, ctx)
         raise
+
+
+def resources_origin() -> dict:
+    """Return the ``origin`` of the awesome-oscal list: author ``oscal-club`` and, when the
+    store records it, the upstream repository, commit, path, and SHA-256 (#64)."""
+    source = None
+    if _store is not None:
+        try:
+            source = _store.content_source(doc_id(ORIGIN_BUNDLED, AWESOME_OSCAL_RELATIVE_NAME))
+        except Exception:
+            logger.debug("Source of the OSCAL resources list is unavailable", exc_info=True)
+    return content_origin(source, AUTHOR_OSCAL_CLUB)
 
 
 def _read_from_store() -> str | None:

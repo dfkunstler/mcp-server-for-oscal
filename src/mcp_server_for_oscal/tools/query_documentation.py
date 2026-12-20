@@ -22,7 +22,8 @@ from mcp_server_for_oscal.tools.descriptions import (
 )
 from mcp_server_for_oscal.tools.metaschema_common import check_page
 from mcp_server_for_oscal.tools.oscal_store import ORIGIN_USER, OscalStore
-from mcp_server_for_oscal.tools.provenance import documentation_origin
+from mcp_server_for_oscal.tools.provenance import content_origin
+from mcp_server_for_oscal.tools.sources import AUTHOR_KNOWLEDGE_BASE
 from mcp_server_for_oscal.tools.utils import (
     budget_page,
     check_line_range,
@@ -151,8 +152,9 @@ def get_oscal_documentation(
     except ValueError as err:
         try_notify_client_error(str(err), ctx)
         raise
-    # NIST pages carry their OSCAL-Pages repository, commit, path, and file SHA-256 (#63).
-    origin = documentation_origin(store.documentation_source(doc.doc_id))
+    # Every page names its author (#64); NIST pages also carry their OSCAL-Pages repository,
+    # commit, path, and file SHA-256 (#63).
+    origin = content_origin(store.content_source(doc.doc_id), store.document_author(doc.doc_id))
     return lines_within_budget(
         {"docId": doc.doc_id, "title": doc.title, "origin": origin},
         doc.lines,
@@ -170,7 +172,8 @@ def query_local(query: str, offset: int, limit: int) -> dict:
 
 
 def query_kb(query: str) -> list[dict]:
-    """Return the Doc_Result_Items (``title``, ``snippet``) of a Knowledge Base search."""
+    """Return the Doc_Result_Items (``title``, ``snippet``, ``author``) of a Knowledge Base
+    search."""
     return kb_result_items(_retrieve(query))
 
 
@@ -201,8 +204,9 @@ def _retrieve(query: str) -> Mapping:
 
 
 def kb_result_items(response: object) -> list[dict]:
-    """Return ``[{title, snippet}]`` for each ``retrievalResults`` entry with a string
-    ``content.text``, in KB order.
+    """Return ``[{title, snippet, author}]`` for each ``retrievalResults`` entry with a string
+    ``content.text``, in KB order. ``author`` is ``knowledge-base``: the server cannot tell
+    who wrote a passage of the operator's Knowledge Base (#64).
 
     Reads only ``content.text`` and ``location`` (through ``kb_title``); never ``metadata``,
     ``score``, or ``ResponseMetadata`` (Requirement 3.4).
@@ -219,7 +223,9 @@ def kb_result_items(response: object) -> list[dict]:
         content = result.get("content")
         text = content.get("text") if isinstance(content, Mapping) else None
         if isinstance(text, str):
-            items.append({"title": kb_title(result), "snippet": text})
+            items.append(
+                {"title": kb_title(result), "snippet": text, "author": AUTHOR_KNOWLEDGE_BASE}
+            )
     return items
 
 

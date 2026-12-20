@@ -1,6 +1,7 @@
 {
-  "commit": "'889980d91e93f8a40f86da1a555f0017a6121bee'",
+  "commit": "'45525882cc1866d4a3ad92f3d4360affcb6e482e'",
   "file_hashes": {
-    "aws-oscal-content-v0.2.0.zip": "5b3a00e49dee2391c0209706ef2dbee08b51151192cdcff35e2bb79baa968be5"
+    "aws-oscal-content-v0.2.0.zip": "6f8784e6b40bcaa6e3e9fda702fbad908c0e470efc02c27bfce4e0f588d4bfdb",
+    "aws-oscal-content.SOURCE_COMMIT": "0f4c8c0dd57f84972b242cf52f402278b6c4652dbb99a0fd15970a6e12b7fcd1"
   }
 }

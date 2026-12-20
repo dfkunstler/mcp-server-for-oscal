@@ -118,7 +118,9 @@ class TestIntegration:
             result = query_oscal_documentation("What is OSCAL?", ctx=mock_context)
 
         # KB_Hits are normalized into a Page_Response of Doc_Result_Items
-        assert result["items"] == [{"title": "", "snippet": "Test OSCAL content"}]
+        assert result["items"] == [
+            {"title": "", "snippet": "Test OSCAL content", "author": "knowledge-base"}
+        ]
         assert result["total"] == 1
         assert result["hasMore"] is False
 

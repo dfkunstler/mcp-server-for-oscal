@@ -887,7 +887,7 @@ class TestNoFilesystemPath:
 
 # --- Property tests (tasks 2.6-2.14) ---------------------------------------------------------
 
-DOCUMENT_SUMMARY_KEYS = {"uuid", "title", "model_type", "childCount", "sizeInBytes"}
+DOCUMENT_SUMMARY_KEYS = {"uuid", "title", "model_type", "childCount", "sizeInBytes", "author"}
 
 
 @pytest.fixture(scope="module")
@@ -961,7 +961,7 @@ class TestListDocumentsProperty:
             assert result["items"] == []
 
 
-QUERY_ITEM_KEYS = {"uuid", "title", "model_type", "sizeInBytes", "childTypeCounts"}
+QUERY_ITEM_KEYS = {"uuid", "title", "model_type", "sizeInBytes", "childTypeCounts", "author"}
 QUERY_VALUE_KINDS = ("uuid", "title", "case_variant", "partial_title", "unknown", "none")
 
 
@@ -1082,6 +1082,7 @@ CHILD_SUMMARY_SHARED_KEYS = (
     "description",
     "parentDocumentTitle",
     "parentDocumentUuid",
+    "author",
 )
 CHILD_SUMMARY_KEYS = {*CHILD_SUMMARY_SHARED_KEYS, "sizeInBytes"}
 PARENT_KINDS = ("none", "existing", "other_model", "random")

@@ -853,7 +853,7 @@ _PER_MODEL_BODIES: dict[OSCALModelType, tuple[str, dict]] = {
     ),
 }
 
-_ITEM_KEYS = {"uuid", "title", "model_type", "sizeInBytes", "childTypeCounts"}
+_ITEM_KEYS = {"uuid", "title", "model_type", "sizeInBytes", "childTypeCounts", "author"}
 
 
 def _doc_uuid(index: int) -> str:
@@ -962,6 +962,7 @@ class TestPerModelItemsHaveNoFilePath:
 
         assert set(result) == {
             "components",
+            "authors",
             "total_count",
             "offset",
             "limit",
@@ -974,4 +975,5 @@ class TestPerModelItemsHaveNoFilePath:
         assert result["component_definitions_searched"] == 1
         assert result["filtered_by"] == cdef["uuid"]
         assert result["components"] == cdef["components"]
+        assert result["authors"] == ["user"] * len(cdef["components"])
         _assert_pathless(result, docs_dir, db_path)

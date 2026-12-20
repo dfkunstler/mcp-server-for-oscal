@@ -18,7 +18,7 @@ Over MCP, each tool result is one text content block of compact JSON (`main._set
 | `get_definition` | Read a bundled OSCAL Metaschema definition (assembly, field, or flag) by name with its formal name, description, remarks, flags, model children, and constraint summaries, optionally scoped to a model or kind, with source file and line (paginated) |
 | `get_metaschema_source` | Read a line range of a bundled OSCAL Metaschema source file verbatim, to check a source file and line reported by the other Metaschema tools; call without a file to list the bundled files (paged by line range) |
 | `list_oscal_resources` | List curated OSCAL community resources as `{category, text}` entries (paginated) |
-| `validate_oscal_content` | Validate OSCAL JSON content through a 4-level pipeline (well-formedness, JSON Schema, model, constraints) |
+| `validate_oscal_content` | Validate OSCAL JSON content through a 4-level pipeline (well-formedness, JSON Schema, oscal-bindings model, constraints), each level labelled with its rules' `author` |
 | `validate_oscal_file` | Validate an OSCAL JSON file (local path, or remote URI when the operator enables it) through the same 4-level pipeline |
 | `query_component_definition` | Return components (or a matching capability) from loaded Component Definitions by UUID, title, or type (paginated) |
 | `get_capability` | Retrieve a single capability by UUID as OSCAL JSON (`uuid` required) |
@@ -33,20 +33,44 @@ Over MCP, each tool result is one text content block of compact JSON (`main._set
 | `text_search_oscal` | Full-text search across loaded OSCAL documents and child elements (not documentation) using SQLite FTS5; hits carry the ID to pass to `query_documents` or `get_child_element` (paginated within the response budget) |
 | `get_child_element` | Retrieve a single child element by its identifier (UUID or token ID), with optional parent document scoping |
 
+### Author of results
+
+Every result, or every item of a page that can mix sources, names the party that wrote the content or the rule in an `author` field (#64). The value comes from the registry in `sources.py`:
+
+| `author` | Content |
+|---|---|
+| `nist` | OSCAL schemas, Metaschema modules, OSCAL-Pages documentation, Metaschema constraint failures |
+| `oscal-bindings` | Rules that the oscal-bindings contract adds (the `bindings_model` level; duplicate-key, lone-surrogate, and limit entries of the `constraints` level) |
+| `user` | Documents from `OSCAL_DOCUMENTS_DIR` |
+| `awslabs` | The bundled AWS component definitions |
+| `oscal-club` | The bundled awesome-oscal list |
+| `knowledge-base` | Passages from the operator's Bedrock Knowledge Base, whose authors the server cannot tell |
+| `unknown` | A bundled document that no registry entry matches (tests keep the bundle free of these) |
+
+Where the label appears:
+
+- Single-source results put `author` in `origin`: the schema and Metaschema tools, `get_oscal_documentation`, `list_oscal_resources`.
+- Pages that can mix sources put `author` on each item: `list_documents`, `query_documents`, `list_child_elements`, `text_search_oscal`, `query_oscal_documentation`. `get_child_element` has `author` on the result.
+- `query_component_definition` returns OSCAL JSON components, so their authors are in `authors`, in the same order as `components`. A capability result has `author`. `get_capability` returns `{capability, author}`.
+- `validate_oscal_*`: see [Validate OSCAL Content](#9-validate-oscal-content).
+- `tests/test_author_labels.py` classifies every tool as content-bearing or metadata-only and fails when a content-bearing result lacks an `author`, or when a bundled document has no registry entry or source record.
+
 ### NIST origin of results
 
-A result that comes from NIST material carries an `origin` object, so a client can check it against its own copy of the NIST files (#63). Each `origin` has `server-version`. The rest depends on the source:
+A result that comes from NIST material carries an `origin` object, so a client can check it against its own copy of the NIST files (#63). Each `origin` has `server-version` and `author`. The rest depends on the source:
 
 | Tools | `origin` keys |
 |---|---|
 | `get_oscal_schema` | `repository`, `tag`, `commit`, `release-asset` (e.g. `oscal-1.2.3.zip`), `release-asset-sha256`, `path` (the file's path in the release asset, e.g. `json/schema/oscal_catalog_schema.json`), `sha256` |
 | `get_definition`, `get_constraints`, `get_allowed_values`, `find_references_to`, `get_metaschema_source` | `repository`, `tag`, `commit`, and `files`: one entry per `source-file` (and `index-source-file`) the response cites, with `path` (e.g. `src/metaschema/oscal_catalog_metaschema.xml`) and `sha256` |
-| `get_oscal_documentation` | For an OSCAL-Pages page: `repository`, `commit`, `path`, `sha256`. For other docs (`awesome-oscal.md`, `OSCAL_DOCUMENTS_DIR`): `server-version` only |
+| `get_oscal_documentation` | For a bundled page with a recorded source (OSCAL-Pages, `awesome-oscal.md`): `repository`, `commit`, `path`, `sha256`. For a doc from `OSCAL_DOCUMENTS_DIR`: `server-version` and `author` only |
+| `list_oscal_resources` | `repository`, `commit`, `path` (`README.md`), `sha256` of the bundled awesome-oscal list |
 
 - Paged results carry one `origin` per response, not one per item. Items keep their `source-file` and `line`.
 - `sha256` is the SHA-256 of the bundled file, which is byte-identical to the upstream file. A response is a serialization of the file, not its bytes: check a JSON schema by parsing `schema` and comparing it with your copy; an XSD `schema` is the file's exact text.
-- `about` lists every bundled NIST file in `nist-sources`.
-- Sources: `oscal_schemas/provenance.json` (written by `bin/write_schema_provenance.py` from `update-oscal-schemas`), `oscal_metaschema/provenance.json` (written by `bin/update_oscal_metaschema.py`), and the store's `doc_sources` table (filled by `build-db` from `data/oscal_docs/OSCAL-Pages-main/SOURCE_COMMIT`, which `bin/refresh-nist-docs.sh` writes). SHA-256 values of bundled files come from the bundle's `hashes.json`, which is verified at startup.
+- `about` lists every bundled NIST file in `nist-sources` and every other bundled file in `other-sources`.
+- Sources: `oscal_schemas/provenance.json` (written by `bin/write_schema_provenance.py` from `update-oscal-schemas`), `oscal_metaschema/provenance.json` (written by `bin/update_oscal_metaschema.py`), and the store's `doc_sources` table, which `build-db` fills from each registry entry's commit file: `data/oscal_docs/OSCAL-Pages-main/SOURCE_COMMIT` (`bin/refresh-nist-docs.sh`), `data/component_definitions/aws-oscal-content.SOURCE_COMMIT` (`bin/update-aws-cdefs.sh`), and `data/oscal_docs/awesome-oscal.SOURCE_COMMIT` (`hatch run update-awesome-oscal`). SHA-256 values of bundled files come from the bundle's `hashes.json`, which is verified at startup.
+- Startup exits with code 2 when the `provenance.json` of `oscal_schemas/` or `oscal_metaschema/` is missing or malformed, as for a hash mismatch.
 - An `origin` never contains a local filesystem path.
 
 ### 1. List OSCAL Models
@@ -223,10 +247,15 @@ Validates OSCAL JSON content through a multi-level pipeline:
 |-------|---------------|----------------|
 | 1. Well-formedness | Valid JSON, is a dict | `json.loads()` |
 | 2. JSON Schema | Conforms to NIST OSCAL schema | `jsonschema.Draft7Validator` with bundled schemas |
-| 3. Model | Semantic checks via OSCAL Pydantic models | `model_validate()` on the class from `MODEL_MAP` (`oscal_bindings.models`) |
-| 4. Constraints | OSCAL metaschema constraints the JSON Schema cannot express (e.g. hash lengths, prop names, dangling references), duplicate JSON keys, lone surrogate escapes, depth and digit limits | typed `parse_<model>()` from `oscal_bindings`; reports `OscalParseError` entries as `<location>: <msg>`, where `location` is an RFC 9535 Normalized Path and a constraint `msg` names its rule id |
+| 3. oscal-bindings model | The NIST schema's rules plus the rules the oscal-bindings contract adds (e.g. the RFC 3986 grammar for URI references) | `model_validate()` on the class from `MODEL_MAP` (`oscal_bindings.models`) |
+| 4. Constraints | OSCAL metaschema constraints the JSON Schema cannot express (e.g. hash lengths, prop names, dangling references), duplicate JSON keys, lone surrogate escapes, depth and digit limits | typed `parse_<model>()` from `oscal_bindings`; reports `OscalParseError` entries as `{message, type, author}`, where `message` is `<location>: <msg>`, `location` is an RFC 9535 Normalized Path, and a constraint `msg` names its rule id |
 
-Each entry in `levels` carries the level name: `well_formedness`, `json_schema`, `model`, or `constraints`.
+Each entry in `levels` carries the level name: `well_formedness`, `json_schema`, `bindings_model`, or `constraints`. Each says whose rules it checks (#64):
+
+- `json_schema` has `author: nist`. Each error names the location of the failing value below the root key (`metadata.last-modified: ...`), as the `bindings_model` level does. A `pattern` violation is a warning (`Pattern warning: ...`) and does not make the result invalid, because some NIST patterns have known defects; any other violation is an error. When the `bindings_model` level also rejects the value, the result is invalid through that level.
+- `bindings_model` has `author: oscal-bindings` and `rules`, which states that the level checks the NIST schema's rules plus the contract's additions. Its errors are the lines of the pydantic error and carry no per-error `author` until cairn-proofs/oscal-bindings-specs#283 lets each failure name its rule.
+- Each `constraints` entry has `type` (the oscal-bindings entry type, or `duplicate_key`) and `author`: `nist` for a `constraint_failure`, `oscal-bindings` for every other type.
+- The result's `origin` has `server-version`, `oscal-bindings-version`, and `contract-version`: the oscal-bindings-specs release that the installed oscal-bindings pins, from the `CONTRACT_VERSIONS` table in `provenance.py` (`null` when the table has no entry). The table goes away when a binding reports its contract version at runtime (cairn-proofs/oscal-bindings-specs#282).
 
 **Parameters**:
 - `content` (str, required): OSCAL JSON document as a string
@@ -235,14 +264,15 @@ Each entry in `levels` carries the level name: `well_formedness`, `json_schema`,
 **Returns**: Dictionary with:
 - `valid`: Overall validity (true only if all non-skipped levels pass)
 - `model_type`: Detected or provided model type
-- `levels`: Per-level results with `valid`, `errors`, `warnings`, `skipped`, and `skip_reason`. A skipped level did not run: its `valid` is `null`, never `true`
+- `levels`: Per-level results with `valid`, `errors`, `warnings`, `skipped`, and `skip_reason`, plus `author` (and `rules`) as above. A skipped level did not run: its `valid` is `null`, never `true`
+- `origin`: The server, oscal-bindings, and contract versions
 
 **Key behaviors**:
 - If Level 1 fails, Levels 2-4 are skipped
 - Level 4 needs no external tool. The parser checks constraints only on a document that conforms to the schema, so if Level 3 fails and the parser reports only schema faults, Level 4 is skipped; JSON faults Level 1 misses (duplicate keys, lone surrogates) are still reported
 - Constraints that need linked documents (`check_remote_constraints`) are not checked
-- The `model` level runs for all 8 OSCAL model types, including `mapping-collection`
-- If the model class cannot be loaded, the `model` level reports `Failed to load the bundled schema for <model type>`
+- The `bindings_model` level runs for all 8 OSCAL model types, including `mapping-collection`
+- If the model class cannot be loaded, the `bindings_model` level reports `Failed to load the bundled schema for <model type>`
 - Errors capped at 20 per level
 
 ---
@@ -313,7 +343,8 @@ Returns metadata about the MCP server itself.
 - `keywords`: Server keywords
 - `oscal-version`: Supported OSCAL version, read from the bundled schemas
 - `user-documents-loaded`: Number of documents in the store from `OSCAL_DOCUMENTS_DIR`, counting files unchanged since an earlier scan (0 when unset or the directory is missing)
-- `nist-sources`: One entry per upstream NIST source (the schema release asset, the Metaschema sources, the OSCAL-Pages docs), each with `repository`, `tag` where there is one, `commit`, the release asset where there is one, and `files`, which maps each upstream path to the SHA-256 of the bundled file
+- `nist-sources`: One entry per upstream NIST source (the schema release asset, the Metaschema sources, the OSCAL-Pages docs), each with `author` (`nist`), `repository`, `tag` where there is one, `commit`, the release asset where there is one, and `files`, which maps each upstream path to the SHA-256 of the bundled file
+- `other-sources`: The same for each other bundled source (the AWS component definitions, the awesome-oscal list), with its `author`
 
 ---
 
@@ -432,7 +463,7 @@ The `utils.py` module provides shared functionality:
 - `try_notify_client_error()`: Helper for error notifications
 - `verify_package_integrity()`: Package integrity verification
 
-The `provenance.py` module builds the `origin` of each NIST-derived result and `about`'s `nist-sources` from the bundles' `provenance.json` and `hashes.json` files and the store's doc sources. `paginate_with_origin()` wraps `paginate_within_budget()` and keeps the page with its `origin` within `RESPONSE_BUDGET`.
+The `sources.py` module is the registry of authors and bundled sources (#64). The `provenance.py` module builds the `origin` of each result, `about`'s `nist-sources` and `other-sources`, and the validation `origin` (with the `CONTRACT_VERSIONS` table) from the bundles' `provenance.json` and `hashes.json` files and the store's doc sources. `paginate_with_origin()` wraps `paginate_within_budget()` and keeps the page with its `origin` within `RESPONSE_BUDGET`.
 
 The `descriptions.py` module holds the shared tool text: `ParamDoc`, the reusable `Annotated` parameter aliases (`Offset`, `Limit`, `ParentDocUuid`, `TargetSelector`, and others), `ABOUT_DESCRIPTION`, and the Routing_Guide. The `tool_budget.py` module holds the description size limits and the pure checks the budget tests run.
 

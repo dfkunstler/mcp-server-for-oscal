@@ -280,17 +280,19 @@ def _select_component_candidates(
     raise ValueError(msg)
 
 
-def _materialize_components(store: OscalStore, page: list[dict]) -> list[dict]:
-    """Return the stored OSCAL JSON of each component candidate.
+def _materialize_components(store: OscalStore, page: list[dict]) -> tuple[list[dict], list[str]]:
+    """Return the stored OSCAL JSON of each component candidate and its author.
 
     Candidates whose JSON cannot be read (``_raw`` returns ``{}``) are
     skipped; ``_raw`` logs a warning for them.
 
     Returns:
         One OSCAL component dict (hyphenated keys, nulls omitted) per found
-        candidate, in candidate order.
+        candidate, in candidate order, and the ``author`` of each, in the same order. The
+        authors are a separate list because a component is OSCAL JSON and gets no extra key.
     """
-    return [d for c in page if (d := _raw(store, c))]
+    found = [(d, str(c.get("author", ""))) for c in page if (d := _raw(store, c))]
+    return [d for d, _ in found], [a for _, a in found]
 
 
 def _find_capability(
@@ -298,15 +300,15 @@ def _find_capability(
     scope: _Scope,
     query_type: str,
     value: str,
-) -> dict | None:
+) -> tuple[dict, str] | None:
     """Find a capability by UUID (``by_uuid``) or exact title (otherwise).
 
     Searches every capability in *scope* (no result cap) and returns the
     first hit's stored OSCAL JSON (hyphenated keys, nulls omitted).
 
     Returns:
-        The capability dict, or ``None`` if nothing matched or its JSON
-        could not be read.
+        The capability dict and its ``author``, or ``None`` if nothing matched or its
+        JSON could not be read.
     """
     if query_type == "by_uuid":
         it = _iter_children(store, "capability", scope, element_id=value, include_raw_json=True)
@@ -315,7 +317,8 @@ def _find_capability(
     hit = _first(it)
     if not hit:
         return None
-    return _raw(store, hit[0]) or None
+    raw = _raw(store, hit[0])
+    return (raw, str(hit[0].get("author", ""))) if raw else None
 
 
 def _query_component_definition(
@@ -365,6 +368,7 @@ def _query_component_definition(
     if scope is None:
         return {
             "components": [],
+            "authors": [],
             "total_count": 0,
             "offset": empty_page["offset"],
             "limit": empty_page["limit"],
@@ -376,11 +380,13 @@ def _query_component_definition(
 
     if query_type in ("by_uuid", "by_title") and query_value:
         try:
-            cap = _find_capability(store, scope, query_type, query_value)
-            if cap is not None:
+            found = _find_capability(store, scope, query_type, query_value)
+            if found is not None:
+                cap, author = found
                 logger.debug("Returning capability %s", cap.get("uuid"))
                 return {
                     "capability": cap,
+                    "author": author,
                     "component_count": len(cap.get("incorporates-components", [])),
                     "offset": 0,
                     "limit": 1,
@@ -395,8 +401,10 @@ def _query_component_definition(
 
     candidates = _select_component_candidates(store, scope, query_type, query_value)
     page = paginate(candidates, offset, limit)
+    components, authors = _materialize_components(store, page["items"])
     return {
-        "components": _materialize_components(store, page["items"]),
+        "components": components,
+        "authors": authors,
         "total_count": page["total"],
         "offset": page["offset"],
         "limit": page["limit"],
@@ -408,14 +416,18 @@ def _query_component_definition(
 
 
 def _get_capability(store: OscalStore, uuid: str) -> dict | None:
-    """Return the stored OSCAL JSON of the Capability with *uuid*, or ``None``.
+    """Return ``{"capability": <OSCAL JSON>, "author": ...}`` for the Capability with
+    *uuid*, or ``None``.
 
-    Searches every Capability in the store (no position cap). The dict uses
+    Searches every Capability in the store (no position cap). The capability uses
     OSCAL (hyphenated) keys with nulls omitted.
     """
     if not uuid:
         return None
-    return _find_capability(store, _Scope(None, 0), "by_uuid", uuid)
+    found = _find_capability(store, _Scope(None, 0), "by_uuid", uuid)
+    if found is None:
+        return None
+    return {"capability": found[0], "author": found[1]}
 
 
 # ------------------------------------------------------------------
@@ -451,8 +463,9 @@ def query_component_definition(
     limit: Limit = 10,
     ctx: Context | None = None,
 ) -> dict[str, Any]:
-    """Return OSCAL Components from loaded Component Definitions as OSCAL JSON, or one
-    Capability when a by_uuid or by_title query matches one. Use when you need component
+    """Return OSCAL Components from loaded Component Definitions as OSCAL JSON, with each
+    one's author at the same index of `authors`, or one Capability when a by_uuid or by_title
+    query matches one. Use when you need component
     details: call it directly with by_title or by_type when you know the name or type, else
     look them up with list_child_elements (component or capability) or list_documents
     (component-definition), and fetch a Capability with get_capability. Results are paged.
@@ -479,8 +492,9 @@ def get_capability(
     ],
     ctx: Context | None = None,  # noqa: ARG001 - injected by MCP; kept for API
 ) -> dict | None:
-    """Get one Capability by UUID as OSCAL JSON, or null when no Capability has that UUID. Use
-    when working with Component Definitions that contain capabilities.
+    """Get one Capability by UUID as OSCAL JSON in `capability`, with its `author`, or null
+    when no Capability has that UUID. Use when working with Component Definitions that
+    contain capabilities.
     """
     store = _require_store()
     return _get_capability(store, uuid)

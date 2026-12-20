@@ -649,15 +649,16 @@ class TestGetOscalDocumentationUnit:
     """
 
     @pytest.mark.parametrize(
-        ("key", "title", "text"),
+        ("key", "title", "text", "author"),
         [
-            (_DOC_KEYS[0], "Bundled Guide", "# Bundled Guide\n\nbundled text\n"),
-            (_DOC_KEYS[1], "Local Notes", "# Local Notes\n\nuser text\n"),
+            # A bundled name that no registry entry matches is reported, not hidden (#64)
+            (_DOC_KEYS[0], "Bundled Guide", "# Bundled Guide\n\nbundled text\n", "unknown"),
+            (_DOC_KEYS[1], "Local Notes", "# Local Notes\n\nuser text\n", "user"),
         ],
         ids=["bundled", "user"],
     )
     def test_exact_response_for_each_origin(
-        self, key: tuple[Origin, str], title: str, text: str
+        self, key: tuple[Origin, str], title: str, text: str, author: str
     ) -> None:
         """Requirement 12.3: exact dict, key order, docId echoed, title from the heading."""
         with doc_store(_UNKNOWN_ID_DOCS) as stored:
@@ -666,8 +667,8 @@ class TestGetOscalDocumentationUnit:
         assert result == {
             "docId": requested,
             "title": title,
-            # No doc source is recorded in this store: the server version only (#63)
-            "origin": {"server-version": SERVER_VERSION},
+            # No doc source is recorded in this store: the server version and author only
+            "origin": {"server-version": SERVER_VERSION, "author": author},
             "start-line": 1,
             "end-line": 3,
             "total-lines": 3,
@@ -691,7 +692,7 @@ class TestGetOscalDocumentationUnit:
         assert second == {
             "docId": target,
             "title": "Paging Doc",
-            "origin": {"server-version": SERVER_VERSION},
+            "origin": {"server-version": SERVER_VERSION, "author": "user"},
             "start-line": 3,
             "end-line": 4,
             "total-lines": 5,
@@ -706,7 +707,7 @@ class TestGetOscalDocumentationUnit:
     def test_nist_origin_only_for_bundled_docs_under_a_recorded_source(self) -> None:
         """#63: a bundled doc under a recorded source prefix names its repository, commit,
         repository path, and the SHA-256 of its file bytes. A user doc with the same name and
-        a bundled doc outside the prefix carry the server version only."""
+        a bundled doc outside the prefix carry the server version and their author only."""
         nist_text = "# NIST Page\r\n\nbody\n"
         docs: dict[tuple[Origin, str], str] = {
             (ORIGIN_BUNDLED, "OSCAL-Pages-main/src/content/a.md"): nist_text,
@@ -719,16 +720,17 @@ class TestGetOscalDocumentationUnit:
                 "OSCAL-Pages-main/", "https://github.com/usnistgov/OSCAL-Pages", commit
             )
             nist, user, other = (get_oscal_documentation(stored.ids[key]) for key in docs)
-            sources = stored.store.documentation_sources()
+            sources = stored.store.content_sources()
         assert nist["origin"] == {
             "server-version": SERVER_VERSION,
+            "author": "nist",
             "repository": "https://github.com/usnistgov/OSCAL-Pages",
             "commit": commit,
             "path": "src/content/a.md",
             "sha256": hashlib.sha256(nist_text.encode("utf-8")).hexdigest(),
         }
-        assert user["origin"] == {"server-version": SERVER_VERSION}
-        assert other["origin"] == {"server-version": SERVER_VERSION}
+        assert user["origin"] == {"server-version": SERVER_VERSION, "author": "user"}
+        assert other["origin"] == {"server-version": SERVER_VERSION, "author": "oscal-club"}
         assert [(d.path, d.commit) for d in sources] == [("src/content/a.md", commit)]
 
     def test_oscal_document_uuid_gets_unknown_id_error(self) -> None:
