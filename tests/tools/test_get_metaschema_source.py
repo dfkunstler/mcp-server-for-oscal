@@ -16,6 +16,7 @@ from hypothesis import strategies as st
 from mcp.server.mcpserver import Context, MCPServer
 
 from mcp_server_for_oscal.tools import get_metaschema_source as gms_module
+from mcp_server_for_oscal.tools.datatype_index import DATATYPES_FILE
 from mcp_server_for_oscal.tools.get_metaschema_source import MAX_LINE_COUNT, get_metaschema_source
 from mcp_server_for_oscal.tools.metaschema_index import (
     BUNDLE_DIR,
@@ -23,6 +24,7 @@ from mcp_server_for_oscal.tools.metaschema_index import (
     MetaschemaLoadError,
     get_index,
 )
+from mcp_server_for_oscal.tools.specification_index import get_specification_index
 from mcp_server_for_oscal.tools.utils import RESPONSE_BUDGET, TRUNCATION_MARK
 from tests.provenance_oracle import metaschema_origin_oracle
 
@@ -41,14 +43,18 @@ def _bundle_lines(rel: str) -> list[str]:
 def test_listing_mode_returns_all_sources_sorted_with_line_counts():
     result = get_metaschema_source(start_line=-5, line_count=0)  # ignored in listing mode
     files = result["files"]
-    assert len(files) == 26
-    names = [f["file"] for f in files]
+    assert [f["file"] for f in files] == list(_ALL_SOURCES)
+    # The Metaschema modules come first, sorted, with no kind.
+    metaschema = files[:26]
+    names = [f["file"] for f in metaschema]
     assert names == sorted(names)
     assert names == list(get_index().source_files())
     assert ENT_FILE in names
-    for entry in files:
+    for entry in metaschema:
         assert set(entry) == {"file", "line-count"}
         assert entry["line-count"] == len(_bundle_lines(entry["file"]))
+    # Then the datatypes XSD and the specification files, each with its kind (#66).
+    assert all("kind" in entry for entry in files[26:])
     assert len(json.dumps(result)) <= RESPONSE_BUDGET
 
 
@@ -297,6 +303,13 @@ class TestPageReconstructionProperty:
 # --------------------------------------------------------------------------------------
 
 _SOURCES: tuple[str, ...] = get_index().source_files()
+# Every file the tool serves: the Metaschema modules, then the datatypes XSD and the
+# specification files (#66).
+_ALL_SOURCES: tuple[str, ...] = (
+    *_SOURCES,
+    DATATYPES_FILE,
+    *get_specification_index().source_files(),
+)
 
 # Files in the bundle (or a manifest) that are not Metaschema_Sources.
 _NOT_SOURCES = ("hashes.json", "shared-constraints/hashes.json", "README.md")
@@ -361,12 +374,12 @@ _rejected_files = st.one_of(
     st.sampled_from(_NOT_SOURCES),
     st.text(max_size=60),
     st.just(""),
-).filter(lambda f: f not in _SOURCES)
+).filter(lambda f: f not in _ALL_SOURCES)
 
 # The fixed rejection message: identical for every rejected value, so nothing is echoed.
 _REJECT_MSG = (
-    "Unknown OSCAL Metaschema source file. Use a bundle-relative path exactly as listed. "
-    f"Available files: {', '.join(_SOURCES)}"
+    "Unknown bundled source file. Use a bundle-relative path exactly as listed. "
+    f"Available files: {', '.join(_ALL_SOURCES)}"
 )
 
 # Invalid non-int values shared by the start_line and line_count strategies.
@@ -539,13 +552,13 @@ class TestRequiredExamples:
         """Req 11.5: ``files`` and ``origin``; one entry per allowlisted file; counts match the
         files. The listing cites no file, so its origin lists none (#63)."""
         result = get_metaschema_source()
-        assert list(result) == ["files", "origin"]
+        assert list(result) == ["files", "evidence", "origin"]
         assert result["origin"] == metaschema_origin_oracle([])
         expected = [
             {"file": rel, "line-count": len(_oracle_lines((BUNDLE_DIR / rel).read_bytes()))}
             for rel in sorted(get_index().source_files())
         ]
-        assert result["files"] == expected
+        assert result["files"][: len(expected)] == expected
 
     @pytest.mark.parametrize(
         ("start_line", "line_count"),

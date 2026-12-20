@@ -18,6 +18,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
+import pytest
 from botocore.exceptions import (
     ClientError,
     EndpointConnectionError,
@@ -35,6 +36,7 @@ from mcp_server_for_oscal.tools.oscal_store import (
     OscalStore,
     doc_id,
 )
+from mcp_server_for_oscal.tools.provenance import VERSION_NONE
 from mcp_server_for_oscal.tools.query_documentation import (
     KB_FAILED_MESSAGE,
     KB_MAX_RESULTS,
@@ -44,12 +46,17 @@ from mcp_server_for_oscal.tools.query_documentation import (
     query_oscal_documentation,
 )
 
+# Pages here hold documentation hits only; requirement hits are tested on their own (#66).
+pytestmark = pytest.mark.usefixtures("no_requirement_hits")
+
 _MODULE = "mcp_server_for_oscal.tools.query_documentation"
 
 # Uppercase markers of values that must not appear in any Doc_Result_Item.
 LEAK_MARKERS = ("META", "REQ", "TOK", "HOST", "DIR", "QRY", "ARN", "OPQ")
-KB_ITEM_KEYS = frozenset({"title", "snippet", "author"})
-LOCAL_ITEM_KEYS = frozenset({"docId", "title", "snippet", "author"})
+KB_ITEM_KEYS = frozenset({"title", "snippet", "author", "version"})
+LOCAL_ITEM_KEYS = frozenset({"docId", "title", "snippet", "author", "version"})
+# The store's items; the tool adds the version (#66).
+STORE_ITEM_KEYS = LOCAL_ITEM_KEYS - {"version"}
 LOCAL_SNIPPET_MAX = 200
 # A word shared by every generated local document, so a query on it finds all of them.
 SHARED_WORD = "zebrafish"
@@ -352,8 +359,8 @@ class TestDocResultItemShape:
 
         assert page["total"] == len(documents)
         for item in page["items"]:
-            assert set(item) == LOCAL_ITEM_KEYS
-            assert all(isinstance(item[key], str) for key in LOCAL_ITEM_KEYS)
+            assert set(item) == STORE_ITEM_KEYS
+            assert all(isinstance(item[key], str) for key in STORE_ITEM_KEYS)
             assert item["docId"]
             assert len(item["snippet"]) <= LOCAL_SNIPPET_MAX
 
@@ -507,9 +514,13 @@ class TestMergedPaging:
 
             walked = walk_pages(SHARED_WORD, limit)
 
-            user_hits = store.search_documentation(
-                SHARED_WORD, 0, len(documents) + 1, origins=(ORIGIN_USER,)
-            )["items"]
+            # A user document has no recorded source, so no version fixes it (#66).
+            user_hits = [
+                {**item, "version": VERSION_NONE}
+                for item in store.search_documentation(
+                    SHARED_WORD, 0, len(documents) + 1, origins=(ORIGIN_USER,)
+                )["items"]
+            ]
             bundled_ids = {
                 item["docId"]
                 for item in store.search_documentation(

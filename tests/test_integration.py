@@ -6,12 +6,14 @@ import json
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
+import pytest
 from mcp.server.mcpserver import MCPServer
 
 import mcp_server_for_oscal.tools.get_schema as get_schema_module
 from mcp_server_for_oscal.main import _setup_tools, mcp
 from mcp_server_for_oscal.tools.get_schema import get_oscal_schema, open_schema_file
 from mcp_server_for_oscal.tools.list_models import list_oscal_models
+from mcp_server_for_oscal.tools.provenance import VERSION_NONE
 from mcp_server_for_oscal.tools.query_documentation import query_oscal_documentation
 from mcp_server_for_oscal.tools.utils import OSCALModelType, schema_names
 
@@ -93,6 +95,7 @@ class TestIntegration:
             # Verify tool has a schema
             assert hasattr(tool, "schema"), f"Tool {tool_name} missing schema"
 
+    @pytest.mark.usefixtures("no_requirement_hits")  # KB hits only (#66)
     @patch("mcp_server_for_oscal.tools.query_documentation.Session")
     @patch("mcp_server_for_oscal.tools.query_documentation.config")
     def test_query_documentation_tool_integration(self, mock_config, mock_session_class):
@@ -119,7 +122,12 @@ class TestIntegration:
 
         # KB_Hits are normalized into a Page_Response of Doc_Result_Items
         assert result["items"] == [
-            {"title": "", "snippet": "Test OSCAL content", "author": "knowledge-base"}
+            {
+                "title": "",
+                "snippet": "Test OSCAL content",
+                "author": "knowledge-base",
+                "version": VERSION_NONE,
+            }
         ]
         assert result["total"] == 1
         assert result["hasMore"] is False

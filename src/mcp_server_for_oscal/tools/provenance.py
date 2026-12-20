@@ -7,8 +7,10 @@ version, so a single result can be traced without a call to ``about``.
 
 Sources:
 
-- ``oscal_schemas/`` and ``oscal_metaschema/`` each hold a ``provenance.json`` written by
-  the update scripts (``bin/write_schema_provenance.py``, ``bin/update_oscal_metaschema.py``).
+- ``oscal_schemas/``, ``oscal_metaschema/``, ``oscal_specifications/`` and
+  ``oscal_datatypes/`` each hold a ``provenance.json`` written by the update scripts
+  (``bin/write_schema_provenance.py``, ``bin/update_oscal_metaschema.py``,
+  ``bin/update_oscal_specifications.py``).
   It names the repository, tag, and commit, and maps each bundled file to its upstream path.
   SHA-256 values come from the bundle's ``hashes.json``, which is verified at startup, so a
   hash in a result is the hash of the file that was read.
@@ -56,6 +58,12 @@ PACKAGE_NAME: Final = "mcp-server-for-oscal"
 PACKAGE_DIR: Final[Path] = Path(__file__).resolve().parent.parent
 SCHEMAS_DIR: Final[Path] = PACKAGE_DIR / "oscal_schemas"
 METASCHEMA_DIR: Final[Path] = PACKAGE_DIR / "oscal_metaschema"
+# The specification and NIST tests at the release tag, and the datatypes XSD (#66).
+SPECIFICATIONS_DIR: Final[Path] = PACKAGE_DIR / "oscal_specifications"
+DATATYPES_DIR: Final[Path] = PACKAGE_DIR / "oscal_datatypes"
+# Bundles whose files a Metaschema or specification result can cite, by bundle-relative
+# name. The names of their files are disjoint.
+SOURCE_FILE_BUNDLES: Final = (METASCHEMA_DIR, DATATYPES_DIR, SPECIFICATIONS_DIR)
 
 PROVENANCE_NAME: Final = "provenance.json"
 BINDINGS_PACKAGE: Final = "oscal-bindings"
@@ -72,8 +80,10 @@ CONTRACT_VERSIONS: Final[Mapping[str, str]] = MappingProxyType(
 
 # Keys of provenance.json. The release keys are present for a bundle taken from a release
 # asset (the schemas), absent for one taken from the repository tree (the metaschema).
+# ``pinned-by`` names the release and submodule chain that pins a bundle taken from another
+# repository (the datatypes XSD).
 _REQUIRED_KEYS: Final = ("repository", "tag", "commit", "files")
-_OPTIONAL_KEYS: Final = ("release-asset", "release-asset-sha256")
+_OPTIONAL_KEYS: Final = ("release-asset", "release-asset-sha256", "pinned-by")
 
 
 def provenance_bytes(state: Mapping[str, object]) -> bytes:
@@ -164,7 +174,12 @@ def load_bundle_provenance(directory: Path) -> BundleProvenance:
 
 
 # Bundle directories whose provenance.json the startup check requires (#64, decision 3).
-PROVENANCE_BUNDLES: Final = ("oscal_schemas", "oscal_metaschema")
+PROVENANCE_BUNDLES: Final = (
+    "oscal_schemas",
+    "oscal_metaschema",
+    "oscal_specifications",
+    "oscal_datatypes",
+)
 
 
 def verify_bundle_provenance(package_dir: Path) -> None:
@@ -237,23 +252,72 @@ def schema_origin(file_name: str) -> dict:
     return origin
 
 
+def _source_files_origin(primary: Path, source_files: Iterable[str]) -> dict:
+    """Return the ``origin`` of a result that cites bundled NIST source files.
+
+    The top-level source keys are those of the ``primary`` bundle. ``files`` maps each cited
+    file (a bundle-relative name of any bundle in ``SOURCE_FILE_BUNDLES``) to its repository
+    ``path`` and ``sha256``, in sorted order; a file of another bundle also carries that
+    bundle's source keys (``repository``, ``tag``, ``commit``, ...).
+    """
+    origin = {**base_origin(), "author": AUTHOR_NIST}
+    bundle = bundle_provenance(primary)
+    if bundle is None:
+        return origin
+    origin.update(bundle.source)
+    files: dict[str, dict] = {}
+    for name in sorted(set(source_files)):
+        for directory in SOURCE_FILE_BUNDLES:
+            owner = bundle_provenance(directory)
+            if owner is not None and name in owner.files:
+                entry = {"path": owner.files[name][0], "sha256": owner.files[name][1]}
+                if directory != primary:
+                    entry.update(owner.source)
+                files[name] = entry
+                break
+    origin["files"] = files
+    return origin
+
+
 def metaschema_origin(source_files: Iterable[str]) -> dict:
     """Return the ``origin`` of a result that cites the given Metaschema source files.
 
     ``files`` maps each cited ``source-file`` value to its repository ``path`` and
-    ``sha256``, in sorted order.
+    ``sha256``, in sorted order. A cited file of another bundle, such as the datatypes XSD,
+    also carries its own repository, tag, and commit.
     """
-    origin = {**base_origin(), "author": AUTHOR_NIST}
-    bundle = bundle_provenance(METASCHEMA_DIR)
-    if bundle is None:
-        return origin
-    origin.update(bundle.source)
-    origin["files"] = {
-        name: {"path": bundle.files[name][0], "sha256": bundle.files[name][1]}
-        for name in sorted(set(source_files))
-        if name in bundle.files
-    }
-    return origin
+    return _source_files_origin(METASCHEMA_DIR, source_files)
+
+
+def specification_origin(source_files: Iterable[str]) -> dict:
+    """Return the ``origin`` of a result that cites specification or NIST test files (#66),
+    in the form of ``metaschema_origin``, with the specification bundle's source keys."""
+    return _source_files_origin(SPECIFICATIONS_DIR, source_files)
+
+
+# The ``version`` of a documentation result that no release or commit fixes: a user
+# document or a Knowledge Base passage (#66).
+VERSION_NONE: Final = "none: no release or commit fixes this content"
+
+
+def content_version(source: ContentSource | None) -> str:
+    """Return the ``version`` of a documentation result (#66).
+
+    A bundled page names its repository and the commit it was built from. None of the
+    bundled documentation repositories has release tags, so no OSCAL release fixes a page;
+    the value says so. Without a recorded source, ``VERSION_NONE``.
+    """
+    if source is None:
+        return VERSION_NONE
+    name = source.repository.rstrip("/").rsplit("/", 1)[-1]
+    return f"{name} commit {source.commit[:12]}; no release tag fixes this page"
+
+
+def specification_version() -> str:
+    """Return the ``version`` of a specification requirement: the OSCAL release tag."""
+    bundle = bundle_provenance(SPECIFICATIONS_DIR)
+    tag = bundle.source.get("tag", "") if bundle is not None else ""
+    return f"OSCAL {tag}" if tag else VERSION_NONE
 
 
 def content_origin(source: ContentSource | None, author: str | None) -> dict:
@@ -278,6 +342,11 @@ def content_origin(source: ContentSource | None, author: str | None) -> dict:
         }
     )
     return origin
+
+
+def documentation_origin(source: ContentSource | None, author: str | None) -> dict:
+    """``content_origin`` of a documentation page plus its ``version`` (#66)."""
+    return {**content_origin(source, author), "version": content_version(source)}
 
 
 def _cited_files(items: Iterable[Mapping[str, object]], keys: tuple[str, ...]) -> set[str]:
@@ -339,7 +408,7 @@ def nist_sources(store: OscalStore | None) -> list[dict]:
     each upstream path to the SHA-256 of the bundled file.
     """
     sources: list[dict] = []
-    for directory in (SCHEMAS_DIR, METASCHEMA_DIR):
+    for directory in (SCHEMAS_DIR, METASCHEMA_DIR, SPECIFICATIONS_DIR, DATATYPES_DIR):
         bundle = bundle_provenance(directory)
         if bundle is not None:
             files = dict(sorted(bundle.files.values()))

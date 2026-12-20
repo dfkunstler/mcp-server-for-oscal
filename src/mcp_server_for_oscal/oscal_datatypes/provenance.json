@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/usnistgov/metaschema",
+  "tag": "v0.9.1",
+  "commit": "37fd650b01610b274de60da261e4cbb77a404086",
+  "pinned-by": "https://github.com/usnistgov/OSCAL v1.2.3 (e061961c7702afeabffdf5e59894d35e748dade1), submodule build/metaschema-xslt (22387295d646425ff4f281c5cac6ff9a799f5a73), submodule support/metaschema",
+  "files": {
+    "metaschema-datatypes.xsd": "schema/xml/metaschema-datatypes.xsd"
+  }
+}

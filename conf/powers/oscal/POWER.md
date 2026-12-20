@@ -50,14 +50,15 @@ OSCAL (Open Security Controls Assessment Language) is a set of framework-agnosti
 | `get_allowed_values` | Look up the values bundled OSCAL Metaschema `allowed-values` constraints permit at a target (e.g. `defined-component/prop/@name`), with per-value namespace and conditions (paginated) |
 | `get_constraints` | List the bundled OSCAL Metaschema constraints (`allowed-values`, `matches`, `index`, `index-has-key`, `is-unique`, `has-cardinality`, `expect`) that apply at a target, with source file and line, optionally filtered by type (paginated) |
 | `find_references_to` | Find the fields, flags, props, and links that bundled OSCAL Metaschema `index-has-key` constraints require to reference a given assembly by key (e.g. what refers to a `component` by UUID), optionally scoped to a model, with source file and line (paginated) |
-| `get_definition` | Read a bundled OSCAL Metaschema definition (assembly, field, or flag) by name with its formal name, description, remarks, flags, model children, and constraint summaries, optionally scoped to a model or kind, with source file and line (paginated) |
-| `get_metaschema_source` | Read a line range of a bundled OSCAL Metaschema source file verbatim, to check a source file and line reported by the other Metaschema tools; call without a file to list the bundled files (paged by line range) |
+| `get_definition` | Read a bundled OSCAL Metaschema definition (assembly, field, or flag) by name with its formal name, description, remarks, flags, model children, and constraint summaries, optionally scoped to a model or kind, with source file and line; or a datatype (e.g. `token`) with its XSD patterns and description (paginated) |
+| `get_metaschema_source` | Read a line range of a bundled NIST source file verbatim (Metaschema module, datatypes XSD, profile resolution specification, or NIST test file), to check a source file and line reported by another tool; call without a file to list the bundled files (paged by line range) |
+| `get_requirement` | Get a profile resolution specification requirement by id (e.g. `req-merge-flat`) with its statement, section, source line, and the NIST tests that bear on it, each labeled by kind |
 | `list_oscal_resources` | Browse curated OSCAL community resources, tools, and educational content |
 | `validate_oscal_content` | Validate OSCAL JSON content through a 4-level pipeline (well-formedness, JSON Schema, OSCAL model, OSCAL constraints) |
 | `validate_oscal_file` | Validate an OSCAL JSON file (local or remote URI) through the same 4-level pipeline |
 | `query_component_definition` | Query component definitions to find capabilities and components by UUID, title, or type |
 | `get_capability` | Retrieve a single capability by UUID with full OSCAL representation |
-| `query_oscal_documentation` | Search OSCAL documentation and return paged `{title, snippet}` passages; local pages carry a `docId`. Uses an AWS Bedrock Knowledge Base when `OSCAL_KB_ID` is set (merged with your own docs), else local full-text search |
+| `query_oscal_documentation` | Search OSCAL documentation and the profile resolution requirements and return paged `{title, snippet, version}` passages; local pages carry a `docId`, requirements a `requirementId`. Uses an AWS Bedrock Knowledge Base when `OSCAL_KB_ID` is set (merged with your own docs), else local full-text search |
 | `get_oscal_documentation` | Read a documentation page by `docId` (from `query_oscal_documentation`) as a verbatim line range |
 | `about` | Server metadata including version and supported OSCAL version |
 | **Generic document tools (all 8 model types)** | |

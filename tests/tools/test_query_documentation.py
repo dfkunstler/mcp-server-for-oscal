@@ -15,6 +15,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp_server_for_oscal.tools import query_documentation, tool_budget
 from mcp_server_for_oscal.tools.descriptions import BUDGETED_LIMIT_DOC, OFFSET_DOC
 from mcp_server_for_oscal.tools.oscal_store import ORIGIN_BUNDLED, ORIGIN_USER, OscalStore
+from mcp_server_for_oscal.tools.provenance import VERSION_NONE
 from mcp_server_for_oscal.tools.query_documentation import (
     KB_FAILED_MESSAGE,
     KB_MAX_RESULTS,
@@ -28,7 +29,12 @@ from mcp_server_for_oscal.tools.query_documentation import (
 )
 from mcp_server_for_oscal.tools.utils import RESPONSE_BUDGET
 
+# Pages here hold documentation hits only; requirement hits are tested on their own (#66).
+pytestmark = pytest.mark.usefixtures("no_requirement_hits")
+
 _MODULE = "mcp_server_for_oscal.tools.query_documentation"
+# Labels of every Knowledge Base hit: no one and no version can be named for it (#64, #66).
+_KB_LABELS = {"author": "knowledge-base", "version": VERSION_NONE}
 _RETRIEVAL_CONFIGURATION = {"vectorSearchConfiguration": {"numberOfResults": KB_MAX_RESULTS}}
 _KB_ARN = "arn:aws:bedrock:us-east-1:123456789012:knowledge-base/test-kb-id"
 
@@ -143,8 +149,8 @@ class TestKnowledgeBaseMode:
         session_class.assert_called_once_with()
         texts = [r["content"]["text"] for r in sample_bedrock_response["retrievalResults"]]
         assert result["items"] == [
-            {"title": "oscal overview", "snippet": texts[0], "author": "knowledge-base"},
-            {"title": "oscal implementation", "snippet": texts[1], "author": "knowledge-base"},
+            {"title": "oscal overview", "snippet": texts[0], **_KB_LABELS},
+            {"title": "oscal implementation", "snippet": texts[1], **_KB_LABELS},
         ]
         assert result["total"] == 2
         assert result["hasMore"] is False
@@ -268,7 +274,7 @@ class TestLocalMode:
 
         assert result["total"] == 3
         for item in result["items"]:
-            assert set(item) == {"docId", "title", "snippet", "author"}
+            assert set(item) == {"docId", "title", "snippet", "author", "version"}
             assert len(item["snippet"]) <= 200
 
     def test_unique_user_token_found(self, local_config, doc_store, ctx):
@@ -403,9 +409,7 @@ class TestPureHelpers:
             ],
             "ResponseMetadata": {"RequestId": "r"},
         }
-        assert kb_result_items(response) == [
-            {"title": "", "snippet": "keep", "author": "knowledge-base"}
-        ]
+        assert kb_result_items(response) == [{"title": "", "snippet": "keep", **_KB_LABELS}]
         assert kb_result_items(None) == []
         assert kb_result_items({"retrievalResults": None}) == []
 
@@ -437,7 +441,8 @@ class TestQueryDocumentationDescription:
         assert "get_schema tool" not in doc
         assert "get_oscal_schema" in doc
         assert "Knowledge Base" in doc
-        assert "Pass a hit's `docId` to get_oscal_documentation" in doc
+        assert "Pass `docId` to get_oscal_documentation" in doc
+        assert "`requirementId` to get_requirement" in doc
 
     def test_parameter_descriptions_in_both_registries(self):
         """Requirement 10.1: shared Offset and BudgetedLimit descriptions."""

@@ -30,6 +30,7 @@ from mcp_server_for_oscal.tools.oscal_store import (
     OscalStore,
     doc_id,
 )
+from mcp_server_for_oscal.tools.provenance import VERSION_NONE
 from mcp_server_for_oscal.tools.query_documentation import get_oscal_documentation
 from mcp_server_for_oscal.tools.utils import (
     MAX_LINE_COUNT,
@@ -667,8 +668,9 @@ class TestGetOscalDocumentationUnit:
         assert result == {
             "docId": requested,
             "title": title,
-            # No doc source is recorded in this store: the server version and author only
-            "origin": {"server-version": SERVER_VERSION, "author": author},
+            # No doc source is recorded in this store: the server version and author only,
+            # and no version fixes the page (#66)
+            "origin": {"server-version": SERVER_VERSION, "author": author, "version": VERSION_NONE},
             "start-line": 1,
             "end-line": 3,
             "total-lines": 3,
@@ -692,7 +694,7 @@ class TestGetOscalDocumentationUnit:
         assert second == {
             "docId": target,
             "title": "Paging Doc",
-            "origin": {"server-version": SERVER_VERSION, "author": "user"},
+            "origin": {"server-version": SERVER_VERSION, "author": "user", "version": VERSION_NONE},
             "start-line": 3,
             "end-line": 4,
             "total-lines": 5,
@@ -728,9 +730,19 @@ class TestGetOscalDocumentationUnit:
             "commit": commit,
             "path": "src/content/a.md",
             "sha256": hashlib.sha256(nist_text.encode("utf-8")).hexdigest(),
+            # #66: the page names the commit it was built from; no release tag fixes it
+            "version": "OSCAL-Pages commit 0123456789ab; no release tag fixes this page",
         }
-        assert user["origin"] == {"server-version": SERVER_VERSION, "author": "user"}
-        assert other["origin"] == {"server-version": SERVER_VERSION, "author": "oscal-club"}
+        assert user["origin"] == {
+            "server-version": SERVER_VERSION,
+            "author": "user",
+            "version": VERSION_NONE,
+        }
+        assert other["origin"] == {
+            "server-version": SERVER_VERSION,
+            "author": "oscal-club",
+            "version": VERSION_NONE,
+        }
         assert [(d.path, d.commit) for d in sources] == [("src/content/a.md", commit)]
 
     def test_oscal_document_uuid_gets_unknown_id_error(self) -> None:

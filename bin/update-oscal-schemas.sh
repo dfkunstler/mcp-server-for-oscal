@@ -18,7 +18,9 @@
 #      and verify it against CURRENT_RELEASE_SHA256; a mismatch stops the run
 #      before anything in the repo changes
 #   2. Update the bundled Metaschema sources (oscal_metaschema/) from the
-#      commit archive of CURRENT_RELEASE_COMMIT via update_oscal_metaschema.py
+#      commit archive of CURRENT_RELEASE_COMMIT via update_oscal_metaschema.py,
+#      then the specification and NIST tests (oscal_specifications/) and the
+#      datatypes XSD (oscal_datatypes/) via update_oscal_specifications.py
 #   3. Extract JSON schema files and XSD files into a staging directory
 #   4. Copy them into the project's schema directory
 #   5. Clean up temporary files
@@ -33,6 +35,15 @@ CURRENT_RELEASE_VERSION="1.2.3"
 #   gh api repos/usnistgov/OSCAL/git/ref/tags/v$CURRENT_RELEASE_VERSION
 #   gh api repos/usnistgov/OSCAL/git/tags/<tag-object-sha> --jq .object.sha
 CURRENT_RELEASE_COMMIT="e061961c7702afeabffdf5e59894d35e748dade1"
+
+# metaschema-datatypes.xsd comes from usnistgov/metaschema at the commit the release pins
+# through its submodules: build/metaschema-xslt, then support/metaschema (#66).
+# update_oscal_specifications.py checks this chain and the tag. To read the pins:
+#   gh api "repos/usnistgov/OSCAL/contents/build/metaschema-xslt?ref=$CURRENT_RELEASE_COMMIT" --jq .sha
+#   gh api "repos/usnistgov/metaschema-xslt/contents/support/metaschema?ref=<that sha>" --jq .sha
+METASCHEMA_XSLT_COMMIT="22387295d646425ff4f281c5cac6ff9a799f5a73"
+METASCHEMA_COMMIT="37fd650b01610b274de60da261e4cbb77a404086"
+METASCHEMA_TAG="v0.9.1"
 
 # SHA-256 of the release asset oscal-$CURRENT_RELEASE_VERSION.zip. Update it together
 # with CURRENT_RELEASE_VERSION and compare it with the digest GitHub reports:
@@ -78,6 +89,13 @@ fi
 python "$SCRIPT_DIR/update_oscal_metaschema.py" --version "$CURRENT_RELEASE_VERSION" \
     --commit "$CURRENT_RELEASE_COMMIT" \
     --dest "$PROJECT_ROOT/src/mcp_server_for_oscal/oscal_metaschema" || exit 1
+# Update the specification, the NIST tests and the datatypes XSD (#66)
+python "$SCRIPT_DIR/update_oscal_specifications.py" --version "$CURRENT_RELEASE_VERSION" \
+    --commit "$CURRENT_RELEASE_COMMIT" \
+    --metaschema-xslt-commit "$METASCHEMA_XSLT_COMMIT" \
+    --metaschema-commit "$METASCHEMA_COMMIT" --metaschema-tag "$METASCHEMA_TAG" \
+    --spec-dest "$PROJECT_ROOT/src/mcp_server_for_oscal/oscal_specifications" \
+    --datatypes-dest "$PROJECT_ROOT/src/mcp_server_for_oscal/oscal_datatypes" || exit 1
 # Extract only JSON and XSD files from the archive into the staging directory
 # -j flattens directory structure (junk paths), -o overwrites existing files
 echo "Extracting schema files"

@@ -1,0 +1,12 @@
+{
+  "commit": "",
+  "file_hashes": {
+    "xyz-tiny_catalog.xml": "0559722675a38ccd6f24b408d305751602c32d6ffac8a4d2201d1d5514cc3306",
+    "busy_catalog.xml": "610edc0f940b6913c0cf4c378598e89f3d0752dff5b15d397867e699aa5e9c35",
+    "abc-crazy_catalog.xml": "096974b3fb8bf6bf21acbcacfb20b80228a09ceb5df83cb4dfbf5b042e227815",
+    "abc-mixed-up_catalog.xml": "9d8fdf69217af8856607c42faacca7e539e078fa6fb500d543c0e75c7036c982",
+    "loose-parameters.xml": "cbd9eaf3a5a8f285a46a99848da7ce2dfac0d6220911dafa0c375ad78b324de8",
+    "abc-full_catalog.xml": "55df2be5515eb76a23313e0653c81217eaf9c99f85f52e14027da0aa6272942e",
+    "abc-simple_catalog.xml": "ea425a7d3b483b8878adfe31cda430dabef49c6c774297ff692873c4078e079f"
+  }
+}

@@ -66,6 +66,7 @@ CONTENT_BEARING = frozenset(
         "get_child_element",
         "query_oscal_documentation",
         "get_oscal_documentation",
+        "get_requirement",
     }
 )
 # Tools whose results describe the server or the model names, not authored content.
@@ -94,8 +95,14 @@ CALLS: dict[str, tuple[Args, ...]] = {
     "get_allowed_values": (_fixed(model="component-definition", target="defined-component/@type"),),
     "get_constraints": (_fixed(model="catalog", target="control"),),
     "find_references_to": (_fixed(assembly="component"),),
-    "get_definition": (_fixed(name="control"),),
-    "get_metaschema_source": (_fixed(), _fixed(file="oscal_catalog_metaschema.xml")),
+    "get_definition": (_fixed(name="control"), _fixed(name="token", kind="datatype")),
+    "get_metaschema_source": (
+        _fixed(),
+        _fixed(file="oscal_catalog_metaschema.xml"),
+        _fixed(file="metaschema-datatypes.xsd"),
+        _fixed(file="profile-resolution/profile-resolution-specml.xml"),
+    ),
+    "get_requirement": (_fixed(requirement_id="req-merge-flat"),),
     "list_oscal_resources": (_fixed(),),
     "query_component_definition": (
         _fixed(),
@@ -121,7 +128,10 @@ CALLS: dict[str, tuple[Args, ...]] = {
             "parent_doc_uuid": f.control.parent_doc_uuid,
         },
     ),
-    "query_oscal_documentation": (lambda f: {"query": f.doc_query},),
+    "query_oscal_documentation": (
+        lambda f: {"query": f.doc_query},
+        _fixed(query="req-merge-flat"),
+    ),
     "get_oscal_documentation": (
         lambda f: {"doc_id": f.user_doc_id},
         lambda f: {"doc_id": f.bundled_doc_id},

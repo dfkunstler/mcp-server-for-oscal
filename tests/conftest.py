@@ -4,7 +4,7 @@ Pytest configuration and shared fixtures for OSCAL MCP Server tests.
 
 import os
 from typing import NamedTuple
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -54,6 +54,16 @@ def reset_oscal_store():
     yield
     _qcd_module._oscal_store = saved
     _qom_module._store = saved_models
+
+
+@pytest.fixture
+def no_requirement_hits():
+    """Turn off the specification requirement hits of query_oscal_documentation (#66), for
+    tests whose expected pages hold documentation hits only."""
+    from mcp_server_for_oscal.tools import query_documentation
+
+    with patch.object(query_documentation, "requirement_items", return_value=[]):
+        yield
 
 
 @pytest.fixture

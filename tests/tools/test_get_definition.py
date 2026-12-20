@@ -56,7 +56,7 @@ REQUIRED_KEYS = {"kind", "name", "scope", "source-file", "line"}
 _MODEL_VALUES = [m.value for m in OSCALModelType]
 
 
-Kind = Literal["assembly", "field", "flag"]
+Kind = Literal["assembly", "field", "flag", "datatype"]
 
 
 def _all_matches(name: str, model: str | None = None, kind: Kind | None = None) -> list[dict]:
@@ -346,7 +346,7 @@ class TestRequiredExamples:
 
     @pytest.mark.parametrize("kind", ["module", "Assembly", "", "flags", 3])
     def test_invalid_kind_lists_valid_kinds(self, kind):
-        """Req 10.9: the three valid kinds are listed; the index is not read."""
+        """Req 10.9: the valid kinds are listed (datatype since #66); the index is not read."""
         with (
             patch.object(gd_module, "get_index") as get_index_mock,
             patch.object(gd_module, "try_notify_client_error") as notify,
@@ -354,7 +354,7 @@ class TestRequiredExamples:
         ):
             get_definition(name="uuid", kind=kind)
         message = str(exc.value)
-        assert message.endswith("Valid kinds: assembly, field, flag")
+        assert message.endswith("Valid kinds: assembly, field, flag, datatype")
         notify.assert_called_once_with(message, None)
         get_index_mock.assert_not_called()
 

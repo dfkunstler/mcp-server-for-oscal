@@ -3,7 +3,8 @@
 Every result, or every item of a page that can mix sources, names the party that wrote the
 rule or the content in an ``author`` field. The value comes from this registry:
 
-- ``nist``: the OSCAL schemas, the Metaschema modules, and the OSCAL-Pages documentation.
+- ``nist``: the OSCAL schemas, the Metaschema modules, the datatypes XSD, the specification
+  and its tests, and the OSCAL-Pages documentation.
 - ``oscal-bindings``: rules that the oscal-bindings contract adds to the NIST rules.
 - ``user``: documents loaded from ``OSCAL_DOCUMENTS_DIR`` or from a file a caller names.
 - one name for each other bundled source (``BUNDLED_SOURCES``).
@@ -33,6 +34,8 @@ AUTHOR_UNKNOWN: Final = "unknown"
 
 OSCAL_REPOSITORY_URL: Final = "https://github.com/usnistgov/OSCAL"
 OSCAL_PAGES_REPOSITORY_URL: Final = "https://github.com/usnistgov/OSCAL-Pages"
+# Source of metaschema-datatypes.xsd, at the commit the OSCAL release pins (#66).
+METASCHEMA_REPOSITORY_URL: Final = "https://github.com/usnistgov/metaschema"
 AWS_CONTENT_REPOSITORY_URL: Final = "https://github.com/awslabs/oscal-content-for-aws-services"
 AWESOME_OSCAL_REPOSITORY_URL: Final = "https://github.com/oscal-club/awesome-oscal"
 
@@ -111,7 +114,9 @@ BUNDLED_SOURCES: Final[tuple[BundledSource, ...]] = (
 )
 
 # Repositories whose content has the author ``nist``.
-NIST_REPOSITORIES: Final = frozenset({OSCAL_REPOSITORY_URL, OSCAL_PAGES_REPOSITORY_URL})
+NIST_REPOSITORIES: Final = frozenset(
+    {OSCAL_REPOSITORY_URL, OSCAL_PAGES_REPOSITORY_URL, METASCHEMA_REPOSITORY_URL}
+)
 
 
 def bundled_source(relative_name: str) -> BundledSource | None:

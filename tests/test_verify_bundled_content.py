@@ -46,11 +46,27 @@ def bundle(tmp_path: Path) -> Path:
     (shared / "allowed-values.ent").write_text("<!-- ent -->", encoding="utf-8")
     _write_manifest(meta)
     _write_manifest(shared)
+
+    # The specification and datatypes bundles (#66)
+    spec = tmp_path / "oscal_specifications" / "profile-resolution"
+    spec.mkdir(parents=True)
+    (spec / "profile-resolution-specml.xml").write_text("<SPECIFICATION/>", encoding="utf-8")
+    _write_manifest(spec)
+    _write_manifest(spec.parent)
+    datatypes = tmp_path / "oscal_datatypes"
+    datatypes.mkdir()
+    (datatypes / "metaschema-datatypes.xsd").write_text("<schema/>", encoding="utf-8")
+    _write_manifest(datatypes)
     return tmp_path
 
 
 def test_bundled_content_dirs():
-    assert BUNDLED_CONTENT_DIRS == ("oscal_schemas", "oscal_metaschema")
+    assert BUNDLED_CONTENT_DIRS == (
+        "oscal_schemas",
+        "oscal_metaschema",
+        "oscal_specifications",
+        "oscal_datatypes",
+    )
 
 
 def test_integrity_errors_cover_json_decode_error():

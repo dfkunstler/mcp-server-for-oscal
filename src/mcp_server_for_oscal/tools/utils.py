@@ -423,7 +423,12 @@ def verify_package_integrity(directory: Path) -> None:
 
 
 # Bundled content directories (relative to the package dir) verified at startup.
-BUNDLED_CONTENT_DIRS: Final = ("oscal_schemas", "oscal_metaschema")
+BUNDLED_CONTENT_DIRS: Final = (
+    "oscal_schemas",
+    "oscal_metaschema",
+    "oscal_specifications",
+    "oscal_datatypes",
+)
 
 # Exceptions verify_package_integrity / verify_bundled_content can raise on a failed
 # check: RuntimeError (hash mismatch, missing file), KeyError (unlisted file, manifest

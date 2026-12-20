@@ -91,41 +91,54 @@ def download(
     deadline_s: float = DOWNLOAD_DEADLINE_S,
     max_bytes: int = MAX_ARCHIVE_BYTES,
 ) -> bytes:
-    """Download the commit archive and return its bytes.
+    """Download the commit archive and return its bytes (see ``fetch``)."""
+    return fetch(archive_url(commit), deadline_s=deadline_s, max_bytes=max_bytes)
 
-    Uses a default TLS context (certificate chain and host name verified). The deadline
-    covers the whole transfer, not each socket operation, and the size cap is enforced
-    while reading.
+
+def fetch(
+    url: str,
+    *,
+    deadline_s: float = DOWNLOAD_DEADLINE_S,
+    max_bytes: int = MAX_ARCHIVE_BYTES,
+    step: str = "download",
+) -> bytes:
+    """Fetch ``url`` over HTTPS and return the response body.
+
+    ``url`` must be built by the caller from a fixed ``https://`` prefix and validated
+    values only. Uses a default TLS context (certificate chain and host name verified).
+    The deadline covers the whole transfer, not each socket operation, and the size cap is
+    enforced while reading. Failures raise ``UpdateError`` named ``step``.
     """
-    url = archive_url(commit)
+    if not url.startswith("https://"):
+        raise UpdateError(step, "only https:// URLs are fetched")
     context = ssl.create_default_context()
     start = time.monotonic()
     try:
-        # S310/B310 suppressed: the URL is the fixed https://github.com/ prefix plus a
-        # commit validated as 40 lowercase hex, so scheme and host cannot come from input.
+        # S310/B310 suppressed: callers build the URL from a fixed https:// prefix and
+        # validated values, and the scheme is checked above.
         with urllib.request.urlopen(url, context=context, timeout=deadline_s) as resp:  # noqa: S310  # nosec B310
             length = resp.headers.get("Content-Length")
             if length is not None and length.isdigit() and int(length) > max_bytes:
-                raise UpdateError("download", f"archive is {length} bytes, cap is {max_bytes}")
+                raise UpdateError(step, f"archive is {length} bytes, cap is {max_bytes}")
             buf = bytearray()
             while True:
                 remaining = deadline_s - (time.monotonic() - start)
                 if remaining <= 0:
-                    raise UpdateError("download", f"did not complete within {deadline_s:g} s")
+                    raise UpdateError(step, f"did not complete within {deadline_s:g} s")
                 chunk = resp.read(_CHUNK)
                 if not chunk:
                     break
                 buf += chunk
                 if len(buf) > max_bytes:
-                    raise UpdateError("download", f"archive exceeds the {max_bytes}-byte cap")
+                    raise UpdateError(step, f"archive exceeds the {max_bytes}-byte cap")
     except UpdateError:
         raise
     except TimeoutError as e:
-        raise UpdateError("download", f"did not complete within {deadline_s:g} s ({e})") from e
+        raise UpdateError(step, f"did not complete within {deadline_s:g} s ({e})") from e
     except (OSError, ValueError) as e:  # URLError and HTTPError are OSError subclasses
-        raise UpdateError("download", f"{url}: {e}") from e
+        raise UpdateError(step, f"{url}: {e}") from e
     if time.monotonic() - start > deadline_s:
-        raise UpdateError("download", f"did not complete within {deadline_s:g} s")
+        raise UpdateError(step, f"did not complete within {deadline_s:g} s")
     return bytes(buf)
 
 
