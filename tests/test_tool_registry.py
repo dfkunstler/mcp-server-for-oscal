@@ -23,7 +23,7 @@ from mcp_server_for_oscal.tools.utils import MODEL_MAP, OSCALModelType
 
 from .removed_tools import GENERIC_TOOLS
 
-# The Tool_Registry after consolidate-tools (#40): 19 tools, all unconditionally registered
+# The Tool_Registry after consolidate-tools (#40) and #66: 20 tools, all unconditionally registered
 # (query_oscal_documentation does not depend on knowledge_base_id). The server adds `about`.
 BASE_TOOL_NAMES = {
     "list_oscal_models",
@@ -49,6 +49,8 @@ BASE_TOOL_NAMES = {
     # Documentation tools
     "query_oscal_documentation",
     "get_oscal_documentation",
+    # Specification requirements (#66)
+    "get_requirement",
 }
 
 
@@ -60,8 +62,8 @@ class TestGetToolListUnit:
         tools = get_tool_list()
         tool_names = {t.__name__ for t in tools}
         assert tool_names == BASE_TOOL_NAMES
-        # 19 registry tools; the server adds `about` for 20.
-        assert len(tools) == len(BASE_TOOL_NAMES) == 19
+        # 20 registry tools; the server adds `about` for 21.
+        assert len(tools) == len(BASE_TOOL_NAMES) == 20
 
     def test_excludes_about(self):
         """get_tool_list() never includes the 'about' tool."""
@@ -204,13 +206,13 @@ class TestExistingToolsKept:
         # Guards the snapshot itself: the tools added since main are get_oscal_documentation
         # and the three Generic_Tools; the snapshot holds the retained tools plus `about`.
         assert set(PRE_FEATURE_TOOLS) == (
-            BASE_TOOL_NAMES - GENERIC_TOOLS - {"get_oscal_documentation"}
+            BASE_TOOL_NAMES - GENERIC_TOOLS - {"get_oscal_documentation", "get_requirement"}
         ) | {"about"}
 
     def test_server_lists_registry_plus_about(self, live_tools):
-        # 19 registry tools plus the server-only `about`.
+        # 20 registry tools plus the server-only `about`.
         assert set(live_tools) == BASE_TOOL_NAMES | {"about"}
-        assert len(live_tools) == 20
+        assert len(live_tools) == 21
 
     @pytest.mark.parametrize("name", sorted(PRE_FEATURE_TOOLS))
     def test_tool_and_params_still_present(self, live_tools, name):

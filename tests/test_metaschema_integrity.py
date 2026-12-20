@@ -20,7 +20,11 @@ from hypothesis import strategies as st
 from mcp_server_for_oscal import main as main_module
 from mcp_server_for_oscal import oscal_agent
 from mcp_server_for_oscal.tools import metaschema_index as msi
-from mcp_server_for_oscal.tools.utils import INTEGRITY_ERRORS, verify_bundled_content
+from mcp_server_for_oscal.tools.utils import (
+    BUNDLED_CONTENT_DIRS,
+    INTEGRITY_ERRORS,
+    verify_bundled_content,
+)
 
 SRC_PACKAGE_DIR = Path(main_module.__file__).parent
 METASCHEMA = "oscal_metaschema"
@@ -33,7 +37,7 @@ ENT_FILE = f"{SHARED}/allowed-values-component-type.ent"
 def package_dir(tmp_path: Path) -> Path:
     """Temp package dir holding copies of every bundled content directory."""
     pkg = tmp_path / "pkg"
-    for name in ("oscal_schemas", METASCHEMA):
+    for name in BUNDLED_CONTENT_DIRS:
         shutil.copytree(SRC_PACKAGE_DIR / name, pkg / name)
     return pkg
 
@@ -241,7 +245,7 @@ def shared_package_dir(tmp_path_factory) -> Path:
     function-scoped fixtures.
     """
     pkg = tmp_path_factory.mktemp("pkg")
-    for name in ("oscal_schemas", METASCHEMA):
+    for name in BUNDLED_CONTENT_DIRS:
         shutil.copytree(SRC_PACKAGE_DIR / name, pkg / name)
     return pkg
 
@@ -260,9 +264,7 @@ def single_byte_changes(draw) -> tuple[str, int, int]:
     if rel.endswith("hashes.json"):
         start = data.index(b'"commit": "') + len(b'"commit": "')
         skip = range(start, data.index(b'"', start))
-    offset = draw(
-        st.integers(min_value=0, max_value=len(data) - 1).filter(lambda o: o not in skip)
-    )
+    offset = draw(st.integers(min_value=0, max_value=len(data) - 1).filter(lambda o: o not in skip))
     replacement = draw(st.integers(min_value=0, max_value=255).filter(lambda b: b != data[offset]))
     return rel, offset, replacement
 

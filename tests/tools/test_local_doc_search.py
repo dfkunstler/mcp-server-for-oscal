@@ -27,6 +27,9 @@ from mcp_server_for_oscal.tools.oscal_store import ORIGINS, Origin, OscalStore
 
 from .test_fts_query_properties import _QUERIES
 
+# Pages here hold documentation hits only; requirement hits are tested on their own (#66).
+pytestmark = pytest.mark.usefixtures("no_requirement_hits")
+
 # Stored as a file_path value in test rows; never opened or created.
 FAKE_DOC_PATH = "/tmp/x.json"  # nosec B108 # never touched on disk
 
@@ -1089,7 +1092,7 @@ class TestQueryLocalErrorHandling:
             result = query_documentation.query_local("OSCAL", 0, 10)
             assert result["total"] == 1
             (item,) = result["items"]
-            assert set(item) == {"docId", "title", "snippet", "author"}
+            assert set(item) == {"docId", "title", "snippet", "author", "version"}
             assert item["title"] == "Test Doc"
         finally:
             query_documentation._store = old_store

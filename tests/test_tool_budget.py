@@ -534,7 +534,8 @@ class TestLiveBudget:
     def test_live_size_matches_after_consolidation(self, live_tools):
         """Req 12.2: the live size is the recorded After_Size, within the headroom."""
         size = tools_list_size(live_tools)
-        assert len(live_tools) == tool_budget.AFTER_CONSOLIDATION_TOOLS
+        # get_requirement was added after consolidate-tools (#66).
+        assert len(live_tools) == tool_budget.AFTER_CONSOLIDATION_TOOLS + 1
         assert size <= tool_budget.TOTAL_BUDGET
         assert size <= tool_budget.AFTER_CONSOLIDATION_SIZE * 1.10
         assert size < tool_budget.BEFORE_CONSOLIDATION_SIZE

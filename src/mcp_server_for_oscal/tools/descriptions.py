@@ -116,9 +116,9 @@ INTRO = (
 ROUTING_GUIDE = """Pick a tool by task:
 - OSCAL model names, layers, status: list_oscal_models
 - JSON or XSD schema for one model: get_oscal_schema (model_name "complete" is very large)
-- Metaschema docs for a definition: get_definition; allowed values: get_allowed_values; \
-all constraints: get_constraints; what must reference an assembly: find_references_to; \
-source lines behind their results: get_metaschema_source
+- Metaschema docs for a definition or datatype: get_definition; allowed values: \
+get_allowed_values; all constraints: get_constraints; what must reference an assembly: \
+find_references_to; source lines behind their results: get_metaschema_source
 - Loaded OSCAL documents of one model_type: list_documents, or query_documents to find one by \
 UUID or title; its child elements (controls, components, findings, and so on): \
 list_child_elements, then get_child_element
@@ -130,7 +130,8 @@ list_child_elements (component); list_child_elements (capability) and get_capabi
 for definitions that contain capabilities
 - Validate OSCAL JSON: validate_oscal_content (text) or validate_oscal_file (file)
 - OSCAL documentation questions: query_oscal_documentation, then get_oscal_documentation \
-for the full page of a hit with a docId (Knowledge Base hits are snippets only)
+for the full page of a hit with a docId (Knowledge Base hits are snippets only), or \
+get_requirement for a profile resolution requirement (requirementId) and its NIST tests
 - OSCAL community tools and resources: list_oscal_resources
 Metaschema tip: rules for every prop and link are declared on the generic "property" and \
 "link" definitions, so also query "property/@name" and "link/@rel"."""

@@ -407,7 +407,7 @@ class TestGetChildElement:
 
 GENERIC_TOOL_NAMES = {"list_documents", "query_documents", "list_child_elements"}
 MODULE_TOOL_NAMES = GENERIC_TOOL_NAMES | {"text_search_oscal", "get_child_element"}
-REGISTRY_TOOL_COUNT = 19  # 20 with the server's `about`
+REGISTRY_TOOL_COUNT = 20  # 21 with the server's `about`; get_requirement added in #66
 
 
 @pytest.mark.unit

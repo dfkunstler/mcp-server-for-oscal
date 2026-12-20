@@ -15,14 +15,15 @@ Over MCP, each tool result is one text content block of compact JSON (`main._set
 | `get_allowed_values` | Look up the values bundled OSCAL Metaschema `allowed-values` constraints permit at a target (e.g. `defined-component/prop/@name`), with per-value namespace and conditions (paginated) |
 | `get_constraints` | List the bundled OSCAL Metaschema constraints (`allowed-values`, `matches`, `index`, `index-has-key`, `is-unique`, `has-cardinality`, `expect`) that apply at a target, with source file and line, optionally filtered by type (paginated) |
 | `find_references_to` | Find the fields, flags, props, and links that bundled OSCAL Metaschema `index-has-key` constraints require to reference a given assembly by key (e.g. what refers to a `component` by UUID), optionally scoped to a model, with source file and line (paginated) |
-| `get_definition` | Read a bundled OSCAL Metaschema definition (assembly, field, or flag) by name with its formal name, description, remarks, flags, model children, and constraint summaries, optionally scoped to a model or kind, with source file and line (paginated) |
-| `get_metaschema_source` | Read a line range of a bundled OSCAL Metaschema source file verbatim, to check a source file and line reported by the other Metaschema tools; call without a file to list the bundled files (paged by line range) |
+| `get_definition` | Read a bundled OSCAL Metaschema definition (assembly, field, or flag) by name with its formal name, description, remarks, flags, model children, and constraint summaries, optionally scoped to a model or kind, with source file and line; or a datatype of the bundled `metaschema-datatypes.xsd` (by XSD name such as `TokenDatatype` or `as-type` name such as `token`) with its description, base type, and XSD patterns (paginated) |
+| `get_metaschema_source` | Read a line range of a bundled NIST source file verbatim (Metaschema module, datatypes XSD, profile resolution specification, or NIST test file), to check a source file and line reported by another tool; call without a file to list the bundled files with line counts, each specification file with its `kind` (paged by line range) |
+| `get_requirement` | Get a requirement of the NIST profile resolution specification at the OSCAL release tag by id (e.g. `req-merge-flat`), with level, statement, section, source line, and the NIST tests that bear on it, each labeled by kind and evidence weight |
 | `list_oscal_resources` | List curated OSCAL community resources as `{category, text}` entries (paginated) |
 | `validate_oscal_content` | Validate OSCAL JSON content through a 4-level pipeline (well-formedness, JSON Schema, oscal-bindings model, constraints), each level labelled with its rules' `author` |
 | `validate_oscal_file` | Validate an OSCAL JSON file (local path, or remote URI when the operator enables it) through the same 4-level pipeline |
 | `query_component_definition` | Return components (or a matching capability) from loaded Component Definitions by UUID, title, or type (paginated) |
 | `get_capability` | Retrieve a single capability by UUID as OSCAL JSON (`uuid` required) |
-| `query_oscal_documentation` | Search OSCAL documentation (Bedrock Knowledge Base when configured, plus local docs) and return `{title, snippet, docId}` passages (paginated within the response budget) |
+| `query_oscal_documentation` | Search OSCAL documentation (Bedrock Knowledge Base when configured, plus local docs) and the NIST profile resolution requirements, and return `{title, snippet, docId}` or `{title, snippet, requirementId}` passages, each with its `version` (paginated within the response budget) |
 | `get_oscal_documentation` | Read a local OSCAL documentation page by `docId` as a verbatim line range (paged by line range within the response budget) |
 | `about` | Server metadata including version, supported OSCAL version, and the NIST source of each bundled file |
 | **Generic document tools (all 8 model types)** | |
@@ -39,7 +40,7 @@ Every result, or every item of a page that can mix sources, names the party that
 
 | `author` | Content |
 |---|---|
-| `nist` | OSCAL schemas, Metaschema modules, OSCAL-Pages documentation, Metaschema constraint failures |
+| `nist` | OSCAL schemas, Metaschema modules, the datatypes XSD, the profile resolution specification and its NIST tests, OSCAL-Pages documentation, Metaschema constraint failures |
 | `oscal-bindings` | Rules that the oscal-bindings contract adds (the `bindings_model` level; duplicate-key, lone-surrogate, and limit entries of the `constraints` level) |
 | `user` | Documents from `OSCAL_DOCUMENTS_DIR` |
 | `awslabs` | The bundled AWS component definitions |
@@ -62,16 +63,37 @@ A result that comes from NIST material carries an `origin` object, so a client c
 | Tools | `origin` keys |
 |---|---|
 | `get_oscal_schema` | `repository`, `tag`, `commit`, `release-asset` (e.g. `oscal-1.2.3.zip`), `release-asset-sha256`, `path` (the file's path in the release asset, e.g. `json/schema/oscal_catalog_schema.json`), `sha256` |
-| `get_definition`, `get_constraints`, `get_allowed_values`, `find_references_to`, `get_metaschema_source` | `repository`, `tag`, `commit`, and `files`: one entry per `source-file` (and `index-source-file`) the response cites, with `path` (e.g. `src/metaschema/oscal_catalog_metaschema.xml`) and `sha256` |
-| `get_oscal_documentation` | For a bundled page with a recorded source (OSCAL-Pages, `awesome-oscal.md`): `repository`, `commit`, `path`, `sha256`. For a doc from `OSCAL_DOCUMENTS_DIR`: `server-version` and `author` only |
+| `get_definition`, `get_constraints`, `get_allowed_values`, `find_references_to`, `get_metaschema_source` | `repository`, `tag`, `commit`, and `files`: one entry per `source-file` (and `index-source-file`) the response cites, with `path` (e.g. `src/metaschema/oscal_catalog_metaschema.xml`) and `sha256`. A cited file of another bundle also carries that bundle's `repository`, `tag`, and `commit`: for `metaschema-datatypes.xsd`, `usnistgov/metaschema` and `pinned-by` (the OSCAL release and the submodule chain that pin it) |
+| `get_requirement`; `query_oscal_documentation` pages with a requirement hit | The same keys for the specification bundle: `repository` `usnistgov/OSCAL`, the release `tag` and `commit`, and `files` for every specification and test file the result cites |
+| `get_oscal_documentation` | For a bundled page with a recorded source (OSCAL-Pages, `awesome-oscal.md`): `repository`, `commit`, `path`, `sha256`. For a doc from `OSCAL_DOCUMENTS_DIR`: `server-version` and `author` only. Always `version` (see below) |
 | `list_oscal_resources` | `repository`, `commit`, `path` (`README.md`), `sha256` of the bundled awesome-oscal list |
 
 - Paged results carry one `origin` per response, not one per item. Items keep their `source-file` and `line`.
 - `sha256` is the SHA-256 of the bundled file, which is byte-identical to the upstream file. A response is a serialization of the file, not its bytes: check a JSON schema by parsing `schema` and comparing it with your copy; an XSD `schema` is the file's exact text.
 - `about` lists every bundled NIST file in `nist-sources` and every other bundled file in `other-sources`.
-- Sources: `oscal_schemas/provenance.json` (written by `bin/write_schema_provenance.py` from `update-oscal-schemas`), `oscal_metaschema/provenance.json` (written by `bin/update_oscal_metaschema.py`), and the store's `doc_sources` table, which `build-db` fills from each registry entry's commit file: `data/oscal_docs/OSCAL-Pages-main/SOURCE_COMMIT` (`bin/refresh-nist-docs.sh`), `data/component_definitions/aws-oscal-content.SOURCE_COMMIT` (`bin/update-aws-cdefs.sh`), and `data/oscal_docs/awesome-oscal.SOURCE_COMMIT` (`hatch run update-awesome-oscal`). SHA-256 values of bundled files come from the bundle's `hashes.json`, which is verified at startup.
-- Startup exits with code 2 when the `provenance.json` of `oscal_schemas/` or `oscal_metaschema/` is missing or malformed, as for a hash mismatch.
+- Sources: `oscal_schemas/provenance.json` (written by `bin/write_schema_provenance.py` from `update-oscal-schemas`), `oscal_metaschema/provenance.json` (written by `bin/update_oscal_metaschema.py`), `oscal_specifications/provenance.json` and `oscal_datatypes/provenance.json` (written by `bin/update_oscal_specifications.py`), and the store's `doc_sources` table, which `build-db` fills from each registry entry's commit file: `data/oscal_docs/OSCAL-Pages-main/SOURCE_COMMIT` (`bin/refresh-nist-docs.sh`), `data/component_definitions/aws-oscal-content.SOURCE_COMMIT` (`bin/update-aws-cdefs.sh`), and `data/oscal_docs/awesome-oscal.SOURCE_COMMIT` (`hatch run update-awesome-oscal`). SHA-256 values of bundled files come from the bundle's `hashes.json`, which is verified at startup.
+- Startup exits with code 2 when the `provenance.json` of `oscal_schemas/`, `oscal_metaschema/`, `oscal_specifications/`, or `oscal_datatypes/` is missing or malformed, as for a hash mismatch.
 - An `origin` never contains a local filesystem path.
+
+### Version of documentation results
+
+Each documentation result names the version it was built from, or says that no version fixes it (#66), in `version` (on each `query_oscal_documentation` item and in the `get_oscal_documentation` `origin`):
+
+| Result | `version` |
+|---|---|
+| Requirement hit | `OSCAL v1.2.3`: the release tag of the bundled specification |
+| Bundled page (OSCAL-Pages, awesome-oscal) | `OSCAL-Pages commit eeb69d73b286; no release tag fixes this page`. Neither repository has release tags, so the commit is the only version |
+| User doc, Knowledge Base passage | `none: no release or commit fixes this content` |
+
+### Specification and NIST tests
+
+`oscal_specifications/` holds the profile resolution specification at the OSCAL release tag, NIST's test bindings (`resolution-testing.xml`), the spec tests (`spec-tests.json`), and `requirement-tests/` (test profiles, catalogs, `output-expected/`), byte-identical to upstream. `get_requirement` labels each test by kind. The tests are evidence of intent, not rules, and they carry different weight (the result's `evidence` says so for each kind it holds):
+
+| Kind | What it shows |
+|---|---|
+| `spec-test` | A scenario of `spec-tests.json`: only what its selection expressions check |
+| `implementation-test` | A test profile that `resolution-testing.xml` binds to the requirement; `pending` when NIST marks it so |
+| `expected-output` | The whole catalog NIST expects for a test profile, so it can show more than the requirements that bind it. One that no requirement of the specification binds shows only the reading of its authors (`get_metaschema_source` lists it with a `note`) |
 
 ### 1. List OSCAL Models
 **Tool**: `list_oscal_models`

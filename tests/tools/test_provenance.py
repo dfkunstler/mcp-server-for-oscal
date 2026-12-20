@@ -317,7 +317,11 @@ def _store_with_pages_doc(tmp_path: Path, text: str) -> OscalStore:
 
 class TestNistSources:
     def test_bundles_without_store(self):
-        schemas, metaschema = provenance.nist_sources(None)
+        schemas, metaschema, specifications, datatypes = provenance.nist_sources(None)
+        # #66: the specification with its NIST tests, and the datatypes XSD
+        assert specifications["repository"] == "https://github.com/usnistgov/OSCAL"
+        assert datatypes["repository"] == "https://github.com/usnistgov/metaschema"
+        assert datatypes["pinned-by"].startswith("https://github.com/usnistgov/OSCAL v")
         prov = read_provenance(SCHEMAS_DIR)
         assert metaschema["author"] == "nist"
         assert schemas == {
@@ -368,7 +372,7 @@ class TestNistSources:
     def test_store_without_doc_source_adds_nothing(self, tmp_path):
         store = _store_with_pages_doc(tmp_path, "# A\n")
         try:
-            assert len(provenance.nist_sources(store)) == 2
+            assert len(provenance.nist_sources(store)) == len(provenance.PROVENANCE_BUNDLES)
         finally:
             store.close()
 

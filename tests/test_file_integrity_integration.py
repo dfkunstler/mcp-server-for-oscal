@@ -193,7 +193,12 @@ class TestFileIntegrityIntegration:
 
         # One call covering every bundled content dir under the package directory
         mock_verify_integrity.assert_called_once_with(PACKAGE_DIR)
-        assert BUNDLED_CONTENT_DIRS == ("oscal_schemas", "oscal_metaschema")
+        assert BUNDLED_CONTENT_DIRS == (
+            "oscal_schemas",
+            "oscal_metaschema",
+            "oscal_specifications",
+            "oscal_datatypes",
+        )
 
     @patch("mcp_server_for_oscal.main.verify_bundled_content")
     @patch("mcp_server_for_oscal.main.mcp")

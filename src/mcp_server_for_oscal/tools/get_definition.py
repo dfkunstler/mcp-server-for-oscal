@@ -13,6 +13,11 @@ from typing import Annotated, Literal
 from mcp.server.mcpserver import Context
 from strands import tool
 
+from mcp_server_for_oscal.tools.datatype_index import (
+    DATATYPES_FILE,
+    Datatype,
+    get_datatype_index,
+)
 from mcp_server_for_oscal.tools.descriptions import (
     BudgetedLimit,
     Offset,
@@ -34,12 +39,14 @@ from mcp_server_for_oscal.tools.metaschema_index import (
     get_index,
 )
 from mcp_server_for_oscal.tools.provenance import paginate_with_origin
+from mcp_server_for_oscal.tools.specification_index import SpecificationLoadError
 from mcp_server_for_oscal.tools.utils import try_notify_client_error
 
 logger = logging.getLogger(__name__)
 
 MAX_NAME_CHARS = 200  # Requirement 10.1
-KINDS = ("assembly", "field", "flag")  # Requirement 10.9
+KINDS = ("assembly", "field", "flag", "datatype")  # Requirement 10.9; datatype: #66
+DATATYPE_KIND = "datatype"
 # Metaschema's default as-type for fields and flags when none is declared.
 DEFAULT_DATATYPE = "string"
 
@@ -50,23 +57,26 @@ def get_definition(
         str,
         ParamDoc(
             "Metaschema definition name, 1-200 characters, matched exactly (case-sensitive), "
-            'e.g. "defined-component" or "uuid".'
+            'e.g. "defined-component", "uuid", or a datatype such as "token" or "TokenDatatype".'
         ),
     ],
     model: OptionalModelName = None,
     kind: Annotated[
-        Literal["assembly", "field", "flag"] | None,
-        ParamDoc("Definition kind to keep. Omit for all kinds."),
+        Literal["assembly", "field", "flag", "datatype"] | None,
+        ParamDoc(
+            "Definition kind to keep. Omit for all kinds; then a datatype is returned only "
+            "when no definition has the name."
+        ),
     ] = None,
     offset: Offset = 0,
     limit: BudgetedLimit = 10,
     ctx: Context | None = None,
 ) -> dict:
-    """Return every OSCAL Metaschema definition with a given name, with formal name,
-    description, remarks, flags, model children, constraint summaries, and source file and
-    line. Use when you need documentation or structure that the generated JSON and XML schemas
-    shorten or drop. Results are paged within a response budget, and long remarks are marked
-    `truncated`."""
+    """Return every OSCAL Metaschema definition or datatype with a given name, with
+    description, remarks, flags, model children, constraint summaries, datatype XSD patterns,
+    and source file and line. Use when you need documentation or structure that the generated
+    JSON and XML schemas shorten or drop. Results are paged within a response budget, and long
+    remarks are marked `truncated`."""
     logger.debug(
         "get_definition(name: %s, model: %s, kind: %s, offset: %s, limit: %s)",
         name,
@@ -98,15 +108,21 @@ def get_definition(
 
     # Name checks list the nearest names, so they need the scope (Requirement 10.7).
     definitions: list[Definition] = []
+    datatypes: tuple[Datatype, ...] = ()
     if 1 <= len(name) <= MAX_NAME_CHARS:
         definitions = [d for d in scope.definitions(name) if kind is None or d.key.kind == kind]
-    if not definitions:
+        # A datatype is returned for kind "datatype", or when no definition has the name, so
+        # a name such as "uuid" keeps its definition results (#66).
+        if kind == DATATYPE_KIND or (kind is None and not definitions):
+            datatypes = _datatypes(name)
+    if not definitions and not datatypes:
         msg = _no_match_message(name, kind, scope, searched_all=model_type is None)
         try_notify_client_error(msg, ctx)
         raise ValueError(msg)
 
-    definitions.sort(key=lambda d: (d.key.location.source_file, d.key.location.line))
     items = [_definition_item(scope, d) for d in definitions]
+    items += [_datatype_item(d) for d in datatypes]
+    items.sort(key=lambda item: (item["source-file"], item["line"]))
     return paginate_with_origin(items, offset, limit, truncatable=("remarks",))
 
 
@@ -124,8 +140,30 @@ def _check_kind(kind: object) -> None:
     raise ValueError(msg)
 
 
+def _datatypes(name: str) -> tuple[Datatype, ...]:
+    """Datatypes of the bundled datatypes XSD with ``name`` (#66); none if it is unreadable.
+
+    Datatypes are global: a model scope does not limit them.
+    """
+    try:
+        return get_datatype_index().find(name)
+    except SpecificationLoadError:
+        logger.warning("The bundled datatypes XSD is unavailable", exc_info=True)
+        return ()
+
+
+def _datatype_names() -> tuple[str, ...]:
+    try:
+        return get_datatype_index().names()
+    except SpecificationLoadError:
+        return ()
+
+
 def _candidate_names(scope: ModelScope, kind: str | None) -> tuple[str, ...]:
-    """Sorted distinct Definition names in ``scope``, limited to ``kind`` when given."""
+    """Sorted distinct Definition names in ``scope``, limited to ``kind`` when given; the
+    datatype names for kind ``datatype``."""
+    if kind == DATATYPE_KIND:
+        return tuple(sorted(_datatype_names()))
     names = scope.definition_names()
     if kind is None:
         return names
@@ -139,6 +177,11 @@ def _no_match_message(name: str, kind: str | None, scope: ModelScope, *, searche
         return (
             f"Invalid definition name: expected 1-{MAX_NAME_CHARS} characters, got "
             f"{len(name)}. Nearest definition names: {suggestions}"
+        )
+    if kind == DATATYPE_KIND:
+        return (
+            f"Unknown datatype '{shown(name)}': no datatype with that name in the bundled "
+            f"datatypes XSD. Nearest datatype names: {suggestions}"
         )
     where = "the bundled OSCAL Metaschema" if searched_all else "this model"
     what = f"{kind} definition" if kind is not None else "definition"
@@ -184,6 +227,25 @@ def _definition_item(scope: ModelScope, definition: Definition) -> dict:
         item["remarks"] = text
     item["source-file"] = key.location.source_file
     item["line"] = key.location.line
+    return item
+
+
+def _datatype_item(datatype: Datatype) -> dict:
+    """One datatype of the datatypes XSD: description, base type, and patterns (#66)."""
+    item: dict = {"kind": DATATYPE_KIND, "name": datatype.name}
+    if datatype.description:
+        item["description"] = datatype.description
+    if datatype.base:
+        item["base"] = datatype.base
+    if datatype.patterns:
+        item["patterns"] = [
+            {"pattern": p.value, **({"description": p.description} if p.description else {})}
+            for p in datatype.patterns
+        ]
+    if datatype.member_types:
+        item["member-types"] = list(datatype.member_types)
+    item["source-file"] = DATATYPES_FILE
+    item["line"] = datatype.line
     return item
 
 

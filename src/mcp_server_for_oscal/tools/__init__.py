@@ -17,6 +17,7 @@ def get_tool_list() -> list[Callable]:
     from mcp_server_for_oscal.tools.get_constraints import get_constraints
     from mcp_server_for_oscal.tools.get_definition import get_definition
     from mcp_server_for_oscal.tools.get_metaschema_source import get_metaschema_source
+    from mcp_server_for_oscal.tools.get_requirement import get_requirement
     from mcp_server_for_oscal.tools.get_schema import get_oscal_schema
     from mcp_server_for_oscal.tools.list_models import list_oscal_models
     from mcp_server_for_oscal.tools.list_oscal_resources import list_oscal_resources
@@ -63,6 +64,6 @@ def get_tool_list() -> list[Callable]:
         query_oscal_documentation,
     )
 
-    tools.extend([query_oscal_documentation, get_oscal_documentation])
+    tools.extend([query_oscal_documentation, get_oscal_documentation, get_requirement])
 
     return tools

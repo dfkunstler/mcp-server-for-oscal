@@ -190,6 +190,8 @@ mcp-server-for-oscal/
 │   ├── hashes.json                 # Hash manifest for package-level bundled content
 │   ├── oscal_schemas/              # Bundled OSCAL JSON & XSD schemas + hashes.json manifest
 │   ├── oscal_metaschema/           # Bundled OSCAL Metaschema modules + shared-constraints/ + hashes.json manifests
+│   ├── oscal_specifications/       # Profile resolution specification + NIST tests at the release tag (#66)
+│   ├── oscal_datatypes/            # metaschema-datatypes.xsd at the commit the release pins (#66)
 │   └── tools/                      # MCP tool implementations (one tool per file)
 │       ├── __init__.py             # get_tool_list() — canonical tool registry
 │       ├── utils.py                # Shared: OSCALModelType enum, schema loading, hash verification
@@ -197,7 +199,11 @@ mcp-server-for-oscal/
 │       ├── get_constraints.py      # Metaschema constraint lookup (all constraint types)
 │       ├── find_references_to.py   # Metaschema key references to an assembly (index-has-key)
 │       ├── get_definition.py       # Metaschema definition lookup (docs, flags, model, constraints)
-│       ├── get_metaschema_source.py # Bounded line range of a bundled Metaschema source file
+│       ├── get_metaschema_source.py # Bounded line range of a bundled NIST source file
+│       ├── get_requirement.py      # Profile resolution requirement with its NIST tests
+│       ├── specification_index.py  # Index of the bundled specification and NIST tests
+│       ├── datatype_index.py       # Index of the bundled datatypes XSD
+│       ├── safe_xml.py             # pyexpat reader with no DTD or entities
 │       ├── get_schema.py
 │       ├── list_models.py
 │       ├── list_oscal_resources.py
@@ -260,10 +266,10 @@ This runs mypy for static type checking.
 Formats and lints your code using ruff (replaces the deprecated `hatch fmt`). Omit `--fix` to report without changing files.
 
 `hatch run rehash`
-Regenerates SHA-256 hash manifests for all bundled content directories, including `oscal_metaschema/` and `oscal_metaschema/shared-constraints/`. Manifests must match this generated format byte for byte, so don't edit them by hand.
+Regenerates SHA-256 hash manifests for all bundled content directories, including `oscal_metaschema/`, `oscal_metaschema/shared-constraints/`, `oscal_specifications/` (one manifest per subdirectory), and `oscal_datatypes/`. Manifests must match this generated format byte for byte, so don't edit them by hand.
 
 `hatch run update-oscal-schemas`
-Downloads and updates the bundled OSCAL schemas and Metaschema modules from NIST. Set `CURRENT_RELEASE_VERSION`, `CURRENT_RELEASE_COMMIT` (the full commit SHA that tag `v<version>` points to), and `CURRENT_RELEASE_SHA256` (SHA-256 of the release asset `oscal-<version>.zip`; the script fails on a mismatch) in `bin/update-oscal-schemas.sh` first, then run `hatch run rehash`.
+Downloads and updates the bundled OSCAL schemas, Metaschema modules, profile resolution specification with its NIST tests, and datatypes XSD from NIST. Set `CURRENT_RELEASE_VERSION`, `CURRENT_RELEASE_COMMIT` (the full commit SHA that tag `v<version>` points to), and `CURRENT_RELEASE_SHA256` (SHA-256 of the release asset `oscal-<version>.zip`; the script fails on a mismatch) in `bin/update-oscal-schemas.sh` first. Also set `METASCHEMA_XSLT_COMMIT`, `METASCHEMA_COMMIT`, and `METASCHEMA_TAG` to the submodule chain the release pins (the script shows how to read them; `bin/update_oscal_specifications.py` checks them through the GitHub API). Then run `hatch run rehash`.
 
 `hatch run update`
 Re-locks `requirements.txt` and syncs the default env. It compiles with `--upgrade`, so it bumps every dependency to the latest version `pyproject.toml` allows, not only the one you changed. After raising a pin in `pyproject.toml`, the first run fails: the default env syncs against the old `requirements.txt` under `UV_CONSTRAINT` before the script runs. Hand-edit that pin in `requirements.txt` to the new version first, then run `hatch run update`.

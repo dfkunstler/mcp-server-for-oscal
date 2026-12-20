@@ -44,8 +44,10 @@ from mcp_server_for_oscal.tools import (
     utils,
     validate_oscal_content,
 )
+from mcp_server_for_oscal.tools.datatype_index import DATATYPES_FILE
 from mcp_server_for_oscal.tools.metaschema_index import get_index
 from mcp_server_for_oscal.tools.oscal_store import CHILD_ELEMENT_TYPES
+from mcp_server_for_oscal.tools.specification_index import get_specification_index
 from mcp_server_for_oscal.tools.utils import OSCALModelType
 
 from .fixture_store import LeakFixture, build_leak_store
@@ -235,6 +237,11 @@ CALLS: dict[str, tuple[Call, ...]] = {
         Call(_fixed(file=UNKNOWN_NAME + ".xml"), "unknown"),
         Call(lambda f: {"file": str(f.root / "oscal_catalog_metaschema.xml")}, "unknown"),
     ),
+    "get_requirement": (
+        Call(_fixed(requirement_id="req-merge-flat"), "ok"),
+        Call(_fixed(requirement_id=UNKNOWN_NAME), "unknown"),
+        Call(lambda f: {"requirement_id": str(f.root / "x.xml")}, "unknown"),
+    ),
     "list_oscal_resources": (Call(_no_args, "ok"),),
     "query_component_definition": (
         Call(_no_args, "ok"),
@@ -315,6 +322,7 @@ METASCHEMA_TOOLS = (
     "get_definition",
     "find_references_to",
     "get_metaschema_source",
+    "get_requirement",
 )
 
 # Optional parameters that identify an entity (design: Path_Leak_Test, test 2).
@@ -621,8 +629,13 @@ def test_metaschema_source_files_are_manifest_members(
     messages: Messages,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Requirements 3.5, 5.5: cited files are Metaschema_Source_Files, not paths."""
-    allowed = set(get_index().source_files())
+    """Requirements 3.5, 5.5: cited files are Metaschema_Source_Files (or, since #66, the
+    datatypes XSD and the specification files), not paths."""
+    allowed = {
+        *get_index().source_files(),
+        DATATYPES_FILE,
+        *get_specification_index().source_files(),
+    }
     cited_any = False
     for index, call in enumerate(CALLS[tool]):
         if call.kind != "ok":

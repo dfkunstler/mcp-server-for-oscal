@@ -39,7 +39,13 @@ from mcp_server_for_oscal.tools import get_tool_list, tool_budget
 from mcp_server_for_oscal.tools import query_component_definition as qcd
 from mcp_server_for_oscal.tools import query_oscal_models as qom
 
-from .removed_tools import GENERIC_TOOLS, REMOVED_TOOLS, RETAINED_TOOLS, render_args
+from .removed_tools import (
+    ADDED_TOOLS,
+    GENERIC_TOOLS,
+    REMOVED_TOOLS,
+    RETAINED_TOOLS,
+    render_args,
+)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -134,26 +140,26 @@ class TestRemovedToolSet:
     def test_registry_equals_generic_plus_retained(self):
         names = [fn.__name__ for fn in get_tool_list()]
         assert len(names) == len(set(names))
-        assert set(names) == GENERIC_TOOLS | RETAINED_TOOLS
+        assert set(names) == GENERIC_TOOLS | RETAINED_TOOLS | ADDED_TOOLS
 
     def test_live_tools_list_is_registry_plus_about(self, live_tools: list[dict[str, Any]]):
         live = {t["name"] for t in live_tools}
-        assert live == GENERIC_TOOLS | RETAINED_TOOLS | {"about"}
+        assert live == GENERIC_TOOLS | RETAINED_TOOLS | ADDED_TOOLS | {"about"}
 
     def test_agent_tools_are_the_registry(self):
         agent_names = {t.tool_name for t in oscal_agent.agent_tools(get_tool_list())}
-        assert agent_names == GENERIC_TOOLS | RETAINED_TOOLS
+        assert agent_names == GENERIC_TOOLS | RETAINED_TOOLS | ADDED_TOOLS
 
     def test_replacements_are_registry_tools(self):
         assert {r.tool for r in REMOVED_TOOLS.values()} <= GENERIC_TOOLS
 
     def test_removed_names_are_disjoint_from_kept_names(self):
-        assert not set(REMOVED_TOOLS) & (GENERIC_TOOLS | RETAINED_TOOLS | {"about"})
+        assert not set(REMOVED_TOOLS) & (GENERIC_TOOLS | RETAINED_TOOLS | ADDED_TOOLS | {"about"})
 
     @pytest.mark.parametrize("removed", sorted(REMOVED_TOOLS))
     def test_removed_name_is_not_inside_a_kept_name(self, removed: str):
         """Whole-identifier matching must not confuse a removed name with a kept tool."""
-        for kept in GENERIC_TOOLS | RETAINED_TOOLS | {"about"}:
+        for kept in GENERIC_TOOLS | RETAINED_TOOLS | ADDED_TOOLS | {"about"}:
             assert removed not in kept, f"{removed} is a substring of {kept}"
             assert kept not in removed, f"{kept} is a substring of {removed}"
 
@@ -235,7 +241,7 @@ class TestMcpbManifestTools:
     def test_manifest_lists_exactly_the_registry_tools(self, build_mcpb: ModuleType):
         names = [entry["name"] for entry in build_mcpb.tool_list()]
         assert len(names) == len(set(names))
-        assert set(names) == GENERIC_TOOLS | RETAINED_TOOLS | {"about"}
+        assert set(names) == GENERIC_TOOLS | RETAINED_TOOLS | ADDED_TOOLS | {"about"}
 
     def test_manifest_has_no_removed_name(self, build_mcpb: ModuleType):
         text = _joined(build_mcpb.tool_list())

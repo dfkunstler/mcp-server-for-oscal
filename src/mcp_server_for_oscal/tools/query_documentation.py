@@ -21,9 +21,20 @@ from mcp_server_for_oscal.tools.descriptions import (
     StartLine,
 )
 from mcp_server_for_oscal.tools.metaschema_common import check_page
-from mcp_server_for_oscal.tools.oscal_store import ORIGIN_USER, OscalStore
-from mcp_server_for_oscal.tools.provenance import content_origin
-from mcp_server_for_oscal.tools.sources import AUTHOR_KNOWLEDGE_BASE
+from mcp_server_for_oscal.tools.oscal_store import DOC_SNIPPET_CAP, ORIGIN_USER, OscalStore
+from mcp_server_for_oscal.tools.provenance import (
+    VERSION_NONE,
+    content_version,
+    documentation_origin,
+    specification_origin,
+    specification_version,
+)
+from mcp_server_for_oscal.tools.sources import AUTHOR_KNOWLEDGE_BASE, AUTHOR_NIST
+from mcp_server_for_oscal.tools.specification_index import (
+    SPEC_FILE,
+    SpecificationLoadError,
+    get_specification_index,
+)
 from mcp_server_for_oscal.tools.utils import (
     budget_page,
     check_line_range,
@@ -95,9 +106,9 @@ def query_oscal_documentation(
     limit: BudgetedLimit = 10,
     ctx: Context | None = None,
 ) -> dict:
-    """Search OSCAL documentation (Knowledge Base if configured, plus local docs) and return
-    paged passages. Use when a schema lacks the answer; for a model property try
-    get_oscal_schema. Pass a hit's `docId` to get_oscal_documentation for the full page."""
+    """Search OSCAL docs (Knowledge Base if set, local docs, NIST spec requirements) for
+    passages. Use when a schema lacks the answer; for a model property try get_oscal_schema.
+    Pass `docId` to get_oscal_documentation, `requirementId` to get_requirement."""
     try:
         check_page(offset, limit)
     except ValueError as err:
@@ -107,10 +118,34 @@ def query_oscal_documentation(
     if not isinstance(query, str) or not query.strip():
         return budget_page([], 0, offset)
 
+    # Requirement hits are interleaved with the documentation pages, a requirement first
+    # (#66). The first offset + limit pages are enough for an exact page (merge_page).
+    requirements = requirement_items(query)
+    if not requirements:
+        return _documentation(query, offset, limit, ctx, budgeted=True)
+    docs = _documentation(query, 0, offset + limit, ctx, budgeted=False)
+    if "error" in docs:
+        return docs
+    page = merge_page(requirements, docs["items"], docs["total"], offset, limit)
+    cites_spec = any("requirementId" in item for item in page["items"])
+    extra = {"origin": specification_origin((SPEC_FILE,))} if cites_spec else None
+    return budget_page(page["items"], page["total"], offset, truncatable=_TRUNCATABLE, extra=extra)
+
+
+def _documentation(
+    query: str, offset: int, limit: int, ctx: Context | None, *, budgeted: bool
+) -> dict:
+    """One page of documentation hits: Knowledge Base plus user docs when a KB is
+    configured, else local docs of both Origins.
+
+    ``budgeted`` returns the page fitted to the response budget; otherwise the page is
+    ``{items, total, ...}`` for a caller that merges it first.
+    """
+    local = query_local if budgeted else _local_page
     # A blank or whitespace-only KB ID means no Knowledge Base is configured (#14).
     if not config.knowledge_base_id.strip():
         logger.info("Using local documentation search path")
-        return query_local(query, offset, limit)
+        return local(query, offset, limit)
 
     logger.info("Using Knowledge Base search path (KB ID: %s)", config.knowledge_base_id)
     try:
@@ -119,15 +154,50 @@ def query_oscal_documentation(
         # ARNs, locations, and request details stay in the log record (Requirement 4.3).
         logger.warning("Knowledge Base query failed", exc_info=True)
         safe_log_mcp(KB_FAILED_MESSAGE, ctx, "warning")
-        return query_local(query, offset, limit)
+        return local(query, offset, limit)
 
     local_items: list[dict] = []
     local_total = 0
     if _store is not None:
-        local = _store.search_documentation(query, 0, offset + limit, origins=(ORIGIN_USER,))
-        local_items, local_total = local["items"], local["total"]
+        found = _store.search_documentation(query, 0, offset + limit, origins=(ORIGIN_USER,))
+        local_items, local_total = _with_versions(found["items"]), found["total"]
     page = merge_page(kb, local_items, local_total, offset, limit)
+    if not budgeted:
+        return page
     return budget_page(page["items"], page["total"], offset, truncatable=_TRUNCATABLE)
+
+
+def requirement_items(query: str) -> list[dict]:
+    """Doc_Result_Items for the specification requirements that match ``query`` (#66).
+
+    Each has ``requirementId`` instead of ``docId``. Empty when the bundle is unreadable.
+    """
+    try:
+        requirements = get_specification_index().search(query)
+    except SpecificationLoadError:
+        logger.warning("The bundled specification is unavailable", exc_info=True)
+        return []
+    version = specification_version()
+    return [
+        {
+            "requirementId": r.id,
+            "title": f"{r.id} ({r.level}): {' > '.join(r.section)}"[:KB_TITLE_MAX],
+            "snippet": r.statement[:DOC_SNIPPET_CAP],
+            "author": AUTHOR_NIST,
+            "version": version,
+        }
+        for r in requirements
+    ]
+
+
+def _with_versions(items: list[dict]) -> list[dict]:
+    """Add the ``version`` of each local documentation hit (#66)."""
+    store = _store
+    for item in items:
+        doc_id = item.get("docId")
+        source = store.content_source(doc_id) if store is not None and doc_id else None
+        item["version"] = content_version(source)
+    return items
 
 
 @tool
@@ -154,7 +224,10 @@ def get_oscal_documentation(
         raise
     # Every page names its author (#64); NIST pages also carry their OSCAL-Pages repository,
     # commit, path, and file SHA-256 (#63).
-    origin = content_origin(store.content_source(doc.doc_id), store.document_author(doc.doc_id))
+    # #66: and the version it was built from, or that no release fixes it.
+    origin = documentation_origin(
+        store.content_source(doc.doc_id), store.document_author(doc.doc_id)
+    )
     return lines_within_budget(
         {"docId": doc.doc_id, "title": doc.title, "origin": origin},
         doc.lines,
@@ -165,10 +238,18 @@ def get_oscal_documentation(
 
 def query_local(query: str, offset: int, limit: int) -> dict:
     """Local_Mode: search documentation of both Origins and fit the page to the budget."""
+    page = _local_page(query, offset, limit)
+    if "error" in page:
+        return page
+    return budget_page(page["items"], page["total"], offset, truncatable=_TRUNCATABLE)
+
+
+def _local_page(query: str, offset: int, limit: int) -> dict:
+    """Local_Mode page of documentation of both Origins, each item with its ``version``."""
     if _store is None:
         return dict(STORE_NOT_INITIALIZED)
     page = _store.search_documentation(query, offset, limit)
-    return budget_page(page["items"], page["total"], offset, truncatable=_TRUNCATABLE)
+    return {"items": _with_versions(page["items"]), "total": page["total"]}
 
 
 def query_kb(query: str) -> list[dict]:
@@ -204,9 +285,10 @@ def _retrieve(query: str) -> Mapping:
 
 
 def kb_result_items(response: object) -> list[dict]:
-    """Return ``[{title, snippet, author}]`` for each ``retrievalResults`` entry with a string
-    ``content.text``, in KB order. ``author`` is ``knowledge-base``: the server cannot tell
-    who wrote a passage of the operator's Knowledge Base (#64).
+    """Return ``[{title, snippet, author, version}]`` for each ``retrievalResults`` entry with
+    a string ``content.text``, in KB order. ``author`` is ``knowledge-base``: the server cannot
+    tell who wrote a passage of the operator's Knowledge Base (#64), nor which version it
+    holds (#66).
 
     Reads only ``content.text`` and ``location`` (through ``kb_title``); never ``metadata``,
     ``score``, or ``ResponseMetadata`` (Requirement 3.4).
@@ -224,7 +306,12 @@ def kb_result_items(response: object) -> list[dict]:
         text = content.get("text") if isinstance(content, Mapping) else None
         if isinstance(text, str):
             items.append(
-                {"title": kb_title(result), "snippet": text, "author": AUTHOR_KNOWLEDGE_BASE}
+                {
+                    "title": kb_title(result),
+                    "snippet": text,
+                    "author": AUTHOR_KNOWLEDGE_BASE,
+                    "version": VERSION_NONE,
+                }
             )
     return items
 
