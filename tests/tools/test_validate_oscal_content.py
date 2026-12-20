@@ -18,9 +18,9 @@ from mcp_server_for_oscal.tools.validate_oscal_content import (
     _PARSERS,
     MAX_ERRORS_PER_LEVEL,
     _detect_model_type,
+    _validate_bindings_model,
     _validate_constraints,
     _validate_json_schema,
-    _validate_model,
     _validate_well_formedness,
     validate_oscal_content,
     validate_oscal_file,
@@ -209,6 +209,123 @@ class TestValidateJsonSchema:
         assert result["valid"] is False
         assert result["errors"] == ["Failed to load the bundled schema for catalog"]
 
+    @patch("mcp_server_for_oscal.tools.validate_oscal_content.load_oscal_json_schema")
+    def test_pattern_violation_is_a_warning(self, mock_load_schema):
+        """#64, decision 10: a pattern violation warns; other violations are errors."""
+        mock_load_schema.return_value = {
+            "type": "object",
+            "properties": {
+                "catalog": {
+                    "type": "object",
+                    "properties": {
+                        "code": {"type": "string", "pattern": "^[a-z]+$"},
+                        "count": {"type": "integer"},
+                    },
+                }
+            },
+        }
+        only_pattern = _validate_json_schema({"catalog": {"code": "X1"}}, OSCALModelType.CATALOG)
+        assert only_pattern["valid"] is True
+        assert only_pattern["errors"] == []
+        assert only_pattern["warnings"] == ["Pattern warning: code: 'X1' does not match '^[a-z]+$'"]
+
+        both = _validate_json_schema(
+            {"catalog": {"code": "X1", "count": "many"}}, OSCALModelType.CATALOG
+        )
+        assert both["valid"] is False
+        assert both["errors"] == ["count: 'many' is not of type 'integer'"]
+        assert len(both["warnings"]) == 1
+
+    @patch("mcp_server_for_oscal.tools.validate_oscal_content.load_oscal_json_schema")
+    def test_pattern_only_alternatives_are_a_warning(self, mock_load_schema):
+        mock_load_schema.return_value = {
+            "properties": {
+                "catalog": {
+                    "properties": {
+                        "v": {"anyOf": [{"pattern": "^a$"}, {"pattern": "^b$"}]},
+                        "w": {"anyOf": [{"pattern": "^a$"}, {"type": "integer"}]},
+                    }
+                }
+            }
+        }
+        result = _validate_json_schema({"catalog": {"v": "c"}}, OSCALModelType.CATALOG)
+        assert (result["valid"], len(result["warnings"])) == (True, 1)
+        result = _validate_json_schema({"catalog": {"w": "c"}}, OSCALModelType.CATALOG)
+        assert result["valid"] is False
+
+    @patch("mcp_server_for_oscal.tools.validate_oscal_content.load_oscal_json_schema")
+    def test_errors_name_the_location(self, mock_load_schema):
+        """#64, decision 1: the location below the root key, as the bindings_model level
+        writes it; ``$`` for the document root."""
+        mock_load_schema.return_value = {
+            "type": "object",
+            "required": ["catalog"],
+            "properties": {
+                "catalog": {
+                    "properties": {
+                        "parties": {"type": "array", "items": {"type": "object"}},
+                    }
+                }
+            },
+        }
+        result = _validate_json_schema({"catalog": {"parties": [{}, 3]}}, OSCALModelType.CATALOG)
+        assert result["errors"] == ["parties.1: 3 is not of type 'object'"]
+        result = _validate_json_schema({}, OSCALModelType.CATALOG)
+        assert result["errors"] == ["$: 'catalog' is a required property"]
+
+    def test_level_names_nist_as_author(self):
+        result = _validate_json_schema({"catalog": {}}, OSCALModelType.CATALOG)
+        assert result["author"] == "nist"
+
+
+class TestAuthorLabels:
+    """#64: each level names whose rules it checks; the result names the binding versions."""
+
+    def test_issue_example_two_digit_year(self, mock_context):
+        """``19-02-29T00:00:00Z`` passes the NIST pattern (an alternation defect) and fails
+        the oscal-bindings model: the two levels name different authors."""
+        doc = json.loads(_catalog_text())
+        doc["catalog"]["metadata"]["last-modified"] = "19-02-29T00:00:00Z"
+        result = validate_oscal_content(json.dumps(doc), ctx=mock_context)
+        levels = {lvl["level"]: lvl for lvl in result["levels"]}
+        assert result["valid"] is False
+        assert levels["json_schema"]["valid"] is True
+        assert levels["json_schema"]["author"] == "nist"
+        model = levels["bindings_model"]
+        assert model["valid"] is False
+        assert model["author"] == "oscal-bindings"
+        assert model["rules"] == vmod.BINDINGS_MODEL_RULES
+        assert "metadata.last-modified" in model["errors"]
+
+    def test_pattern_warning_with_model_rejection_is_invalid(self, mock_context):
+        doc = json.loads(_catalog_text())
+        doc["catalog"]["uuid"] = "not-a-uuid"
+        result = validate_oscal_content(json.dumps(doc), ctx=mock_context)
+        levels = {lvl["level"]: lvl for lvl in result["levels"]}
+        assert levels["json_schema"]["valid"] is True
+        assert any(
+            w.startswith("Pattern warning: uuid: ") for w in levels["json_schema"]["warnings"]
+        )
+        assert levels["bindings_model"]["valid"] is False
+        assert result["valid"] is False
+
+    def test_well_formedness_and_constraints_levels_have_no_level_author(self, valid_catalog_json):
+        levels = {lvl["level"]: lvl for lvl in validate_oscal_content(valid_catalog_json)["levels"]}
+        assert "author" not in levels["well_formedness"]
+        assert "author" not in levels["constraints"]
+        assert "rules" not in levels["json_schema"]
+
+    @pytest.mark.parametrize(
+        "content", ["{not json", json.dumps({"zzz": {}}), '{"catalog": {}}'], ids=str
+    )
+    def test_every_result_has_the_validation_origin(self, content):
+        from mcp_server_for_oscal.tools.provenance import validation_origin
+
+        for model_type in (None, "not-a-model"):
+            result = validate_oscal_content(content, model_type)
+            assert result["origin"] == validation_origin()
+        assert result["origin"]["contract-version"]
+
 
 class TestValidateModel:
     """Test Level 3: OSCAL Pydantic model validation."""
@@ -217,15 +334,15 @@ class TestValidateModel:
         """A successful model_validate call yields a valid 'model' level."""
         mock_cls = MagicMock()
         with patch.dict(MODEL_MAP, {OSCALModelType.CATALOG: mock_cls}):
-            result = _validate_model({"catalog": {"uuid": "test"}}, OSCALModelType.CATALOG)
+            result = _validate_bindings_model({"catalog": {"uuid": "test"}}, OSCALModelType.CATALOG)
         assert result["valid"] is True
-        assert result["level"] == "model"
+        assert result["level"] == "bindings_model"
         # The root key is unwrapped before validation
         mock_cls.model_validate.assert_called_once_with({"uuid": "test"})
 
     def test_mapping_collection_validated(self):
         """mapping-collection should be validated via the model class (not skipped)."""
-        result = _validate_model({"mapping-collection": {}}, OSCALModelType.MAPPING)
+        result = _validate_bindings_model({"mapping-collection": {}}, OSCALModelType.MAPPING)
         # Empty mapping-collection fails model validation (missing required fields)
         assert result["skipped"] is False
         assert result["valid"] is False
@@ -235,17 +352,17 @@ class TestValidateModel:
         mock_cls = MagicMock()
         mock_cls.model_validate.side_effect = Exception("a\nb\nc")
         with patch.dict(MODEL_MAP, {OSCALModelType.CATALOG: mock_cls}):
-            result = _validate_model({"catalog": {"bad": "data"}}, OSCALModelType.CATALOG)
+            result = _validate_bindings_model({"catalog": {"bad": "data"}}, OSCALModelType.CATALOG)
         assert result["valid"] is False
-        assert result["level"] == "model"
+        assert result["level"] == "bindings_model"
         assert result["errors"] == ["a", "b", "c"]
 
     def test_load_failure(self):
         """A model type missing from MODEL_MAP is reported as a load failure."""
         with patch.dict(MODEL_MAP, {}, clear=True):
-            result = _validate_model({"catalog": {}}, OSCALModelType.CATALOG)
+            result = _validate_bindings_model({"catalog": {}}, OSCALModelType.CATALOG)
         assert result["valid"] is False
-        assert result["level"] == "model"
+        assert result["level"] == "bindings_model"
         assert result["errors"] == ["Failed to load the bundled schema for catalog"]
 
 
@@ -282,30 +399,45 @@ class TestValidateConstraints:
         assert result["valid"] is False
         assert result["skipped"] is False
         location = "$['catalog']['metadata']['props'][0]['name']"
-        assert (
-            f"{location}: Value is not allowed (constraint oscal-catalog-metadata-prop-name)"
-            in (result["errors"])
-        )
+        # A Metaschema constraint is a NIST rule (#64, decision 6).
+        assert {
+            "message": f"{location}: Value is not allowed "
+            "(constraint oscal-catalog-metadata-prop-name)",
+            "type": "constraint_failure",
+            "author": "nist",
+        } in result["errors"]
         # The parser can repeat a rule at one location; each error is shown once.
-        assert len(result["errors"]) == len(set(result["errors"]))
+        messages = [e["message"] for e in result["errors"]]
+        assert len(messages) == len(set(messages))
 
     def test_duplicate_key_is_reported(self):
         text = _catalog_text().replace('"version": "1.0"', '"version": "1.0", "version": "2.0"')
         result = _validate_constraints(text, OSCALModelType.CATALOG, model_valid=True)
         assert result["valid"] is False
-        assert result["errors"] == ["Invalid JSON: an object has two members with the same key"]
+        # A duplicate key is a rule the oscal-bindings contract adds (#64, decision 6).
+        assert result["errors"] == [
+            {
+                "message": "Invalid JSON: an object has two members with the same key",
+                "type": "duplicate_key",
+                "author": "oscal-bindings",
+            }
+        ]
 
     def test_lone_surrogate_escape_is_reported(self):
         text = _catalog_text().replace('"1.0"', '"\\ud800"')
         result = _validate_constraints(text, OSCALModelType.CATALOG, model_valid=False)
         assert result["valid"] is False
-        assert result["errors"][0].startswith("$: Invalid JSON")
+        assert result["errors"][0]["message"].startswith("$: Invalid JSON")
+        assert result["errors"][0]["type"] == "json_invalid"
+        assert result["errors"][0]["author"] == "oscal-bindings"
 
     def test_depth_limit_is_reported(self):
         text = '{"catalog": ' + "[" * 300 + "]" * 300 + "}"
         result = _validate_constraints(text, OSCALModelType.CATALOG, model_valid=False)
         assert result["valid"] is False
-        assert "depth limit" in result["errors"][0]
+        assert "depth limit" in result["errors"][0]["message"]
+        assert result["errors"][0]["type"].endswith("_limit")
+        assert result["errors"][0]["author"] == "oscal-bindings"
 
     def test_schema_faults_after_model_failure_skip_the_level(self):
         text = json.dumps({"catalog": {"uuid": "12345678-1234-4123-8123-123456789abc"}})
@@ -335,14 +467,17 @@ class TestValidateConstraints:
         with patch.dict(_PARSERS, {OSCALModelType.CATALOG: parser}):
             result = _validate_constraints("{}", OSCALModelType.CATALOG, model_valid=True)
         assert result["valid"] is False
-        assert result["errors"] == ["The constraint check failed unexpectedly for catalog"]
+        assert [e["message"] for e in result["errors"]] == [
+            "The constraint check failed unexpectedly for catalog"
+        ]
+        assert "/secret/path" not in json.dumps(result)
 
     def test_end_to_end_constraint_failure(self, mock_context):
         text = _catalog_text(props=[{"name": "not-an-oscal-prop", "value": "x"}])
         result = validate_oscal_content(text, ctx=mock_context)
         levels = {lvl["level"]: lvl for lvl in result["levels"]}
         assert levels["json_schema"]["valid"] is True
-        assert levels["model"]["valid"] is True
+        assert levels["bindings_model"]["valid"] is True
         assert levels["constraints"]["valid"] is False
         assert result["valid"] is False
 
@@ -351,7 +486,7 @@ class TestValidateOscalContentEndToEnd:
     """End-to-end tests for the full validation pipeline."""
 
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_constraints")
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_model")
+    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_bindings_model")
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_json_schema")
     def test_valid_catalog_auto_detect(
         self, mock_schema, mock_model, mock_constraints, mock_context, valid_catalog_json
@@ -366,7 +501,7 @@ class TestValidateOscalContentEndToEnd:
             "skip_reason": None,
         }
         mock_model.return_value = {
-            "level": "model",
+            "level": "bindings_model",
             "valid": True,
             "errors": [],
             "warnings": [],
@@ -389,7 +524,7 @@ class TestValidateOscalContentEndToEnd:
         assert len(result["levels"]) == 4
 
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_constraints")
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_model")
+    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_bindings_model")
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_json_schema")
     def test_model_type_override(
         self, mock_schema, mock_model, mock_constraints, mock_context, valid_catalog_json
@@ -404,7 +539,7 @@ class TestValidateOscalContentEndToEnd:
             "skip_reason": None,
         }
         mock_model.return_value = {
-            "level": "model",
+            "level": "bindings_model",
             "valid": True,
             "errors": [],
             "warnings": [],
@@ -464,7 +599,7 @@ class TestValidateOscalContentEndToEnd:
             assert "undetectable model type" in lvl["skip_reason"]
 
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_constraints")
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_model")
+    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_bindings_model")
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_json_schema")
     def test_overall_validity_false_when_any_level_fails(
         self, mock_schema, mock_model, mock_constraints, mock_context, valid_catalog_json
@@ -479,7 +614,7 @@ class TestValidateOscalContentEndToEnd:
             "skip_reason": None,
         }
         mock_model.return_value = {
-            "level": "model",
+            "level": "bindings_model",
             "valid": True,
             "errors": [],
             "warnings": [],
@@ -499,7 +634,7 @@ class TestValidateOscalContentEndToEnd:
         assert result["valid"] is False
 
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_constraints")
-    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_model")
+    @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_bindings_model")
     @patch("mcp_server_for_oscal.tools.validate_oscal_content._validate_json_schema")
     def test_skipped_levels_dont_affect_validity(
         self, mock_schema, mock_model, mock_constraints, mock_context, valid_catalog_json
@@ -514,7 +649,7 @@ class TestValidateOscalContentEndToEnd:
             "skip_reason": None,
         }
         mock_model.return_value = {
-            "level": "model",
+            "level": "bindings_model",
             "valid": None,
             "errors": [],
             "warnings": [],
@@ -549,7 +684,7 @@ class TestValidateOscalContentEndToEnd:
 
 
 # Feature: oscal-bindings migration (#26), Property 4: Level names are stable
-_EXPECTED_LEVEL_NAMES = ["well_formedness", "json_schema", "model", "constraints"]
+_EXPECTED_LEVEL_NAMES = ["well_formedness", "json_schema", "bindings_model", "constraints"]
 
 _titles = st.text(
     alphabet=st.characters(categories=("L", "N", "Zs")), min_size=1, max_size=40

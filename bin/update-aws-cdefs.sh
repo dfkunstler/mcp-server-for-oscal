@@ -13,8 +13,9 @@
 #
 # The script will:
 #   1. Download specified release package from GitHub
-#   2. Extracts and minifies the Component Definitions
-#   3. Creates a new zip of the resulting Component Definitions
+#   2. Extracts it and creates a new zip of the files, unchanged (#64), so each bundled
+#      file is byte-identical to the upstream file at the tag
+#   3. Records the tag's commit in aws-oscal-content.SOURCE_COMMIT
 #==============================================================================
 
 # Determine script directory using POSIX-compliant method
@@ -50,20 +51,29 @@ curl -L -o "$DOWNLOAD_DIR"/"$RELEASE_FILE_NAME" $RELEASE_URL || { echo "FAIL 4";
 echo "Extracting release zip to: $DOWNLOAD_DIR"
 unzip -o "${DOWNLOAD_DIR}/${RELEASE_FILE_NAME}" -d "$DOWNLOAD_DIR" || { echo "FAIL 3"; exit 3; }
 
-# Remove all white space from json files
+# Record the upstream commit of the tag (#64). GitHub writes the commit SHA as the zip
+# comment. The file has no .md/.json/.zip suffix, so the store does not ingest it. A comment
+# that is not exactly 40 lowercase hex characters stops the run.
+SOURCE_COMMIT=$(unzip -zq "${DOWNLOAD_DIR}/${RELEASE_FILE_NAME}")
+if ! [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "FAIL 5: archive comment is not a commit SHA: '$SOURCE_COMMIT'" >&2
+    exit 5
+fi
+echo "Source commit: $SOURCE_COMMIT"
+
+# The files are not minified (#64): the bundled files stay byte-identical to the upstream
+# files at the tag, so a client can compare a SHA-256 with its own copy.
 WORK_DIR="${DOWNLOAD_DIR}/oscal-content-for-aws-services-${CURRENT_RELEASE_VERSION}/"
-for json_file in "$WORK_DIR"/component-definitions/*.json "$WORK_DIR"/catalogs/*.json; do
-    (jq -c . "$json_file" > "$WORK_DIR"/tmpws.json && mv "$WORK_DIR"/tmpws.json "$json_file") || { echo "FAIL 2"; exit 2; }
-done
 
 cd "$WORK_DIR" || { echo "FAIL 1"; exit 1; }
 ZIP_FILE_TEMP_PATH="${DOWNLOAD_DIR}"/aws-oscal-content-v$CURRENT_RELEASE_VERSION.zip
 # Create a new zip containing only the relevant (component definition) files
-zip -r "${ZIP_FILE_TEMP_PATH}" .
+zip -r "${ZIP_FILE_TEMP_PATH}" . || { echo "FAIL 7: zip failed" >&2; exit 7; }
 # Remove existing zip files from dest directory - we don't want multiple versions
 rm -f "${DEST_DIR}"/aws-oscal-content*.zip
 # Copy new zip to destination dir, overwriting existing files
-cp -f "${ZIP_FILE_TEMP_PATH}" "${DEST_DIR}"
+cp -f "${ZIP_FILE_TEMP_PATH}" "${DEST_DIR}" || { echo "FAIL 8"; exit 8; }
+printf '%s\n' "$SOURCE_COMMIT" > "${DEST_DIR}/aws-oscal-content.SOURCE_COMMIT" || { echo "FAIL 6"; exit 6; }
 
 # Clean up: remove the downloaded archive file
 echo "Cleaning up temporary files..."

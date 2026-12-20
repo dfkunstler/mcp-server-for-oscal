@@ -271,7 +271,7 @@ class TestSearchMatchesPerTermOracle:
 # Property 7: item shape and scope
 # ---------------------------------------------------------------------------
 
-_ITEM_KEYS = frozenset({"entity_type", "entity_id", "title", "description", "model_type"})
+_ITEM_KEYS = frozenset({"entity_type", "entity_id", "title", "description", "model_type", "author"})
 
 # Documentation that shares words with the OSCAL fixtures, so queries also match
 # documentation rows (which text_search must leave out, Requirement 7.1).

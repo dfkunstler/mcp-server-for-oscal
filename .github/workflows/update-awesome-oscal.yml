@@ -56,12 +56,13 @@ jobs:
           delete-branch: false
           add-paths: |
             data/oscal_docs/awesome-oscal.md
+            data/oscal_docs/awesome-oscal.SOURCE_COMMIT
             data/oscal_docs/hashes.json
           commit-message: "chore(oscal-docs): update awesome-oscal snapshot"
           title: "chore(oscal-docs): update awesome-oscal snapshot"
           body: |
             Automated update of vendored `awesome-oscal` content.
 
-            - Source: https://github.com/oscal-club/awesome-oscal/blob/main/README.md
+            - Source: https://github.com/oscal-club/awesome-oscal/blob/main/README.md, fetched at the commit recorded in `awesome-oscal.SOURCE_COMMIT`
             - Command run: `hatch run update-awesome-oscal`
-            - Target files: `data/oscal_docs/awesome-oscal.md`, `data/oscal_docs/hashes.json`
+            - Target files: `data/oscal_docs/awesome-oscal.md`, `data/oscal_docs/awesome-oscal.SOURCE_COMMIT`, `data/oscal_docs/hashes.json`

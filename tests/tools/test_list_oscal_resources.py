@@ -21,7 +21,7 @@ from mcp_server_for_oscal.tools.list_oscal_resources import (
 )
 from mcp_server_for_oscal.tools.oscal_store import ORIGIN_BUNDLED, ORIGIN_USER, OscalStore
 
-PAGE_KEYS = {"items", "total", "offset", "limit", "hasMore"}
+PAGE_KEYS = {"items", "total", "offset", "limit", "hasMore", "origin"}
 BUNDLED_ENTRY_COUNT = 90
 BUNDLED_CATEGORIES = {
     "Content": 12,
@@ -116,6 +116,8 @@ class TestListOscalResources:
         assert result["limit"] == 10
         assert result["total"] == BUNDLED_ENTRY_COUNT
         assert result["hasMore"] is True
+        # The list is oscal-club content (#64); without a store it has no recorded source.
+        assert result["origin"]["author"] == "oscal-club"
         assert len(result["items"]) == 10
         assert result["items"][0]["category"] == "Content"
         assert "Australian Cyber Security Centre" in result["items"][0]["text"]

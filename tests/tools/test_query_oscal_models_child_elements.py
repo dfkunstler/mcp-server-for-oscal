@@ -130,6 +130,7 @@ ITEM_REQUIRED_KEYS = {
     "description",
     "parentDocumentTitle",
     "parentDocumentUuid",
+    "author",
     "sizeInBytes",
 }
 

@@ -82,6 +82,7 @@ MULTI_COMPONENT_UUIDS = {DATABASE_UUID, API_GATEWAY_UUID, HSM_UUID}
 
 COMPONENT_QUERY_KEYS = {
     "components",
+    "authors",
     "total_count",
     "offset",
     "limit",
@@ -92,6 +93,7 @@ COMPONENT_QUERY_KEYS = {
 }
 CAPABILITY_QUERY_KEYS = {
     "capability",
+    "author",
     "component_count",
     "offset",
     "limit",
@@ -163,7 +165,7 @@ class TestWrappersAgainstFixtureStore:
 
     def test_get_capability(self):
         result = get_capability(ctx=None, uuid=CAPABILITY_UUID)
-        assert result == _expected_capability()
+        assert result == {"capability": _expected_capability(), "author": "user"}
 
 
 # ---------------------------------------------------------------------------
@@ -422,8 +424,9 @@ class TestManyCapabilities:
 
     def test_get_capability_beyond_position_100(self, many_capabilities_store):
         target = many_capabilities_store.target
-        result = get_capability(ctx=None, uuid=target["uuid"])
-        assert result is not None
+        found = get_capability(ctx=None, uuid=target["uuid"])
+        assert found is not None
+        result = found["capability"]
         assert str(result["uuid"]) == target["uuid"]
         assert result["name"] == target["name"]
 
@@ -622,7 +625,10 @@ class TestParseScope:
 
     def test_get_capability_parses_no_parent(self, parse_spy):
         """``get_capability`` returns the stored capability, parsing no cdef."""
-        assert get_capability(ctx=None, uuid=CAPABILITY_UUID) == _expected_capability()
+        assert get_capability(ctx=None, uuid=CAPABILITY_UUID) == {
+            "capability": _expected_capability(),
+            "author": "user",
+        }
         assert _parsed_uuids(parse_spy) == []
 
 
@@ -1034,7 +1040,7 @@ class TestValidOscalOutput:
             outputs[f"capability-query:{cap_uuid}"] = ("capabilities", [query["capability"]])
             got = get_capability(ctx=None, uuid=cap_uuid)
             assert got is not None
-            outputs[f"get_capability:{cap_uuid}"] = ("capabilities", [got])
+            outputs[f"get_capability:{cap_uuid}"] = ("capabilities", [got["capability"]])
         return outputs
 
     @pytest.mark.usefixtures("rich_store")

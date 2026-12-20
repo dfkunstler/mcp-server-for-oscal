@@ -707,9 +707,10 @@ class TestRemoveLegacyCdefStoreProperties:
             "description",
             "parentDocumentTitle",
             "parentDocumentUuid",
+            "author",
             "sizeInBytes",
         }
-        document_keys = {"uuid", "title", "model_type", "childCount", "sizeInBytes"}
+        document_keys = {"uuid", "title", "model_type", "childCount", "sizeInBytes", "author"}
 
         expected_components = Counter(
             (str(c.uuid), c.title, str(m.uuid), m.metadata.title)
@@ -824,7 +825,10 @@ class TestRemoveLegacyCdefStoreProperties:
 
         with installed_store(cdefs):
             for k in capabilities:
-                assert get_capability(ctx=None, uuid=str(k.uuid)) == raw_caps[str(k.uuid)]
+                assert get_capability(ctx=None, uuid=str(k.uuid)) == {
+                    "capability": raw_caps[str(k.uuid)],
+                    "author": "user",
+                }
             for u in non_capability_uuids:
                 assert get_capability(ctx=None, uuid=u) is None
 
@@ -922,7 +926,7 @@ class TestOscalBindingsMigrationProperties:
                 assert resp["component_count"] == len(raw_cap.get("incorporates-components", []))
                 got = get_capability(ctx=None, uuid=cap_uuid)
                 assert got is not None
-                got_caps.append(got)
+                got_caps.append(got["capability"])
 
         # Component query path (Req 6.3, 6.7)
         assert {c["uuid"] for c in components} == set(raw_components)

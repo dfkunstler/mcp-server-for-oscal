@@ -37,6 +37,7 @@ def expected_origin(name: str, schema_type: str) -> dict:
     prov = json.loads((SCHEMA_DIR / "provenance.json").read_text(encoding="utf-8"))
     return {
         "server-version": version("mcp-server-for-oscal"),
+        "author": "nist",
         "repository": prov["repository"],
         "tag": prov["tag"],
         "commit": prov["commit"],

@@ -47,11 +47,8 @@ from typing import Final
 from xml.parsers.expat import ExpatError
 
 from mcp_server_for_oscal.tools.metaschema_index import read_schema_versions
-from mcp_server_for_oscal.tools.provenance import (
-    OSCAL_REPOSITORY_URL,
-    PROVENANCE_NAME,
-    provenance_bytes,
-)
+from mcp_server_for_oscal.tools.provenance import PROVENANCE_NAME, provenance_bytes
+from mcp_server_for_oscal.tools.sources import OSCAL_REPOSITORY_URL
 
 REPOSITORY: Final = "usnistgov/OSCAL"
 ARCHIVE_URL_PREFIX: Final = f"https://github.com/{REPOSITORY}/archive/"

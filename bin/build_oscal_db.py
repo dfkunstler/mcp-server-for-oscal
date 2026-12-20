@@ -28,6 +28,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from mcp_server_for_oscal.tools.oscal_store import OscalStore
 
 logging.basicConfig(
@@ -81,32 +83,59 @@ def update_hashes_json(db_hash: str) -> None:
 _COMMIT_RE = re.compile(r"[0-9a-f]{40}")
 
 
-def record_pages_source(store: OscalStore, oscal_docs_dir: Path) -> str | None:
-    """Record the OSCAL-Pages commit that ``bin/refresh-nist-docs.sh`` wrote (#63).
-
-    Reads ``<oscal_docs_dir>/OSCAL-Pages-main/SOURCE_COMMIT``. Without the file the docs
-    get no NIST origin and a warning is logged. Returns the commit, or None.
+def read_commit_file(commit_file: Path) -> str | None:
+    """Return the commit SHA in ``commit_file``, or None if the file does not exist.
 
     Raises:
         ValueError: The file is not exactly one 40-character lowercase hex SHA.
     """
-    from mcp_server_for_oscal.tools.provenance import (
-        OSCAL_PAGES_NAME_PREFIX,
-        OSCAL_PAGES_REPOSITORY_URL,
-        SOURCE_COMMIT_NAME,
-    )
-
-    commit_file = oscal_docs_dir / OSCAL_PAGES_NAME_PREFIX / SOURCE_COMMIT_NAME
     if not commit_file.is_file():
-        logger.warning("No %s for OSCAL-Pages docs; they get no NIST origin", SOURCE_COMMIT_NAME)
         return None
     commit = commit_file.read_text(encoding="ascii").strip()
     if not _COMMIT_RE.fullmatch(commit):
-        msg = f"{SOURCE_COMMIT_NAME} is not a 40-character lowercase hex commit SHA"
+        msg = f"{commit_file.name} is not a 40-character lowercase hex commit SHA"
         raise ValueError(msg)
-    store.set_doc_source(OSCAL_PAGES_NAME_PREFIX, OSCAL_PAGES_REPOSITORY_URL, commit)
-    logger.info("OSCAL-Pages docs come from commit %s", commit)
     return commit
+
+
+def record_sources(store: OscalStore, data_dirs: Mapping[str, Path]) -> dict[str, str]:
+    """Record the repository and commit of each bundled source in the store (#63, #64).
+
+    For each entry of ``BUNDLED_SOURCES``, reads its commit file under
+    ``data_dirs[entry.data_dir]`` (``bin/refresh-nist-docs.sh``, ``bin/update-aws-cdefs.sh``,
+    and the ``update-awesome-oscal`` script write them) and records one ``doc_sources`` row
+    per name prefix of the source's bundled documents. A source without a commit file gets no
+    origin and a warning is logged. Returns the commit of each recorded source by author.
+
+    Raises:
+        ValueError: A commit file is not exactly one 40-character lowercase hex SHA.
+    """
+    from mcp_server_for_oscal.tools.oscal_store import ORIGIN_BUNDLED
+    from mcp_server_for_oscal.tools.sources import BUNDLED_SOURCES
+
+    names = [
+        r["relative_name"]
+        for r in store._conn.execute(
+            "SELECT relative_name FROM documents WHERE origin = ?", (ORIGIN_BUNDLED,)
+        )
+    ]
+    recorded: dict[str, str] = {}
+    for source in BUNDLED_SOURCES:
+        data_dir = data_dirs.get(source.data_dir)
+        if data_dir is None:
+            continue
+        commit = read_commit_file(data_dir / source.commit_file)
+        if commit is None:
+            logger.warning(
+                "No %s for %s content; it gets no origin", source.commit_file, source.author
+            )
+            continue
+        prefixes = {source.name_prefix(n) for n in names if n.startswith(source.match)}
+        for prefix in sorted(prefixes):
+            store.set_doc_source(prefix, source.repository, commit)
+        recorded[source.author] = commit
+        logger.info("%s content comes from %s at %s", source.author, source.repository, commit)
+    return recorded
 
 
 def build_db(
@@ -160,9 +189,12 @@ def build_db(
             n = store.scan_directory(oscal_docs_dir, origin=ORIGIN_BUNDLED)
             logger.info("Scanned oscal_docs/: %d document(s)", n)
             total_scanned += n
-            record_pages_source(store, oscal_docs_dir)
         else:
             logger.info("oscal_docs/ not found, skipping")
+
+        record_sources(
+            store, {"component_definitions": component_defs_dir, "oscal_docs": oscal_docs_dir}
+        )
 
         # --- Eagerly index every document ---
         rows = store._conn.execute("SELECT id FROM documents").fetchall()

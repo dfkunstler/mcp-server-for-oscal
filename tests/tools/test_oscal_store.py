@@ -1595,6 +1595,7 @@ class TestQuery:
             "model_type",
             "sizeInBytes",
             "childTypeCounts",
+            "author",
         }
         assert set(item.keys()) == expected_keys
         assert "file_path" not in item
@@ -1722,6 +1723,7 @@ class TestTextSearch:
                 "description",
                 "model_type",
                 "parentDocumentUuid",
+                "author",
             }
 
     def test_search_excludes_documentation(self, store, tmp_path):
@@ -2079,7 +2081,14 @@ class TestListDocuments:
 
         result = store.list_documents()
         item = result["items"][0]
-        assert set(item.keys()) == {"uuid", "title", "model_type", "childCount", "sizeInBytes"}
+        assert set(item.keys()) == {
+            "uuid",
+            "title",
+            "model_type",
+            "childCount",
+            "sizeInBytes",
+            "author",
+        }
 
 
 class TestListChildElements:
@@ -2220,6 +2229,7 @@ class TestListChildElements:
             "description",
             "parentDocumentTitle",
             "parentDocumentUuid",
+            "author",
         }
 
     def test_triggers_lazy_indexing(self, store, tmp_path):
@@ -2290,6 +2300,7 @@ class TestGetChildElement:
             "description",
             "parentDocumentTitle",
             "parentDocumentUuid",
+            "author",
             "raw_json",
         }
 
@@ -2317,6 +2328,7 @@ class TestGetChildElement:
             "description",
             "parentDocumentTitle",
             "parentDocumentUuid",
+            "author",
             "raw_json",
         }
 
@@ -2954,7 +2966,14 @@ class TestPropertyBackwardCompatibleReturnFormat:
             assert set(result.keys()) == expected_page_keys
 
             # Verify each item has the expected keys
-            expected_item_keys = {"uuid", "title", "model_type", "childCount", "sizeInBytes"}
+            expected_item_keys = {
+                "uuid",
+                "title",
+                "model_type",
+                "childCount",
+                "sizeInBytes",
+                "author",
+            }
             for item in result["items"]:
                 assert set(item.keys()) == expected_item_keys, (
                     f"Expected item keys {expected_item_keys}, got {set(item.keys())}"
@@ -3013,6 +3032,7 @@ class TestPropertyBackwardCompatibleReturnFormat:
                 "description",
                 "parentDocumentTitle",
                 "parentDocumentUuid",
+                "author",
             }
             for item in result["items"]:
                 assert set(item.keys()) == expected_item_keys, (
@@ -4009,6 +4029,7 @@ class TestListChildElementsFilters:
             "description",
             "parentDocumentTitle",
             "parentDocumentUuid",
+            "author",
         }
     )
 
@@ -4159,7 +4180,9 @@ class TestPropertyChildTypeCounts:
     **Validates: Requirements 6.3, 6.4, 6.5, 6.7**
     """
 
-    _ITEM_KEYS = frozenset({"uuid", "title", "model_type", "sizeInBytes", "childTypeCounts"})
+    _ITEM_KEYS = frozenset(
+        {"uuid", "title", "model_type", "sizeInBytes", "childTypeCounts", "author"}
+    )
 
     @staticmethod
     def _build_catalog(
@@ -4566,7 +4589,7 @@ class TestUnclosedStoreCleanup:
             "store = OscalStore()\n"
             "store._conn.execute('SELECT 1')\n"
         )
-        result = subprocess.run(  # noqa: S603 - fixed argv, no user input
+        result = subprocess.run(
             [sys.executable, "-c", script], capture_output=True, text=True, check=False
         )
         assert result.returncode == 0, result.stderr

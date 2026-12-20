@@ -48,8 +48,8 @@ _MODULE = "mcp_server_for_oscal.tools.query_documentation"
 
 # Uppercase markers of values that must not appear in any Doc_Result_Item.
 LEAK_MARKERS = ("META", "REQ", "TOK", "HOST", "DIR", "QRY", "ARN", "OPQ")
-KB_ITEM_KEYS = frozenset({"title", "snippet"})
-LOCAL_ITEM_KEYS = frozenset({"docId", "title", "snippet"})
+KB_ITEM_KEYS = frozenset({"title", "snippet", "author"})
+LOCAL_ITEM_KEYS = frozenset({"docId", "title", "snippet", "author"})
 LOCAL_SNIPPET_MAX = 200
 # A word shared by every generated local document, so a query on it finds all of them.
 SHARED_WORD = "zebrafish"

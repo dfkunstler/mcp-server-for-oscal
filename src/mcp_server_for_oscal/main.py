@@ -19,7 +19,11 @@ from mcp.server.mcpserver import MCPServer
 
 from mcp_server_for_oscal.config import config
 from mcp_server_for_oscal.tools.descriptions import ABOUT_DESCRIPTION, SERVER_INSTRUCTIONS
-from mcp_server_for_oscal.tools.provenance import nist_sources
+from mcp_server_for_oscal.tools.provenance import (
+    nist_sources,
+    other_sources,
+    verify_bundle_provenance,
+)
 from mcp_server_for_oscal.tools.utils import (
     INTEGRITY_ERRORS,
     get_bundled_oscal_version,
@@ -184,13 +188,16 @@ def _setup_tools(server: MCPServer | None = None) -> None:
         server.add_tool(_text_result(tool_fn), structured_output=False)
 
     def about() -> dict:
+        # The documentation tools' store is the one _install_store set (#63)
+        store = query_documentation._store
         return {
             "version": meta.get("version"),
             "keywords": meta.get("keywords"),
             "oscal-version": get_bundled_oscal_version(),
             "user-documents-loaded": _user_documents_loaded,
-            # The documentation tools' store is the one _install_store set (#63)
-            "nist-sources": nist_sources(query_documentation._store),
+            "nist-sources": nist_sources(store),
+            # Bundled content of other authors: AWS component definitions, awesome-oscal (#64)
+            "other-sources": other_sources(store),
         }
 
     server.add_tool(
@@ -299,9 +306,11 @@ def main():
         config.transport,
     )
 
-    # Verify integrity of every bundled content directory before anything reads it
+    # Verify integrity of every bundled content directory before anything reads it, and
+    # require the provenance.json of the schemas and the Metaschema (#64, decision 3)
     try:
         verify_bundled_content(PACKAGE_DIR)
+        verify_bundle_provenance(PACKAGE_DIR)
     except INTEGRITY_ERRORS as err:
         logger.exception(
             "Bundled content in %s failed integrity verification (%s); exiting.",

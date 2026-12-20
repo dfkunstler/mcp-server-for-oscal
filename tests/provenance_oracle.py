@@ -35,6 +35,7 @@ def metaschema_origin_oracle(source_files: Iterable[str]) -> dict:
     prov = read_provenance(METASCHEMA_DIR)
     return {
         "server-version": SERVER_VERSION,
+        "author": "nist",
         "repository": prov["repository"],
         "tag": prov["tag"],
         "commit": prov["commit"],

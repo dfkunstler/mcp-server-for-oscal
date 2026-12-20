@@ -16,7 +16,7 @@ from hypothesis import strategies as st
 
 from mcp_server_for_oscal.tools.oscal_store import OscalStore
 from mcp_server_for_oscal.tools.utils import MODEL_MAP, OSCALModelType
-from mcp_server_for_oscal.tools.validate_oscal_content import _validate_model
+from mcp_server_for_oscal.tools.validate_oscal_content import _validate_bindings_model
 
 from .tools.test_oscal_store import _VALID_DOC_BUILDERS, _make_mapping_collection
 
@@ -131,7 +131,7 @@ class TestOscalModelProperties:
             finally:
                 store.close()
 
-        validator_valid = _validate_model(doc, model_type)["valid"]
+        validator_valid = _validate_bindings_model(doc, model_type)["valid"]
 
         assert store_valid == validator_valid
         assert store_valid is expected

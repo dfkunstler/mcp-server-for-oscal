@@ -530,7 +530,7 @@ class TestSearchDocumentation:
         result = store_with_docs.search_documentation("OSCAL")
         assert result["items"]
         for item in result["items"]:
-            assert list(item) == ["docId", "title", "snippet"]
+            assert list(item) == ["docId", "title", "snippet", "author"]
             assert isinstance(item["docId"], str)
             assert isinstance(item["title"], str)
             assert isinstance(item["snippet"], str)
@@ -723,7 +723,7 @@ class TestSearchDocumentationRankingAndFetch:
             two_origin_store._doc_fts_search = original
         assert [i["title"] for i in result["items"]] == ["Profile Resolution", "Profile Guide"]
         for item in result["items"]:
-            assert list(item) == ["docId", "title", "snippet"]
+            assert list(item) == ["docId", "title", "snippet", "author"]
             assert len(item["snippet"]) <= 200
         assert "profile resolution" in result["items"][0]["snippet"].lower()
         assert any("falling back to LIKE" in m for m in caplog.messages)
@@ -902,7 +902,7 @@ class TestSearchResultStructureProperty:
 
             # --- Per-item structure ---
             for item in result["items"]:
-                assert list(item) == ["docId", "title", "snippet"], item
+                assert list(item) == ["docId", "title", "snippet", "author"], item
 
                 assert isinstance(item["docId"], str)
                 assert isinstance(item["title"], str)
@@ -1089,7 +1089,7 @@ class TestQueryLocalErrorHandling:
             result = query_documentation.query_local("OSCAL", 0, 10)
             assert result["total"] == 1
             (item,) = result["items"]
-            assert set(item) == {"docId", "title", "snippet"}
+            assert set(item) == {"docId", "title", "snippet", "author"}
             assert item["title"] == "Test Doc"
         finally:
             query_documentation._store = old_store

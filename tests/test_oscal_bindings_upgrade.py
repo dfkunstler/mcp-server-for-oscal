@@ -472,7 +472,7 @@ def validator_model_level(model_type: OSCALModelType, doc: dict) -> dict:
     """
     levels = validator_levels(model_type, doc)
     assert levels["well_formedness"]["valid"], levels["well_formedness"]["errors"]
-    model_level = levels["model"]
+    model_level = levels["bindings_model"]
     assert not model_level["skipped"], model_level["skip_reason"]
     return model_level
 

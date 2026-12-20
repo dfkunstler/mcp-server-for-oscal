@@ -1,4 +1,4 @@
-"""NIST origin of bundled content (#63).
+"""Origin of bundled content (#63) and the ``author`` of each result (#64).
 
 A tool result that comes from NIST material carries an ``origin`` object: the upstream
 repository, tag, commit, the path of the file in that repository (or in the release
@@ -16,6 +16,13 @@ Sources:
   commit in the store (``OscalStore.set_doc_source``); each document row keeps the SHA-256
   of its file bytes.
 
+- Other bundled content (the AWS component definitions, awesome-oscal) is recorded the same
+  way; ``tools/sources.py`` names its author.
+
+Every ``origin`` carries an ``author`` (``tools/sources.py``). The ``origin`` of a validation
+result instead names the oscal-bindings version and the oscal-bindings-specs (contract)
+release that version pins.
+
 Origins contain repository paths and URLs only, never a local filesystem path (#45).
 """
 
@@ -28,8 +35,10 @@ import sqlite3
 from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from mcp_server_for_oscal.tools.sources import AUTHOR_NIST, NIST_REPOSITORIES
 from mcp_server_for_oscal.tools.utils import (
     MANIFEST_NAME,
     RESPONSE_BUDGET,
@@ -39,7 +48,7 @@ from mcp_server_for_oscal.tools.utils import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
-    from mcp_server_for_oscal.tools.oscal_store import DocumentationSource, OscalStore
+    from mcp_server_for_oscal.tools.oscal_store import ContentSource, OscalStore
 
 logger = logging.getLogger(__name__)
 
@@ -49,12 +58,17 @@ SCHEMAS_DIR: Final[Path] = PACKAGE_DIR / "oscal_schemas"
 METASCHEMA_DIR: Final[Path] = PACKAGE_DIR / "oscal_metaschema"
 
 PROVENANCE_NAME: Final = "provenance.json"
-OSCAL_REPOSITORY_URL: Final = "https://github.com/usnistgov/OSCAL"
-OSCAL_PAGES_REPOSITORY_URL: Final = "https://github.com/usnistgov/OSCAL-Pages"
-# Relative_Name prefix of the bundled OSCAL-Pages docs (the archive's top-level folder) and
-# the file, inside that folder, where bin/refresh-nist-docs.sh records the commit.
-OSCAL_PAGES_NAME_PREFIX: Final = "OSCAL-Pages-main/"
-SOURCE_COMMIT_NAME: Final = "SOURCE_COMMIT"
+BINDINGS_PACKAGE: Final = "oscal-bindings"
+# The oscal-bindings-specs release (the contract) that each oscal-bindings release pins, from
+# that release's openspec/traceability.json. Temporary: when a binding exposes its contract
+# version at runtime (cairn-proofs/oscal-bindings-specs#282), the value is read from the
+# package and this table goes away. tests/tools/test_provenance.py fails when the installed
+# oscal-bindings version has no entry.
+CONTRACT_VERSIONS: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "0.7.0": "0.12.0+oscal.1.2.3",
+    }
+)
 
 # Keys of provenance.json. The release keys are present for a bundle taken from a release
 # asset (the schemas), absent for one taken from the repository tree (the metaschema).
@@ -115,39 +129,97 @@ def _file_hashes(directory: Path, names: Iterable[str]) -> dict[str, str]:
     return hashes
 
 
-@functools.cache
-def bundle_provenance(directory: Path) -> BundleProvenance | None:
-    """Return the provenance of a bundle directory, or None if it cannot be read.
+def load_bundle_provenance(directory: Path) -> BundleProvenance:
+    """Read the provenance of a bundle directory.
 
     Reads ``provenance.json`` and the bundle's ``hashes.json`` files. A file listed in
-    ``provenance.json`` without a hash is left out. Failures are logged, not raised: a
-    result without an origin is better than no result.
+    ``provenance.json`` without a hash is left out.
+
+    Raises:
+        OSError: ``provenance.json`` or a ``hashes.json`` is missing or unreadable.
+        ValueError: ``provenance.json`` is not JSON, lacks a required key, or its ``files``
+            is not an object of strings.
     """
+    state = json.loads((directory / PROVENANCE_NAME).read_text(encoding="utf-8"))
+    if not isinstance(state, dict) or any(k not in state for k in _REQUIRED_KEYS):
+        raise ValueError(f"{PROVENANCE_NAME} of {directory.name} lacks a required key")
+    files = state["files"]
+    if not isinstance(files, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in files.items()
+    ):
+        raise ValueError(f"files of {PROVENANCE_NAME} in {directory.name} is malformed")
+    if not all(isinstance(state[k], str) for k in _REQUIRED_KEYS[:3]):
+        raise ValueError(f"{PROVENANCE_NAME} of {directory.name} has a non-string source key")
+    source = {
+        key: str(state[key]) for key in (*_REQUIRED_KEYS[:3], *_OPTIONAL_KEYS) if key in state
+    }
     try:
-        state = json.loads((directory / PROVENANCE_NAME).read_text(encoding="utf-8"))
-        if not isinstance(state, dict) or any(k not in state for k in _REQUIRED_KEYS):
-            raise ValueError("missing keys")
-        files = state["files"]
-        if not isinstance(files, dict) or not all(
-            isinstance(k, str) and isinstance(v, str) for k, v in files.items()
-        ):
-            raise ValueError("files is not an object of strings")
-        source = {
-            key: str(state[key]) for key in (*_REQUIRED_KEYS[:3], *_OPTIONAL_KEYS) if key in state
-        }
         hashes = _file_hashes(directory, files)
-    except (OSError, ValueError, KeyError, TypeError):
-        logger.warning("Provenance of bundle %s is unavailable", directory.name, exc_info=True)
-        return None
+    except (KeyError, TypeError) as err:
+        raise ValueError(f"hashes.json of {directory.name} is malformed") from err
     return BundleProvenance(
         source=source,
         files={name: (path, hashes[name]) for name, path in files.items() if name in hashes},
     )
 
 
+# Bundle directories whose provenance.json the startup check requires (#64, decision 3).
+PROVENANCE_BUNDLES: Final = ("oscal_schemas", "oscal_metaschema")
+
+
+def verify_bundle_provenance(package_dir: Path) -> None:
+    """Check that each bundle in ``PROVENANCE_BUNDLES`` has a readable, well-formed
+    ``provenance.json``. Called at startup after the hash check; a failure exits with 2.
+
+    Raises:
+        OSError: A ``provenance.json`` is missing or unreadable.
+        ValueError: A ``provenance.json`` is malformed.
+    """
+    for name in PROVENANCE_BUNDLES:
+        load_bundle_provenance(package_dir / name)
+
+
+@functools.cache
+def bundle_provenance(directory: Path) -> BundleProvenance | None:
+    """Return the provenance of a bundle directory, or None if it cannot be read.
+
+    The lenient form of ``load_bundle_provenance`` for tool results. The startup check
+    (``verify_bundle_provenance``) has already required the file, so a failure here is
+    logged, not raised.
+    """
+    try:
+        return load_bundle_provenance(directory)
+    except (OSError, ValueError):
+        logger.warning("Provenance of bundle %s is unavailable", directory.name, exc_info=True)
+        return None
+
+
 def base_origin() -> dict:
-    """The ``origin`` of a result that has no NIST source: the server version only."""
+    """The ``origin`` of a result that has no recorded source: the server version only."""
     return {"server-version": server_version()}
+
+
+def bindings_version() -> str:
+    """Return the installed oscal-bindings version, or ``""`` if it is not installed."""
+    try:
+        return version(BINDINGS_PACKAGE)
+    except PackageNotFoundError:
+        return ""
+
+
+def validation_origin() -> dict:
+    """Return the ``origin`` of a validation result.
+
+    Names the server version, the oscal-bindings version that runs the ``bindings_model``
+    and ``constraints`` levels, and the contract release that version pins (``null`` when
+    ``CONTRACT_VERSIONS`` has no entry for it).
+    """
+    installed = bindings_version()
+    return {
+        **base_origin(),
+        "oscal-bindings-version": installed,
+        "contract-version": CONTRACT_VERSIONS.get(installed),
+    }
 
 
 def schema_origin(file_name: str) -> dict:
@@ -155,7 +227,7 @@ def schema_origin(file_name: str) -> dict:
 
     ``path`` is the file's path inside the release asset.
     """
-    origin = base_origin()
+    origin = {**base_origin(), "author": AUTHOR_NIST}
     bundle = bundle_provenance(SCHEMAS_DIR)
     if bundle is None or file_name not in bundle.files:
         return origin
@@ -171,7 +243,7 @@ def metaschema_origin(source_files: Iterable[str]) -> dict:
     ``files`` maps each cited ``source-file`` value to its repository ``path`` and
     ``sha256``, in sorted order.
     """
-    origin = base_origin()
+    origin = {**base_origin(), "author": AUTHOR_NIST}
     bundle = bundle_provenance(METASCHEMA_DIR)
     if bundle is None:
         return origin
@@ -184,18 +256,27 @@ def metaschema_origin(source_files: Iterable[str]) -> dict:
     return origin
 
 
-def documentation_origin(source: DocumentationSource | None) -> dict:
-    """Return the ``origin`` of a documentation page; the server version only if not NIST."""
+def content_origin(source: ContentSource | None, author: str | None) -> dict:
+    """Return the ``origin`` of a stored document: its ``author`` and, for a bundled document
+    with a recorded source, the repository, commit, path, and file SHA-256.
+
+    ``author`` is the document's author when ``source`` is None (a user document, or a
+    bundled one without a recorded source); it is left out when it is None too.
+    """
     origin = base_origin()
-    if source is not None:
-        origin.update(
-            {
-                "repository": source.repository,
-                "commit": source.commit,
-                "path": source.path,
-                "sha256": source.sha256,
-            }
-        )
+    if source is None:
+        if author is not None:
+            origin["author"] = author
+        return origin
+    origin.update(
+        {
+            "author": source.author,
+            "repository": source.repository,
+            "commit": source.commit,
+            "path": source.path,
+            "sha256": source.sha256,
+        }
+    )
     return origin
 
 
@@ -226,30 +307,47 @@ def paginate_with_origin(
     return page
 
 
+def _store_sources(store: OscalStore | None, *, nist: bool) -> list[dict]:
+    """Group the store's bundled document sources by repository and commit.
+
+    ``nist`` selects the NIST repositories (True) or every other repository (False).
+    """
+    if store is None:
+        return []
+    grouped: dict[tuple[str, str, str], dict[str, str]] = {}
+    try:
+        docs = store.content_sources()
+    except sqlite3.Error:
+        logger.warning("Sources of the bundled documents are unavailable", exc_info=True)
+        docs = []
+    for doc in docs:
+        if (doc.repository in NIST_REPOSITORIES) == nist:
+            key = (doc.repository, doc.commit, doc.author)
+            grouped.setdefault(key, {})[doc.path] = doc.sha256
+    return [
+        {"author": author, "repository": repository, "commit": commit}
+        | {"files": dict(sorted(files.items()))}
+        for (repository, commit, author), files in sorted(grouped.items())
+    ]
+
+
 def nist_sources(store: OscalStore | None) -> list[dict]:
     """Return every bundled NIST source for ``about``: one entry per upstream source.
 
-    Each entry has the source keys (``repository``, ``tag`` where there is one, ``commit``,
-    and the release asset where there is one) and ``files``, which maps each upstream path
-    to the SHA-256 of the bundled file.
+    Each entry has ``author`` (``nist``), the source keys (``repository``, ``tag`` where there
+    is one, ``commit``, and the release asset where there is one) and ``files``, which maps
+    each upstream path to the SHA-256 of the bundled file.
     """
     sources: list[dict] = []
     for directory in (SCHEMAS_DIR, METASCHEMA_DIR):
         bundle = bundle_provenance(directory)
         if bundle is not None:
             files = dict(sorted(bundle.files.values()))
-            sources.append({**bundle.source, "files": files})
-    if store is not None:
-        grouped: dict[tuple[str, str], dict[str, str]] = {}
-        try:
-            docs = store.documentation_sources()
-        except sqlite3.Error:
-            logger.warning("Sources of the bundled documentation are unavailable", exc_info=True)
-            docs = []
-        for doc in docs:
-            grouped.setdefault((doc.repository, doc.commit), {})[doc.path] = doc.sha256
-        for (repository, commit), files in sorted(grouped.items()):
-            sources.append(
-                {"repository": repository, "commit": commit, "files": dict(sorted(files.items()))}
-            )
-    return sources
+            sources.append({"author": AUTHOR_NIST, **bundle.source, "files": files})
+    return sources + _store_sources(store, nist=True)
+
+
+def other_sources(store: OscalStore | None) -> list[dict]:
+    """Return every bundled source that is not NIST for ``about``, in the form of
+    ``nist_sources``: the AWS component definitions and awesome-oscal."""
+    return _store_sources(store, nist=False)

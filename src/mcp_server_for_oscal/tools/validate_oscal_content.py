@@ -1,5 +1,19 @@
 """
 Tool for validating OSCAL content through a multi-level validation pipeline.
+
+Each level names whose rules it checks (#64):
+
+- ``well_formedness``: JSON syntax.
+- ``json_schema``: the NIST JSON schema; ``author: nist`` on the level. A ``pattern``
+  violation is a warning, because the NIST patterns have known defects; any other violation
+  is an error. Each message names the location of the failing value.
+- ``bindings_model``: the oscal-bindings model class; ``author: oscal-bindings`` on the
+  level. It checks the NIST schema's rules plus the rules the oscal-bindings contract adds,
+  and its errors carry no per-error author yet (cairn-proofs/oscal-bindings-specs#283).
+- ``constraints``: each entry has ``type`` and ``author``: ``nist`` for a Metaschema
+  ``constraint_failure``, ``oscal-bindings`` for a duplicate key, a lone surrogate, or a limit.
+
+The result's ``origin`` names the oscal-bindings version and the contract release it pins.
 """
 
 import itertools
@@ -16,6 +30,8 @@ from strands import tool
 
 from mcp_server_for_oscal.config import config
 from mcp_server_for_oscal.tools.descriptions import ParamDoc
+from mcp_server_for_oscal.tools.provenance import validation_origin
+from mcp_server_for_oscal.tools.sources import AUTHOR_NIST, AUTHOR_OSCAL_BINDINGS
 from mcp_server_for_oscal.tools.utils import (
     MODEL_MAP,
     ROOT_KEY_TO_MODEL_TYPE,
@@ -28,6 +44,14 @@ from mcp_server_for_oscal.tools.utils import (
 logger = logging.getLogger(__name__)
 
 MAX_ERRORS_PER_LEVEL = 20
+# Most JSON Schema violations read before the json_schema level stops looking, so a document
+# with many pattern warnings still reaches its errors without an unbounded scan.
+MAX_SCHEMA_VIOLATIONS = 1000
+
+BINDINGS_MODEL_RULES = (
+    "The NIST JSON schema's rules plus the rules the oscal-bindings contract adds. Errors do "
+    "not yet say which of the two rejected a value."
+)
 
 FILE_URI_DOC = (
     "Path or URI of an OSCAL JSON file. "
@@ -39,7 +63,20 @@ VALIDATE_MODEL_TYPE_DOC = (
 )
 
 # Levels that run after Level 1 (well-formedness); skipped together on early exit.
-_POST_PARSE_LEVELS = ("json_schema", "model", "constraints")
+_POST_PARSE_LEVELS = ("json_schema", "bindings_model", "constraints")
+
+# The author of each level whose rules have one author (#64). The constraints level has an
+# author per entry instead.
+_LEVEL_AUTHORS: dict[str, str] = {
+    "json_schema": AUTHOR_NIST,
+    "bindings_model": AUTHOR_OSCAL_BINDINGS,
+}
+
+# Constraint entry types whose rule comes from the NIST Metaschema; every other entry type
+# (duplicate key, lone surrogate, limit, document type) is a rule of the oscal-bindings contract.
+_NIST_ENTRY_TYPES = frozenset({"constraint_failure"})
+# Entry type for the duplicate-key failure, which oscal-bindings reports with no entries.
+DUPLICATE_KEY_TYPE = "duplicate_key"
 
 # The oscal-bindings parser for each model type. It is used only for its OscalParseError
 # entries: only the parse_* path runs the metaschema constraint manifest and rejects duplicate
@@ -56,7 +93,7 @@ _PARSERS: dict[OSCALModelType, Callable[[str], object]] = {
 }
 
 # OscalParseError entry types that are not schema faults. Levels 2 and 3 already report schema
-# faults, so after a model-level failure only these entries are new.
+# faults, so after a bindings_model failure only these entries are new.
 _NON_SCHEMA_ENTRY_TYPES = frozenset(
     {"constraint_failure", "json_invalid", "string_unicode", "oscal_document_type"}
 )
@@ -94,16 +131,17 @@ def _make_level(
     level: str,
     *,
     valid: bool = True,
-    errors: list[str] | None = None,
+    errors: list[str] | list[dict[str, str]] | None = None,
     warnings: list[str] | None = None,
     skipped: bool = False,
     skip_reason: str | None = None,
 ) -> dict[str, Any]:
     """Create a validation level result dict.
 
-    A skipped level did not run, so its ``valid`` is ``None``, never a pass (#67).
+    A skipped level did not run, so its ``valid`` is ``None``, never a pass (#67). A level
+    in ``_LEVEL_AUTHORS`` carries its ``author``; ``bindings_model`` also states its ``rules``.
     """
-    return {
+    result: dict[str, Any] = {
         "level": level,
         "valid": None if skipped else valid,
         "errors": errors or [],
@@ -111,6 +149,11 @@ def _make_level(
         "skipped": skipped,
         "skip_reason": skip_reason,
     }
+    if level in _LEVEL_AUTHORS:
+        result["author"] = _LEVEL_AUTHORS[level]
+    if level == "bindings_model":
+        result["rules"] = BINDINGS_MODEL_RULES
+    return result
 
 
 def _detect_model_type(data: dict) -> OSCALModelType | None:
@@ -165,27 +208,61 @@ def _validate_json_schema(data: dict, model_type: OSCALModelType) -> dict:
         )
 
     validator = _build_safe_validator()(schema)
-    raw_errors = list(itertools.islice(validator.iter_errors(data), MAX_ERRORS_PER_LEVEL + 1))
+    errors: list[str] = []
+    patterns: list[str] = []
+    for err in itertools.islice(validator.iter_errors(data), MAX_SCHEMA_VIOLATIONS):
+        (patterns if _is_pattern_violation(err) else errors).append(_schema_message(err))
 
-    if not raw_errors:
-        return _make_level("json_schema")
-
-    errors = [e.message for e in raw_errors[:MAX_ERRORS_PER_LEVEL]]
-    warnings = []
-    if len(raw_errors) > MAX_ERRORS_PER_LEVEL:
+    # A pattern violation is a warning, not an error (#64, decision 10): the NIST patterns
+    # have known defects. When the bindings_model level rejects the value too, the result
+    # is invalid through that level.
+    warnings = [f"Pattern warning: {m}" for m in patterns[:MAX_ERRORS_PER_LEVEL]]
+    if len(patterns) > MAX_ERRORS_PER_LEVEL:
+        warnings.append(f"Showing first {MAX_ERRORS_PER_LEVEL} pattern warnings; more may exist")
+    if len(errors) > MAX_ERRORS_PER_LEVEL:
         warnings.append(f"Showing first {MAX_ERRORS_PER_LEVEL} errors; more may exist")
+    return _make_level(
+        "json_schema",
+        valid=not errors,
+        errors=errors[:MAX_ERRORS_PER_LEVEL],
+        warnings=warnings,
+    )
 
-    return _make_level("json_schema", valid=False, errors=errors, warnings=warnings)
+
+def _is_pattern_violation(err: Any) -> bool:
+    """True if ``err`` is a ``pattern`` violation, or an ``anyOf``/``oneOf`` violation whose
+    every branch failed only on ``pattern``."""
+    if err.validator == "pattern":
+        return True
+    if err.validator in ("anyOf", "oneOf") and err.context:
+        return all(_is_pattern_violation(sub) for sub in err.context)
+    return False
 
 
-def _validate_model(data: dict, model_type: OSCALModelType) -> dict:
-    """Level 3: Semantic validation using OSCAL Pydantic models."""
+def _schema_location(err: Any) -> str:
+    """Return the location of the failing value as the bindings_model level writes it: the
+    path below the model's root key, dot-separated (``metadata.last-modified``), or ``$``
+    for the document root."""
+    path = list(err.absolute_path)
+    if path and path[0] in ROOT_KEY_TO_MODEL_TYPE:
+        path = path[1:]
+    return ".".join(str(part) for part in path) or "$"
+
+
+def _schema_message(err: Any) -> str:
+    """Return ``<location>: <message>`` for one JSON Schema violation (#64, decision 1)."""
+    return f"{_schema_location(err)}: {err.message}"
+
+
+def _validate_bindings_model(data: dict, model_type: OSCALModelType) -> dict:
+    """Level 3: validation with the oscal-bindings model class (NIST schema rules plus the
+    contract's additions)."""
     try:
         model_cls = MODEL_MAP[model_type]
     except KeyError:
         logger.exception("Failed to load the OSCAL model class for %s", model_type)
         return _make_level(
-            "model",
+            "bindings_model",
             valid=False,
             errors=[f"Failed to load the bundled schema for {model_type}"],
         )
@@ -203,9 +280,9 @@ def _validate_model(data: dict, model_type: OSCALModelType) -> dict:
         warnings = []
         if len(error_lines) > MAX_ERRORS_PER_LEVEL:
             warnings.append(f"Showing {MAX_ERRORS_PER_LEVEL} of {len(error_lines)} error lines")
-        return _make_level("model", valid=False, errors=errors, warnings=warnings)
+        return _make_level("bindings_model", valid=False, errors=errors, warnings=warnings)
 
-    return _make_level("model")
+    return _make_level("bindings_model")
 
 
 def _is_non_schema_entry(entry: dict[str, Any]) -> bool:
@@ -222,13 +299,21 @@ def _format_parse_entry(entry: dict[str, Any]) -> str:
     return text
 
 
+def _constraint_entry(message: str, entry_type: str) -> dict[str, str]:
+    """Return one constraints-level entry: ``message``, ``type``, and the rule's ``author``."""
+    author = AUTHOR_NIST if entry_type in _NIST_ENTRY_TYPES else AUTHOR_OSCAL_BINDINGS
+    return {"message": message, "type": entry_type, "author": author}
+
+
 def _validate_constraints(content: str, model_type: OSCALModelType, *, model_valid: bool) -> dict:
     """Level 4: OSCAL metaschema constraints and strict JSON parsing via oscal-bindings.
 
     Reports constraint failures (rule ``id`` and RFC 9535 ``location``), duplicate keys, lone
-    surrogates, and resource limits. When the model level failed, the schema-fault entries it
-    already reported are dropped; if nothing else remains, the parser stopped at the schema
-    faults and did not check the constraints, so the level is skipped.
+    surrogates, and resource limits, each as ``{message, type, author}``: ``author`` is
+    ``nist`` for a Metaschema constraint failure and ``oscal-bindings`` for the others. When
+    the bindings_model level failed, the schema-fault entries it already reported are dropped;
+    if nothing else remains, the parser stopped at the schema faults and did not check the
+    constraints, so the level is skipped.
     """
     try:
         _PARSERS[model_type](content)
@@ -236,7 +321,7 @@ def _validate_constraints(content: str, model_type: OSCALModelType, *, model_val
         entries: list[dict[str, Any]] = list(exc.errors)
         if not entries:
             # A duplicate key gives no entries; the message is the only detail.
-            errors = [str(exc)]
+            errors = [_constraint_entry(str(exc), DUPLICATE_KEY_TYPE)]
         else:
             if not model_valid:
                 entries = [e for e in entries if _is_non_schema_entry(e)]
@@ -244,17 +329,25 @@ def _validate_constraints(content: str, model_type: OSCALModelType, *, model_val
                     return _make_level(
                         "constraints",
                         skipped=True,
-                        skip_reason="Skipped: constraints are checked only after the model "
-                        "level passes",
+                        skip_reason="Skipped: constraints are checked only after the "
+                        "bindings_model level passes",
                     )
             # The parser can report one rule at one location more than once.
-            errors = list(dict.fromkeys(_format_parse_entry(e) for e in entries))
+            unique = dict.fromkeys(
+                (_format_parse_entry(e), str(e.get("type", ""))) for e in entries
+            )
+            errors = [_constraint_entry(message, kind) for message, kind in unique]
     except Exception:
         logger.exception("oscal-bindings constraint check failed for %s", model_type)
         return _make_level(
             "constraints",
             valid=False,
-            errors=[f"The constraint check failed unexpectedly for {model_type.value}"],
+            errors=[
+                _constraint_entry(
+                    f"The constraint check failed unexpectedly for {model_type.value}",
+                    "check_failed",
+                )
+            ],
         )
     else:
         return _make_level("constraints")
@@ -273,9 +366,9 @@ def validate_oscal_file(
     model_type: Annotated[str | None, ParamDoc(VALIDATE_MODEL_TYPE_DOC)] = None,
     ctx: Context | None = None,
 ) -> dict:
-    """Validate an OSCAL JSON file and return per-level results for JSON syntax, JSON Schema,
-    the OSCAL model, and OSCAL constraints (rule id and location per failure). Use when the
-    document is in a file; for JSON text use validate_oscal_content."""
+    """Validate an OSCAL JSON file and return per-level results for JSON syntax, the NIST JSON
+    Schema, the oscal-bindings model, and OSCAL constraints, each labelled with its rules'
+    `author`. Use when the document is in a file; for JSON text use validate_oscal_content."""
     lf = local_source_path(file_uri)
 
     if lf is not None:
@@ -324,15 +417,16 @@ def validate_oscal_content(
     model_type: Annotated[str | None, ParamDoc(VALIDATE_MODEL_TYPE_DOC)] = None,
     ctx: Context | None = None,
 ) -> dict:
-    """Validate OSCAL JSON text and return per-level results for JSON syntax, JSON Schema, the
-    OSCAL model, and OSCAL constraints (rule id and location per failure). Later levels are
-    skipped when the JSON does not parse."""
+    """Validate OSCAL JSON text and return per-level results for JSON syntax, the NIST JSON
+    Schema, the oscal-bindings model, and OSCAL constraints, each labelled with its rules'
+    `author`. Later levels are skipped when the JSON does not parse."""
     content_length = len(content) if isinstance(content, str) else None
     logger.debug(
         "validate_oscal_content(model_type=%s, content_length=%s)", model_type, content_length
     )
 
     levels: list[dict] = []
+    origin = validation_origin()
 
     # -- Level 1: Well-formedness --
     wf_result, parsed = _validate_well_formedness(content)
@@ -344,7 +438,7 @@ def validate_oscal_content(
             levels.append(
                 _make_level(lvl, skipped=True, skip_reason="Skipped due to well-formedness failure")
             )
-        return {"valid": False, "model_type": model_type, "levels": levels}
+        return {"valid": False, "model_type": model_type, "levels": levels, "origin": origin}
 
     # -- Detect or validate model type --
     detected = _detect_model_type(parsed)
@@ -364,7 +458,13 @@ def validate_oscal_content(
                         skip_reason=f"Skipped due to invalid model_type: '{model_type}'",
                     )
                 )
-            return {"valid": False, "model_type": model_type, "levels": levels, "error": msg}
+            return {
+                "valid": False,
+                "model_type": model_type,
+                "levels": levels,
+                "error": msg,
+                "origin": origin,
+            }
     elif detected is not None:
         resolved_type = detected
     else:
@@ -375,15 +475,21 @@ def validate_oscal_content(
             levels.append(
                 _make_level(lvl, skipped=True, skip_reason="Skipped due to undetectable model type")
             )
-        return {"valid": False, "model_type": None, "levels": levels, "error": msg}
+        return {
+            "valid": False,
+            "model_type": None,
+            "levels": levels,
+            "error": msg,
+            "origin": origin,
+        }
 
     model_type_str = resolved_type.value
 
     # -- Level 2: JSON Schema --
     levels.append(_validate_json_schema(parsed, resolved_type))
 
-    # -- Level 3: Model --
-    model_result = _validate_model(parsed, resolved_type)
+    # -- Level 3: oscal-bindings model --
+    model_result = _validate_bindings_model(parsed, resolved_type)
     levels.append(model_result)
 
     # -- Level 4: Constraints --
@@ -392,4 +498,9 @@ def validate_oscal_content(
     # -- Overall validity --
     overall_valid = all(lvl["valid"] for lvl in levels if not lvl["skipped"])
 
-    return {"valid": overall_valid, "model_type": model_type_str, "levels": levels}
+    return {
+        "valid": overall_valid,
+        "model_type": model_type_str,
+        "levels": levels,
+        "origin": origin,
+    }

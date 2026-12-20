@@ -219,6 +219,7 @@ EXPECTED_ITEM_KEYS = {
     "description",
     "parentDocumentTitle",
     "parentDocumentUuid",
+    "author",
     "sizeInBytes",
 }
 
