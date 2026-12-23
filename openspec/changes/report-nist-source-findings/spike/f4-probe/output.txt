@@ -1,0 +1,64 @@
+datatypes in both: 14; values: 61; disagreements: 43
+
+Base64Datatype
+   'a\n'                                      xsd=-    json=json  json+format=json+format
+   'a'                                        xsd=-    json=json  json+format=json+format
+   '0'                                        xsd=-    json=json  json+format=json+format
+   '+1'                                       xsd=-    json=json  json+format=json+format
+   '1e3'                                      xsd=-    json=json  json+format=json+format
+   '00'                                       xsd=-    json=json  json+format=json+format
+   '01'                                       xsd=-    json=json  json+format=json+format
+   '1'                                        xsd=-    json=json  json+format=json+format
+   'P1Y'                                      xsd=-    json=json  json+format=json+format
+   'P'                                        xsd=-    json=json  json+format=json+format
+   'P1M'                                      xsd=-    json=json  json+format=json+format
+   'QQ='                                      xsd=-    json=json  json+format=json+format
+   '1a'                                       xsd=-    json=json  json+format=json+format
+
+BooleanDatatype
+   '0'                                        xsd=xsd  json=-     json+format=-
+   'true'                                     xsd=xsd  json=-     json+format=-
+   '1'                                        xsd=xsd  json=-     json+format=-
+
+DateDatatype
+   '19-02-29'                                 xsd=-    json=json  json+format=json+format
+
+DecimalDatatype
+   '0'                                        xsd=xsd  json=-     json+format=-
+   '-1'                                       xsd=xsd  json=-     json+format=-
+   '+1'                                       xsd=xsd  json=-     json+format=-
+   '1.5'                                      xsd=xsd  json=-     json+format=-
+   '00'                                       xsd=xsd  json=-     json+format=-
+   '01'                                       xsd=xsd  json=-     json+format=-
+   '1'                                        xsd=xsd  json=-     json+format=-
+
+StringDatatype
+   'a\n'                                      xsd=-    json=json  json+format=json+format
+
+IntegerDatatype
+   '0'                                        xsd=xsd  json=-     json+format=-
+   '-1'                                       xsd=xsd  json=-     json+format=-
+   '+1'                                       xsd=xsd  json=-     json+format=-
+   '00'                                       xsd=xsd  json=-     json+format=-
+   '01'                                       xsd=xsd  json=-     json+format=-
+   '1'                                        xsd=xsd  json=-     json+format=-
+
+NonNegativeIntegerDatatype
+   '0'                                        xsd=xsd  json=-     json+format=-
+   '+1'                                       xsd=xsd  json=-     json+format=-
+   '00'                                       xsd=xsd  json=-     json+format=-
+   '01'                                       xsd=xsd  json=-     json+format=-
+   '1'                                        xsd=xsd  json=-     json+format=-
+
+PositiveIntegerDatatype
+   '+1'                                       xsd=xsd  json=-     json+format=-
+   '01'                                       xsd=xsd  json=-     json+format=-
+   '1'                                        xsd=xsd  json=-     json+format=-
+
+TokenDatatype
+   'a\n'                                      xsd=-    json=json  json+format=json+format
+
+URIReferenceDatatype
+   ''                                         xsd=-    json=json  json+format=json+format
+   ' '                                        xsd=-    json=json  json+format=json+format
+   '\t'                                       xsd=-    json=json  json+format=json+format

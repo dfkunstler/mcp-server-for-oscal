@@ -19,6 +19,7 @@ from mcp.server.mcpserver import MCPServer
 
 from mcp_server_for_oscal.config import config
 from mcp_server_for_oscal.tools.descriptions import ABOUT_DESCRIPTION, SERVER_INSTRUCTIONS
+from mcp_server_for_oscal.tools.nist_findings import verify_findings_digests
 from mcp_server_for_oscal.tools.provenance import (
     nist_sources,
     other_sources,
@@ -311,6 +312,7 @@ def main():
     try:
         verify_bundled_content(PACKAGE_DIR)
         verify_bundle_provenance(PACKAGE_DIR)
+        verify_findings_digests(PACKAGE_DIR)
     except INTEGRITY_ERRORS as err:
         logger.exception(
             "Bundled content in %s failed integrity verification (%s); exiting.",

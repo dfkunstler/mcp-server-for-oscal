@@ -6,6 +6,8 @@ rule or the content in an ``author`` field. The value comes from this registry:
 - ``nist``: the OSCAL schemas, the Metaschema modules, the datatypes XSD, the specification
   and its tests, and the OSCAL-Pages documentation.
 - ``oscal-bindings``: rules that the oscal-bindings contract adds to the NIST rules.
+- ``mcp-server-for-oscal``: this server's own analysis of the NIST sources, such as a finding
+  that two of them disagree (#65). Each source a finding cites is still NIST material.
 - ``user``: documents loaded from ``OSCAL_DOCUMENTS_DIR`` or from a file a caller names.
 - one name for each other bundled source (``BUNDLED_SOURCES``).
 
@@ -23,6 +25,9 @@ from typing import Final
 
 AUTHOR_NIST: Final = "nist"
 AUTHOR_OSCAL_BINDINGS: Final = "oscal-bindings"
+# The server's own analysis of the NIST sources (#65). A finding states a comparison the server
+# made, so `nist` would be false; each source inside a finding is NIST material.
+AUTHOR_SERVER_ANALYSIS: Final = "mcp-server-for-oscal"
 AUTHOR_USER: Final = "user"
 AUTHOR_AWSLABS: Final = "awslabs"
 AUTHOR_OSCAL_CLUB: Final = "oscal-club"

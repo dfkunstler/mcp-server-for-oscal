@@ -1869,3 +1869,26 @@ def test_stdio_get_allowed_values(launch_spec: LaunchSpec, tmp_path: Path) -> No
             f"{_ALLOWED_VALUES_EXPECTED!r} not among {ALLOWED_VALUES_TOOL} values {values}\n"
             f"--- server stderr ---\n{srv.stderr_text()}"
         )
+
+
+def test_stdio_get_definition_reports_a_nist_finding(launch_spec: LaunchSpec, tmp_path: Path) -> None:
+    """The findings bundle passes the startup check and reaches a result (#65).
+
+    ``get_definition`` for ``combine`` in the profile model carries a ``nist-findings`` entry
+    of the server's own analysis that cites the JSON Schema, and the ``origin`` lists that file.
+    """
+    with StdioServer(launch_spec, cwd=tmp_path) as srv:
+        srv.modern_request("server/discover")
+        result = srv.modern_request(
+            "tools/call",
+            {"name": "get_definition", "arguments": {"name": "combine", "model": "profile"}},
+        )
+        page = tool_call_payload(result, tool="get_definition")
+        items = page.get("items")
+        assert isinstance(items, list) and items, f"no items: {_as_json(page)}"
+        findings = items[0].get("nist-findings")
+        assert findings, f"no nist-findings: {_as_json(items[0])}"
+        assert findings[0]["author"] == "mcp-server-for-oscal"
+        cited = {s["source-file"] for s in findings[0]["sources"]}
+        assert "oscal_complete_schema.json" in cited
+        assert cited <= set(page["origin"]["files"]), _as_json(page["origin"])

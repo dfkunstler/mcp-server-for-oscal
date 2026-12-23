@@ -8,7 +8,9 @@ Metaschema data comes from ``metaschema_index`` (Requirement 7.1); selector pars
 Metaschema tools through ``metaschema_common``.
 """
 
+import json
 import logging
+from collections.abc import Iterable
 
 from mcp.server.mcpserver import Context
 from strands import tool
@@ -48,6 +50,11 @@ from mcp_server_for_oscal.tools.metaschema_paths import (
     compose_selector,
     parse_selector,
     validate_selector,
+)
+from mcp_server_for_oscal.tools.nist_findings import (
+    FINDINGS_KEY,
+    cited_files,
+    get_findings_index,
 )
 from mcp_server_for_oscal.tools.provenance import metaschema_origin, paginate_with_origin
 from mcp_server_for_oscal.tools.utils import (
@@ -109,17 +116,59 @@ def get_allowed_values(
         raise ValueError(msg)
 
     matches = collect_matches(scope, definitions, remainder, (ALLOWED_VALUES,))
-    items = [
-        _allowed_value_item(match, enum, definition_name)
-        for match in matches
-        for enum in match.constraint.enums
-    ]
+    items = []
+    locations: list[tuple[str, int]] = []
+    for match in matches:
+        location = match.constraint.location
+        for enum in match.constraint.enums:
+            items.append(_allowed_value_item(match, enum, definition_name))
+            locations.append((location.source_file, location.line))
     if not items:
         page = paginate([], offset, limit)
         page["suggested-targets"] = _suggested_targets(scope, definition_name, definitions)
         page["origin"] = metaschema_origin(())
         return page
-    return paginate_with_origin(items, offset, limit, truncatable=("description",))
+    return _page_with_findings(items, locations, offset, limit)
+
+
+def _page_with_findings(
+    items: list[dict], locations: list[tuple[str, int]], offset: int, limit: int
+) -> dict:
+    """Paginate and add one ``nist-findings`` list for the constraints behind the page's items.
+
+    ``locations[i]`` is the (file, line) of the constraint behind ``items[i]``; each finding
+    is looked up by that, not by the enum line, and listed once. The worst case (every
+    constraint of the result) is reserved from the budget, so the page stays within it.
+    """
+    index = get_findings_index()
+    by_location: dict[tuple[str, int], list[dict]] = {}
+    for location in dict.fromkeys(locations):
+        by_location[location] = index.entries_for(*location)
+    worst = _unique_entries(by_location.values())
+    page = paginate_with_origin(
+        items,
+        offset,
+        limit,
+        truncatable=("description",),
+        reserved_files=cited_files(worst),
+        reserved_size=len(json.dumps({FINDINGS_KEY: worst})) if worst else 0,
+    )
+    shown = locations[offset : offset + len(page["items"])]
+    entries = _unique_entries(by_location[location] for location in dict.fromkeys(shown))
+    if entries:
+        page[FINDINGS_KEY] = entries
+        files = {i["source-file"] for i in page["items"]} | set(cited_files(entries))
+        page["origin"] = metaschema_origin(files)
+    return page
+
+
+def _unique_entries(groups: Iterable[list[dict]]) -> list[dict]:
+    """Entries of all groups, each finding once, in order."""
+    seen: dict[str, dict] = {}
+    for group in groups:
+        for entry in group:
+            seen.setdefault(entry["key"], entry)
+    return list(seen.values())
 
 
 # --------------------------------------------------------------------------------------

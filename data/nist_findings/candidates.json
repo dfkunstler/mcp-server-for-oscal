@@ -1,0 +1,1975 @@
+{
+ "oscal-release": "1.2.3",
+ "checked": {
+  "F1 definitions": 314,
+  "F1 memberships": 893,
+  "F1 object shapes": 162,
+  "F1 required members lost": 6,
+  "F2 constraints": 340,
+  "F2 constraints on global flags and fields": 18,
+  "F2 key fields": 3,
+  "F2 literal comparisons": 73,
+  "F2 matches regexes": 7,
+  "F2 reference keys": 17,
+  "F2 uniqueness groups": 15,
+  "F3 pattern sources": 6,
+  "F4 datatypes": 14,
+  "F4 sample values": 966
+ },
+ "notes": [
+  "F4: 14 datatypes in both schemas; only in the XSD: DateTimeDatatype, DateWithTimezoneDatatype, DayTimeDurationDatatype, HostnameDatatype, IPV4AddressDatatype, IPV6AddressDatatype, YearMonthDurationDatatype"
+ ],
+ "candidates": [
+  {
+   "key": "F1.member-missing-in-json:oscal-profile/assembly:merge/assembly:combine/method",
+   "rule": "member-missing-in-json",
+   "default-class": "disagreement",
+   "summary": "The Metaschema defines flag 'method' of 'combine', but the JSON Schema object has no 'method' member.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_profile_metaschema.xml",
+     "line": 113
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_profile_metaschema.xml",
+     "role": "Metaschema flag method",
+     "line": 116,
+     "quote": "<define-flag name=\"method\" as-type=\"string\">"
+    },
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema object",
+     "pointers": [
+      "#/definitions/oscal-complete-oscal-profile:merge/anyOf/0/properties/combine",
+      "#/definitions/oscal-complete-oscal-profile:merge/anyOf/1/properties/combine",
+      "#/definitions/oscal-complete-oscal-profile:merge/anyOf/2/properties/combine"
+     ],
+     "quote": {
+      "title": "Combination Rule",
+      "description": "A Combine element defines how to resolve duplicate instances of the same control (e.g., controls with the same ID).",
+      "type": "object",
+      "additionalProperties": false
+     }
+    }
+   ],
+   "digest": "92a8b550ac1502bd957dadd958430af0a54c10b4c0add32054999d40b65ab39f"
+  },
+  {
+   "key": "F1.required-not-required-in-json:oscal-assessment-common/assembly:assessment-subject/type",
+   "rule": "required-not-required-in-json",
+   "default-class": "disagreement",
+   "summary": "The Metaschema requires 'type' of 'assessment-subject', but the JSON Schema does not list it as required in 2 of its 2 object variants.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_assessment-common_metaschema.xml",
+     "line": 543
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_assessment-common_metaschema.xml",
+     "role": "Metaschema definition",
+     "line": 543,
+     "quote": "<define-assembly name=\"assessment-subject\">"
+    },
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema object variants",
+     "pointers": [
+      "#/definitions/oscal-complete-oscal-assessment-common:assessment-subject/anyOf/0",
+      "#/definitions/oscal-complete-oscal-assessment-common:assessment-subject/anyOf/1"
+     ],
+     "kept-in-full": [
+      "required"
+     ],
+     "quote": {
+      "properties": "{...}",
+      "required": [
+       "include-all"
+      ],
+      "additionalProperties": false
+     }
+    }
+   ],
+   "digest": "20175602b109b32c4a390e457ea6feff7fddbe9d573cf2709cbfe75110268de9"
+  },
+  {
+   "key": "F1.required-not-required-in-json:oscal-control-common/assembly:parameter/id",
+   "rule": "required-not-required-in-json",
+   "default-class": "disagreement",
+   "summary": "The Metaschema requires 'id' of 'parameter', but the JSON Schema does not list it as required in 2 of its 2 object variants.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_control-common_metaschema.xml",
+     "line": 107
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_control-common_metaschema.xml",
+     "role": "Metaschema definition",
+     "line": 107,
+     "quote": "<define-assembly name=\"parameter\">"
+    },
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema object variants",
+     "pointers": [
+      "#/definitions/oscal-complete-oscal-control-common:parameter/anyOf/0",
+      "#/definitions/oscal-complete-oscal-control-common:parameter/anyOf/1"
+     ],
+     "kept-in-full": [
+      "required"
+     ],
+     "quote": {
+      "properties": "{...}",
+      "additionalProperties": false
+     }
+    }
+   ],
+   "digest": "d4b2464f6db2313135d8f64733bb660266a51cef0a9cd583a41d9414fda92dc4"
+  },
+  {
+   "key": "F1.required-not-required-in-json:oscal-metadata/assembly:metadata/assembly:party/type",
+   "rule": "required-not-required-in-json",
+   "default-class": "disagreement",
+   "summary": "The Metaschema requires 'type' of 'party', but the JSON Schema does not list it as required in 2 of its 2 object variants.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 241
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "Metaschema definition",
+     "line": 241,
+     "quote": "<define-assembly name=\"party\" max-occurs=\"unbounded\">"
+    },
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema object variants",
+     "pointers": [
+      "#/definitions/oscal-complete-oscal-metadata:metadata/properties/parties/items/anyOf/0",
+      "#/definitions/oscal-complete-oscal-metadata:metadata/properties/parties/items/anyOf/1"
+     ],
+     "kept-in-full": [
+      "required"
+     ],
+     "quote": {
+      "properties": "{...}",
+      "additionalProperties": false
+     }
+    }
+   ],
+   "digest": "74c11f9830de4ceeb5242fa3f3464425be192878763d4e64734fc58d124e7ffd"
+  },
+  {
+   "key": "F1.required-not-required-in-json:oscal-metadata/assembly:metadata/assembly:party/uuid",
+   "rule": "required-not-required-in-json",
+   "default-class": "disagreement",
+   "summary": "The Metaschema requires 'uuid' of 'party', but the JSON Schema does not list it as required in 2 of its 2 object variants.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 241
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "Metaschema definition",
+     "line": 241,
+     "quote": "<define-assembly name=\"party\" max-occurs=\"unbounded\">"
+    },
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema object variants",
+     "pointers": [
+      "#/definitions/oscal-complete-oscal-metadata:metadata/properties/parties/items/anyOf/0",
+      "#/definitions/oscal-complete-oscal-metadata:metadata/properties/parties/items/anyOf/1"
+     ],
+     "kept-in-full": [
+      "required"
+     ],
+     "quote": {
+      "properties": "{...}",
+      "additionalProperties": false
+     }
+    }
+   ],
+   "digest": "5599e55080e888143d28dd73271bed9eff5137c2b0d952e4cfd63376bb713ef2"
+  },
+  {
+   "key": "F1.required-not-required-in-json:oscal-profile/assembly:import/href",
+   "rule": "required-not-required-in-json",
+   "default-class": "disagreement",
+   "summary": "The Metaschema requires 'href' of 'import', but the JSON Schema does not list it as required in 2 of its 2 object variants.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_profile_metaschema.xml",
+     "line": 62
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_profile_metaschema.xml",
+     "role": "Metaschema definition",
+     "line": 62,
+     "quote": "<define-assembly name=\"import\">"
+    },
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema object variants",
+     "pointers": [
+      "#/definitions/oscal-complete-oscal-profile:import/anyOf/0",
+      "#/definitions/oscal-complete-oscal-profile:import/anyOf/1"
+     ],
+     "kept-in-full": [
+      "required"
+     ],
+     "quote": {
+      "properties": "{...}",
+      "required": [
+       "include-all"
+      ],
+      "additionalProperties": false
+     }
+    }
+   ],
+   "digest": "73f4dc4ed29936a427970824f0caceaf151083649d216607a5f57e8a40d4ea86"
+  },
+  {
+   "key": "F1.required-not-required-in-json:oscal-profile/assembly:modify/assembly:set-parameter/param-id",
+   "rule": "required-not-required-in-json",
+   "default-class": "disagreement",
+   "summary": "The Metaschema requires 'param-id' of 'set-parameter', but the JSON Schema does not list it as required in 2 of its 2 object variants.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_profile_metaschema.xml",
+     "line": 221
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_profile_metaschema.xml",
+     "role": "Metaschema definition",
+     "line": 221,
+     "quote": "<define-assembly name=\"set-parameter\" max-occurs=\"unbounded\">"
+    },
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema object variants",
+     "pointers": [
+      "#/definitions/oscal-complete-oscal-profile:modify/properties/set-parameters/items/anyOf/0",
+      "#/definitions/oscal-complete-oscal-profile:modify/properties/set-parameters/items/anyOf/1"
+     ],
+     "kept-in-full": [
+      "required"
+     ],
+     "quote": {
+      "properties": "{...}",
+      "additionalProperties": false
+     }
+    }
+   ],
+   "digest": "cdae977d6626c0217064de309c6d8788ad25af24a3530831608c0fb6df14acc4"
+  },
+  {
+   "key": "F2.cardinality-context-filter:oscal-assessment-common/assembly:assessment-part/has-cardinality:oscal-assesment-part-objective-cardinality#0",
+   "rule": "cardinality-context-filter",
+   "default-class": "defect",
+   "summary": "The has-cardinality target '.[@name='objective']/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='method']' filters its own context node, so for a 'assessment-part' that fails the filter the minimum of 1 is still reported.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_assessment-common_metaschema.xml",
+     "line": 1975
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_assessment-common_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 1975,
+     "quote": "<has-cardinality id=\"oscal-assesment-part-objective-cardinality\" target=\".[@name='objective']/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='method']\" min-occurs=\"1\"/>"
+    }
+   ],
+   "digest": "4ef5d4e6438d381a32f511fca8a7e0ab60230e4d38a445951a4e1c6c5e60d47a"
+  },
+  {
+   "key": "F2.constraint-on-unreachable-definition:oscal-mapping-common/flag:match-with-child-controls/allowed-values:-#0",
+   "rule": "constraint-on-unreachable-definition",
+   "default-class": "ambiguity",
+   "summary": "The allowed-values constraint is declared on the global flag 'match-with-child-controls', which no definition uses, so it is never evaluated.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_mapping-common_metaschema.xml",
+     "line": 657
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_mapping-common_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 657,
+     "quote": "<allowed-values>"
+    }
+   ],
+   "digest": "4f475b8eb4e1af1228bd4dd2126c276f882de1057f5e23ac741f61fa65b4a3e7"
+  },
+  {
+   "key": "F2.key-field-repeats:oscal-implementation-common/assembly:inventory-item/index-has-key:oscal-index-inventory-item-responsible-party-party-uuid#0/party-uuid",
+   "rule": "key-field-repeats",
+   "default-class": "ambiguity",
+   "summary": "The key field 'party-uuid' of 'oscal-index-inventory-item-responsible-party-party-uuid' selects a child that may occur more than once in each target node, and the constraint does not say which occurrence is the key.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_implementation-common_metaschema.xml",
+     "line": 589
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_implementation-common_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 589,
+     "quote": "<index-has-key id=\"oscal-index-inventory-item-responsible-party-party-uuid\" name=\"index-metadata-party-uuid\" target=\"responsible-party\">"
+    }
+   ],
+   "digest": "0b2ed4e3c6857d97ad95d29ceb2342bc65ebe4e1ec4726c975443e7c813e6b77"
+  },
+  {
+   "key": "F2.key-field-repeats:oscal-metadata/assembly:action/index-has-key:oscal-metadata-action-name-index-metadata-party-uuid#0/party-uuid",
+   "rule": "key-field-repeats",
+   "default-class": "ambiguity",
+   "summary": "The key field 'party-uuid' of 'oscal-metadata-action-name-index-metadata-party-uuid' selects a child that may occur more than once in each target node, and the constraint does not say which occurrence is the key.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 886
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 886,
+     "quote": "<index-has-key id=\"oscal-metadata-action-name-index-metadata-party-uuid\" name=\"index-metadata-party-uuid\" target=\"responsible-party\">"
+    }
+   ],
+   "digest": "d7e177057e07c11472881ebb6af80a6ee2b53ea0dd84ab3113888e6dbad1715f"
+  },
+  {
+   "key": "F2.key-field-repeats:oscal-ssp/assembly:implemented-requirement/index-has-key:oscal-implemented-requirement-index-metadata-party-uuid#0/party-uuid",
+   "rule": "key-field-repeats",
+   "default-class": "ambiguity",
+   "summary": "The key field 'party-uuid' of 'oscal-implemented-requirement-index-metadata-party-uuid' selects a child that may occur more than once in each target node, and the constraint does not say which occurrence is the key.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_ssp_metaschema.xml",
+     "line": 736
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_ssp_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 736,
+     "quote": "<index-has-key id=\"oscal-implemented-requirement-index-metadata-party-uuid\" name=\"index-metadata-party-uuid\" target=\"responsible-role[party-uuid]|statement/responsible-role[party-uuid]|.//by-component//responsible-role[party-uuid]\">"
+    }
+   ],
+   "digest": "74d78ea04e9a64fc7ff16f81ea79da6e20b8589fc7511d81d47aedca9e0f13f1"
+  },
+  {
+   "key": "F2.missing-peer-uniqueness:oscal-assessment-common/assembly:task/is-unique:responsible-role",
+   "rule": "missing-peer-uniqueness",
+   "default-class": "ambiguity",
+   "summary": "'task' has a repeatable 'responsible-role' child but no is-unique on 'responsible-role' by @role-id, which 13 other definitions with that child declare.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_assessment-common_metaschema.xml",
+     "line": 204
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_assessment-common_metaschema.xml",
+     "role": "Metaschema definition",
+     "line": 204,
+     "quote": "<define-assembly name=\"task\">"
+    }
+   ],
+   "digest": "c331509bcfbaffbf3f850492c3862f3369632ca734ac485773a51d405590a60f"
+  },
+  {
+   "key": "F2.missing-peer-uniqueness:oscal-mapping-common/assembly:mapping-provenance/is-unique:responsible-party",
+   "rule": "missing-peer-uniqueness",
+   "default-class": "ambiguity",
+   "summary": "'mapping-provenance' has a repeatable 'responsible-party' child but no is-unique on 'responsible-party' by @role-id, which 7 other definitions with that child declare.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_mapping-common_metaschema.xml",
+     "line": 360
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_mapping-common_metaschema.xml",
+     "role": "Metaschema definition",
+     "line": 360,
+     "quote": "<define-assembly name=\"mapping-provenance\">"
+    }
+   ],
+   "digest": "b99b8aef11501539001627f294877750818bcb31420ae41746476fc4bd4328b5"
+  },
+  {
+   "key": "F2.missing-peer-uniqueness:oscal-metadata/assembly:action/is-unique:responsible-party",
+   "rule": "missing-peer-uniqueness",
+   "default-class": "ambiguity",
+   "summary": "'action' has a repeatable 'responsible-party' child but no is-unique on 'responsible-party' by @role-id, which 7 other definitions with that child declare.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 847
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "Metaschema definition",
+     "line": 847,
+     "quote": "<define-assembly name=\"action\">"
+    }
+   ],
+   "digest": "bddcafca57fb07052bcf4120d840856b7e66e1ba3639e2b22632cae0fe42baba"
+  },
+  {
+   "key": "F2.missing-peer-uniqueness:oscal-ssp/assembly:by-component/is-unique:responsible-role",
+   "rule": "missing-peer-uniqueness",
+   "default-class": "ambiguity",
+   "summary": "'by-component' has a repeatable 'responsible-role' child but no is-unique on 'responsible-role' by @role-id, which 13 other definitions with that child declare.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_ssp_metaschema.xml",
+     "line": 820
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_ssp_metaschema.xml",
+     "role": "Metaschema definition",
+     "line": 820,
+     "quote": "<define-assembly name=\"by-component\">"
+    }
+   ],
+   "digest": "632046fd1c6fd889a36538df5d7cf4c3c31e499262005cba5c352bd928242e02"
+  },
+  {
+   "key": "F2.name-excluded-by-closed-list:oscal-assessment-common/assembly:local-objective/has-cardinality:oscal-assessment-method-id-cardinality#0/prop:method-id",
+   "rule": "name-excluded-by-closed-list",
+   "default-class": "defect",
+   "summary": "The target 'part[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name=('objective','assessment-objective')]/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='method-id']' selects prop 'method-id', but the closed list(s) oscal-control-statement-part-prop-name, oscal-part-prop-name do not allow that name there, so a prop named 'method-id' would be rejected.",
+   "witnesses": [
+    "method-id"
+   ],
+   "subjects": [
+    {
+     "source-file": "oscal_assessment-common_metaschema.xml",
+     "line": 74
+    },
+    {
+     "source-file": "oscal_catalog_metaschema.xml",
+     "line": 356
+    },
+    {
+     "source-file": "oscal_control-common_metaschema.xml",
+     "line": 79
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_assessment-common_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 74,
+     "quote": "<has-cardinality id=\"oscal-assessment-method-id-cardinality\" target=\"part[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name=('objective','assessment-objective')]/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='method-id']\" min-occurs=\"1\" />"
+    },
+    {
+     "source-file": "oscal_catalog_metaschema.xml",
+     "role": "Closed list that excludes the name",
+     "line": 356,
+     "quote": "<allowed-values id=\"oscal-control-statement-part-prop-name\""
+    },
+    {
+     "source-file": "oscal_control-common_metaschema.xml",
+     "role": "Closed list that excludes the name",
+     "line": 79,
+     "quote": "<allowed-values id=\"oscal-part-prop-name\" target=\"prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name\">"
+    }
+   ],
+   "digest": "60a8ccf398df2c381270e936fbbac2d1edca6654414711589f41bea8d0da4edd"
+  },
+  {
+   "key": "F2.name-excluded-by-closed-list:oscal-component-definition/assembly:defined-component/allowed-values:oscal-component-implementation-point-value#0/prop:implementation-point",
+   "rule": "name-excluded-by-closed-list",
+   "default-class": "defect",
+   "summary": "The target 'prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='implementation-point']/@value' selects prop 'implementation-point', but the closed list(s) oscal-component-prop-name, oscal-software-component-prop-name do not allow that name there, so a prop named 'implementation-point' would be rejected.",
+   "witnesses": [
+    "implementation-point"
+   ],
+   "subjects": [
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "line": 207
+    },
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "line": 155
+    },
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "line": 228
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 207,
+     "quote": "<allowed-values id=\"oscal-component-implementation-point-value\" target=\"prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='implementation-point']/@value\">"
+    },
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "role": "Closed list that excludes the name",
+     "line": 155,
+     "quote": "<allowed-values id=\"oscal-component-prop-name\" target=\"prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name\">"
+    },
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "role": "Closed list that excludes the name",
+     "line": 228,
+     "quote": "<allowed-values id=\"oscal-software-component-prop-name\" target=\"(.)[@type='software']/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name\">"
+    }
+   ],
+   "digest": "46c24e82d9b32a62e9cf5fe50fdec3864d5c3c85d094d2ef45ee4245f195dda9"
+  },
+  {
+   "key": "F2.name-excluded-by-closed-list:oscal-component-definition/assembly:defined-component/index-has-key:oscal-index-metadata-location-uuid#0/prop:physical-location",
+   "rule": "name-excluded-by-closed-list",
+   "default-class": "defect",
+   "summary": "The target 'prop[@name='physical-location']' selects prop 'physical-location', but the closed list(s) oscal-component-prop-name, oscal-software-component-prop-name do not allow that name there, so a prop named 'physical-location' would be rejected.",
+   "witnesses": [
+    "physical-location"
+   ],
+   "subjects": [
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "line": 213
+    },
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "line": 155
+    },
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "line": 228
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 213,
+     "quote": "<index-has-key id=\"oscal-index-metadata-location-uuid\" name=\"index-metadata-location-uuid\" target=\"prop[@name='physical-location']\">"
+    },
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "role": "Closed list that excludes the name",
+     "line": 155,
+     "quote": "<allowed-values id=\"oscal-component-prop-name\" target=\"prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name\">"
+    },
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "role": "Closed list that excludes the name",
+     "line": 228,
+     "quote": "<allowed-values id=\"oscal-software-component-prop-name\" target=\"(.)[@type='software']/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name\">"
+    }
+   ],
+   "digest": "9edceb5606b628d649160b346700deff77e8042c79ff497769e2f5b89f27faa3"
+  },
+  {
+   "key": "F2.name-excluded-by-closed-list:oscal-component-definition/assembly:defined-component/matches:oscal-component-inherited-uuid-value-datatype#0/prop:inherited-uuid",
+   "rule": "name-excluded-by-closed-list",
+   "default-class": "defect",
+   "summary": "The target 'prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='inherited-uuid']/@value' selects prop 'inherited-uuid', but the closed list(s) oscal-component-prop-name, oscal-software-component-prop-name do not allow that name there, so a prop named 'inherited-uuid' would be rejected.",
+   "witnesses": [
+    "inherited-uuid"
+   ],
+   "subjects": [
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "line": 217
+    },
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "line": 155
+    },
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "line": 228
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 217,
+     "quote": "<matches id=\"oscal-component-inherited-uuid-value-datatype\" target=\"prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='inherited-uuid']/@value\" datatype=\"uuid\" />"
+    },
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "role": "Closed list that excludes the name",
+     "line": 155,
+     "quote": "<allowed-values id=\"oscal-component-prop-name\" target=\"prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name\">"
+    },
+    {
+     "source-file": "oscal_component_metaschema.xml",
+     "role": "Closed list that excludes the name",
+     "line": 228,
+     "quote": "<allowed-values id=\"oscal-software-component-prop-name\" target=\"(.)[@type='software']/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name\">"
+    }
+   ],
+   "digest": "f27b2854f08b9df5f860525633a8cb98f7aa379721752ed054d0f0d388e76b8b"
+  },
+  {
+   "key": "F2.name-excluded-by-closed-list:oscal-implementation-common/assembly:system-component/index-has-key:oscal-component-prop-physical-location#0/prop:physical-location",
+   "rule": "name-excluded-by-closed-list",
+   "default-class": "defect",
+   "summary": "The target 'prop[@name='physical-location']' selects prop 'physical-location', but the closed list(s) oscal-component-hardware-service-software-prop-name-values, oscal-component-interconnection-prop-name-values, oscal-component-interconnection-service-software-system-prop-name-values, oscal-component-prop-name-values, oscal-component-software-prop-name-values do not allow that name there, so a prop named 'physical-location' would be rejected.",
+   "witnesses": [
+    "physical-location"
+   ],
+   "subjects": [
+    {
+     "source-file": "oscal_implementation-common_metaschema.xml",
+     "line": 148
+    },
+    {
+     "source-file": "oscal_implementation-common_metaschema.xml",
+     "line": 91
+    },
+    {
+     "source-file": "oscal_implementation-common_metaschema.xml",
+     "line": 159
+    },
+    {
+     "source-file": "oscal_implementation-common_metaschema.xml",
+     "line": 176
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_implementation-common_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 148,
+     "quote": "<index-has-key id=\"oscal-component-prop-physical-location\" name=\"index-metadata-location-uuid\" target=\"prop[@name='physical-location']\">"
+    },
+    {
+     "source-file": "oscal_implementation-common_metaschema.xml",
+     "role": "Closed list that excludes the name",
+     "line": 91,
+     "quote": "<allowed-values id=\"oscal-component-prop-name-values\" target=\"prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name\">"
+    },
+    {
+     "source-file": "oscal_implementation-common_metaschema.xml",
+     "role": "Closed list that excludes the name",
+     "line": 159,
+     "quote": "<allowed-values id=\"oscal-component-hardware-service-software-prop-name-values\" target=\"(.)[@type=('software', 'hardware', 'service')]/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name\">"
+    },
+    {
+     "source-file": "oscal_implementation-common_metaschema.xml",
+     "role": "Closed list that excludes the name",
+     "line": 176,
+     "quote": "<allowed-values id=\"oscal-component-software-prop-name-values\" target=\"(.)[@type='software']/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name\">"
+    }
+   ],
+   "digest": "07fdb45c0fe431dcff80f88f24393d57f457ce89e05c88d19a6deafb1c1f9f9d"
+  },
+  {
+   "key": "F2.namespace-on-node-without-ns:oscal-mapping-common/assembly:confidence-score/field:category/allowed-values:-#0",
+   "rule": "namespace-on-node-without-ns",
+   "default-class": "defect",
+   "summary": "The target '.[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]' tests the namespace of category, which has no ns flag.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_mapping-common_metaschema.xml",
+     "line": 486
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_mapping-common_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 486,
+     "quote": "<allowed-values target=\".[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]\" allow-other=\"yes\">"
+    }
+   ],
+   "digest": "28f26ca63ea46fc1d18f201e8cb4c1c489ba8c2de4764d1a69e99d1a979e9ea3"
+  },
+  {
+   "key": "F2.namespace-on-node-without-ns:oscal-mapping-common/assembly:map/field:relationship/allowed-values:-#0",
+   "rule": "namespace-on-node-without-ns",
+   "default-class": "defect",
+   "summary": "The target '.[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]' tests the namespace of relationship, which has no ns flag.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_mapping-common_metaschema.xml",
+     "line": 110
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_mapping-common_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 110,
+     "quote": "<allowed-values target=\".[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]\">"
+    }
+   ],
+   "digest": "f328b34818317a33008107c2cfb478b3a5bb7e72978f8d5fc1428de315bb0761"
+  },
+  {
+   "key": "F2.namespace-on-node-without-ns:oscal-metadata/assembly:action/allowed-values:oscal-metadata-action-type-values#0",
+   "rule": "namespace-on-node-without-ns",
+   "default-class": "defect",
+   "summary": "The target './type[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@value' tests the namespace of action, which has no ns flag.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 892
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 892,
+     "quote": "<allowed-values id=\"oscal-metadata-action-type-values\" target=\"./type[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@value\">"
+    }
+   ],
+   "digest": "efb60fcd4aff20c69c7e4e7cd14ec35e213db652099b5ce6518dc0353931168f"
+  },
+  {
+   "key": "F2.predicate-flag-absent:oscal-implementation-common/assembly:inventory-item/allowed-values:oscal-inventory-item-hardware-service-software-prop-name-values#0/@type",
+   "rule": "predicate-flag-absent",
+   "default-class": "defect",
+   "summary": "The predicate on '(.)' of '(.)[@type=('software', 'hardware', 'service')]/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name' tests @type, which inventory-item does not have.",
+   "witnesses": [
+    "@type"
+   ],
+   "subjects": [
+    {
+     "source-file": "oscal_implementation-common_metaschema.xml",
+     "line": 566
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_implementation-common_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 566,
+     "quote": "<allowed-values id=\"oscal-inventory-item-hardware-service-software-prop-name-values\" target=\"(.)[@type=('software', 'hardware', 'service')]/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name\">"
+    }
+   ],
+   "digest": "3d3e54513831bfe8878b0dc4eeee80e13e4bc7a5749e1b67bfd1bb05f7e46bd8"
+  },
+  {
+   "key": "F2.reference-key-cannot-equal-index-key:oscal-ssp/assembly:system-implementation/index-has-key:oscal-index-system-implementation-component-uuid-service#0/@href",
+   "rule": "reference-key-cannot-equal-index-key",
+   "default-class": "defect",
+   "summary": "The index-has-key 'oscal-index-system-implementation-component-uuid-service' looks up @href (uri-reference) in the index 'index-system-implementation-component-uuid-service', whose key @uuid is uuid, and the key field has no pattern, so a reference never equals a key.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_ssp_metaschema.xml",
+     "line": 636
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_ssp_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 636,
+     "quote": "<index-has-key id=\"oscal-index-system-implementation-component-uuid-service\" name=\"index-system-implementation-component-uuid-service\" target=\"component/link[@rel='uses-service']\">"
+    },
+    {
+     "source-file": "oscal_ssp_metaschema.xml",
+     "role": "Index of the key",
+     "line": 633,
+     "quote": "<index id=\"oscal-index-system-implementation-component-uuid-service\" name=\"index-system-implementation-component-uuid-service\" target=\"component[@type='service']\">"
+    }
+   ],
+   "digest": "1801c7a79c1c02bc45075c4a7fa924cd0ebd3470443ed1349888af50c0bde566"
+  },
+  {
+   "key": "F2.reference-key-cannot-equal-index-key:oscal-ssp/assembly:system-implementation/index-has-key:oscal-system-implementation-component-depends-on-link-index#0/@href",
+   "rule": "reference-key-cannot-equal-index-key",
+   "default-class": "defect",
+   "summary": "The index-has-key 'oscal-system-implementation-component-depends-on-link-index' looks up @href (uri-reference) in the index 'index-system-implementation-component-uuid', whose key @uuid is uuid, and the key field has no pattern, so a reference never equals a key.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_ssp_metaschema.xml",
+     "line": 613
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_ssp_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 613,
+     "quote": "<index-has-key id=\"oscal-system-implementation-component-depends-on-link-index\" name=\"index-system-implementation-component-uuid\" target=\"component/link[@rel='depends-on']\">"
+    },
+    {
+     "source-file": "oscal_ssp_metaschema.xml",
+     "role": "Index of the key",
+     "line": 610,
+     "quote": "<index id=\"oscal-system-implementation-component-uuid-index\" name=\"index-system-implementation-component-uuid\" target=\"component\">"
+    }
+   ],
+   "digest": "e8e6d4b46ac690b654ada204a9ec081cb4315df3c9ce8ac1c1d47f06e3c07cf5"
+  },
+  {
+   "key": "F2.reference-key-cannot-equal-index-key:oscal-ssp/assembly:system-implementation/index-has-key:oscal-system-implementation-validation-index#0/@href",
+   "rule": "reference-key-cannot-equal-index-key",
+   "default-class": "defect",
+   "summary": "The index-has-key 'oscal-system-implementation-validation-index' looks up @href (uri-reference) in the index 'index-system-implementation-component-uuid-validation', whose key @uuid is uuid, and the key field has no pattern, so a reference never equals a key.",
+   "witnesses": [],
+   "subjects": [
+    {
+     "source-file": "oscal_ssp_metaschema.xml",
+     "line": 628
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_ssp_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 628,
+     "quote": "<index-has-key id=\"oscal-system-implementation-validation-index\" name=\"index-system-implementation-component-uuid-validation\" target=\"component/link[@rel='validation' and starts-with(@href,'#')]\">"
+    },
+    {
+     "source-file": "oscal_ssp_metaschema.xml",
+     "role": "Index of the key",
+     "line": 618,
+     "quote": "<index id=\"oscal-system-implementation-component-validation-uuid-index\" name=\"index-system-implementation-component-uuid-validation\" target=\"component[@type='validation']\">"
+    }
+   ],
+   "digest": "65c51aa2a1495ac1f9462c7d60d8ea20b1f194a3ac64a55927be21aad5f89dd5"
+  },
+  {
+   "key": "F2.regex-anchoring-differs:model:complete",
+   "rule": "regex-anchoring-differs",
+   "default-class": "ambiguity",
+   "summary": "Of 7 matches regexes, 5 are written with ^ and $ and 2 are not. Read as a whole-value match (XSD, XPath) the anchors are redundant, and read as a search the unanchored ones match a part of the value. The Metaschema specification decides; it is not bundled.",
+   "witnesses": [
+    "unanchored: (?:[0-9a-zA-Z-._~/?!$&'()*+,;=:@]|%[0-9A-F][0-9A-F])+",
+    "anchored: ^[0-9a-fA-F]{56}$",
+    "anchored: ^[0-9a-fA-F]{64}$",
+    "anchored: ^[0-9a-fA-F]{96}$",
+    "anchored: ^[0-9a-fA-F]{128}$",
+    "anchored: ^[0-9]{3}[0-9]{1,12}$",
+    "unanchored: [A-Z]{2}"
+   ],
+   "subjects": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 782
+    },
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 958
+    },
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 959
+    },
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 960
+    },
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 961
+    },
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 1051
+    },
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 1087
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "matches regex",
+     "line": 782,
+     "quote": "<matches id=\"oscal-metadata-link-resource-fragment-datatype\" target=\"@resource-fragment\" regex=\"(?:[0-9a-zA-Z-._~/?!$&amp;'()*+,;=:@]|%[0-9A-F][0-9A-F])+\">"
+    },
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "matches regex",
+     "line": 958,
+     "quote": "<matches id=\"oscal-check-hash-length-SHA2-3-224\" target=\".[@algorithm=('SHA-224','SHA3-224')]\" regex=\"^[0-9a-fA-F]{56}$\"/>"
+    },
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "matches regex",
+     "line": 959,
+     "quote": "<matches id=\"oscal-check-hash-length-SHA2-3-256\" target=\".[@algorithm=('SHA-256','SHA3-256')]\" regex=\"^[0-9a-fA-F]{64}$\"/>"
+    },
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "matches regex",
+     "line": 960,
+     "quote": "<matches id=\"oscal-check-hash-length-SHA2-3-384\" target=\".[@algorithm=('SHA-384','SHA3-384')]\" regex=\"^[0-9a-fA-F]{96}$\"/>"
+    },
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "matches regex",
+     "line": 961,
+     "quote": "<matches id=\"oscal-check-hash-length-SHA2-3-512\" target=\".[@algorithm=('SHA-512','SHA3-512')]\" regex=\"^[0-9a-fA-F]{128}$\"/>"
+    },
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "matches regex",
+     "line": 1051,
+     "quote": "<matches id=\"oscal-metadata-telephone-number-regex\" level=\"WARNING\" target=\".\" regex=\"^[0-9]{3}[0-9]{1,12}$\">"
+    },
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "matches regex",
+     "line": 1087,
+     "quote": "<matches id=\"oscal-metadata-location-address-country-regex\" target=\".\" regex=\"[A-Z]{2}\"/>"
+    }
+   ],
+   "digest": "9e6829ff45ee57008c4df866ce8f88141d55701bc46a04b7b8489fe3e18f7f70"
+  },
+  {
+   "key": "F2.target-selects-nothing:oscal-metadata/assembly:action/allowed-values:oscal-metadata-action-system-values#0/system",
+   "rule": "target-selects-nothing",
+   "default-class": "defect",
+   "summary": "The target './system/@value' selects nothing: no node has a child 'system'. 'system' is a flag of the context node, so the step may need '@'.",
+   "witnesses": [
+    "system"
+   ],
+   "subjects": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 889
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 889,
+     "quote": "<allowed-values id=\"oscal-metadata-action-system-values\" target=\"./system/@value\" allow-other=\"yes\">"
+    }
+   ],
+   "digest": "3bf8749ab8f9191c434c7b2e839a32f5e2c9f0e7237b6c1ca78ce96c44ab3ac5"
+  },
+  {
+   "key": "F2.target-selects-nothing:oscal-metadata/assembly:action/allowed-values:oscal-metadata-action-type-values#0/type",
+   "rule": "target-selects-nothing",
+   "default-class": "defect",
+   "summary": "The target './type[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@value' selects nothing: no node has a child 'type'. 'type' is a flag of the context node, so the step may need '@'.",
+   "witnesses": [
+    "type"
+   ],
+   "subjects": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "line": 892
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_metadata_metaschema.xml",
+     "role": "Metaschema constraint",
+     "line": 892,
+     "quote": "<allowed-values id=\"oscal-metadata-action-type-values\" target=\"./type[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@value\">"
+    }
+   ],
+   "digest": "78876921179ba4509543f08581af0cad383aa3b98ff6823e07946c366ed0d78a"
+  },
+  {
+   "key": "F3.date-accepts-invalid:datatype:DateDatatype/json-schema",
+   "rule": "date-accepts-invalid",
+   "default-class": "defect",
+   "summary": "DateDatatype: the JSON Schema pattern accepts values that are not a valid date in any year format, for example 19-02-29.",
+   "witnesses": [
+    "19-02-29"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 24
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema pattern",
+     "pointers": [
+      "#/definitions/DateDatatype"
+     ],
+     "quote": {
+      "description": "A string representing a 24-hour period with an optional timezone.",
+      "type": "string",
+      "pattern": "^(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?$"
+     }
+    }
+   ],
+   "digest": "8fe3180b61af084ca8a06223a1e28b5523392aa9b052c4fdcbea149d43ef950a"
+  },
+  {
+   "key": "F3.date-accepts-invalid:datatype:DateTimeWithTimezoneDatatype/json-schema",
+   "rule": "date-accepts-invalid",
+   "default-class": "defect",
+   "summary": "DateTimeWithTimezoneDatatype: the JSON Schema pattern accepts values that are not a valid date in any year format, for example 19-02-29T00:00:00Z.",
+   "witnesses": [
+    "19-02-29T00:00:00Z"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 51
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema pattern",
+     "pointers": [
+      "#/definitions/DateTimeWithTimezoneDatatype"
+     ],
+     "quote": {
+      "description": "A string representing a point in time with a required timezone.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))$"
+     }
+    }
+   ],
+   "digest": "eb1edc012b2687d4ff0004c12e9eb8f5387f9b43bbfb25dffa400ed8b879ed02"
+  },
+  {
+   "key": "F3.date-rejects-valid:datatype:DateDatatype/json-schema/in-range",
+   "rule": "date-rejects-valid",
+   "default-class": "defect",
+   "summary": "DateDatatype: the JSON Schema pattern rejects 24 valid dates inside the years 1900 to 2999 that it accepts otherwise, for example 1904-02-29.",
+   "witnesses": [
+    "1904-02-29",
+    "1908-02-29",
+    "1912-02-29",
+    "1916-02-29",
+    "1920-02-29",
+    "1924-02-29",
+    "1928-02-29",
+    "1932-02-29",
+    "1936-02-29",
+    "1940-02-29",
+    "1944-02-29",
+    "1948-02-29",
+    "1952-02-29",
+    "1956-02-29",
+    "1960-02-29",
+    "1964-02-29",
+    "1968-02-29",
+    "1972-02-29",
+    "1976-02-29",
+    "1980-02-29",
+    "1984-02-29",
+    "1988-02-29",
+    "1992-02-29",
+    "1996-02-29"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 24
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema pattern",
+     "pointers": [
+      "#/definitions/DateDatatype"
+     ],
+     "quote": {
+      "description": "A string representing a 24-hour period with an optional timezone.",
+      "type": "string",
+      "pattern": "^(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?$"
+     }
+    }
+   ],
+   "digest": "3227d151209f02b16fb4450d767ea23ac0dbe47e0c1dc163bd10294ae0c73acc"
+  },
+  {
+   "key": "F3.date-rejects-valid:datatype:DateDatatype/json-schema/out-of-range",
+   "rule": "date-rejects-valid",
+   "default-class": "restriction",
+   "summary": "DateDatatype: the JSON Schema pattern accepts only the years 1900 to 2999, so valid dates outside them, such as 1899-12-31, are rejected.",
+   "witnesses": [
+    "1899-12-31",
+    "3000-01-01"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 24
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema pattern",
+     "pointers": [
+      "#/definitions/DateDatatype"
+     ],
+     "quote": {
+      "description": "A string representing a 24-hour period with an optional timezone.",
+      "type": "string",
+      "pattern": "^(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?$"
+     }
+    }
+   ],
+   "digest": "5f86a3cf063d57ea25a5154466bdd76eb3d08941da20af0571ce344b7d2a48fc"
+  },
+  {
+   "key": "F3.date-rejects-valid:datatype:DateDatatype/xsd/in-range",
+   "rule": "date-rejects-valid",
+   "default-class": "defect",
+   "summary": "DateDatatype: the XSD patterns rejects 24 valid dates inside the years 1900 to 2999 that it accepts otherwise, for example 1904-02-29.",
+   "witnesses": [
+    "1904-02-29",
+    "1908-02-29",
+    "1912-02-29",
+    "1916-02-29",
+    "1920-02-29",
+    "1924-02-29",
+    "1928-02-29",
+    "1932-02-29",
+    "1936-02-29",
+    "1940-02-29",
+    "1944-02-29",
+    "1948-02-29",
+    "1952-02-29",
+    "1956-02-29",
+    "1960-02-29",
+    "1964-02-29",
+    "1968-02-29",
+    "1972-02-29",
+    "1976-02-29",
+    "1980-02-29",
+    "1984-02-29",
+    "1988-02-29",
+    "1992-02-29",
+    "1996-02-29"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 24
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 29,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?\"/>"
+    }
+   ],
+   "digest": "4afdce4e6d66b5dd44b08c3dde67ef75988369e8951e822e7f08363f2bf82df3"
+  },
+  {
+   "key": "F3.date-rejects-valid:datatype:DateDatatype/xsd/out-of-range",
+   "rule": "date-rejects-valid",
+   "default-class": "restriction",
+   "summary": "DateDatatype: the XSD patterns accepts only the years 1900 to 2999, so valid dates outside them, such as 1899-12-31, are rejected.",
+   "witnesses": [
+    "1899-12-31",
+    "3000-01-01"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 24
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 29,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?\"/>"
+    }
+   ],
+   "digest": "db427d71a1b45bb95588cb4b2ac10737b897e584513233bd4132f835db8296c8"
+  },
+  {
+   "key": "F3.date-rejects-valid:datatype:DateTimeDatatype/xsd/in-range",
+   "rule": "date-rejects-valid",
+   "default-class": "defect",
+   "summary": "DateTimeDatatype: the XSD patterns rejects 24 valid dates inside the years 1900 to 2999 that it accepts otherwise, for example 1904-02-29T00:00:00.",
+   "witnesses": [
+    "1904-02-29T00:00:00",
+    "1908-02-29T00:00:00",
+    "1912-02-29T00:00:00",
+    "1916-02-29T00:00:00",
+    "1920-02-29T00:00:00",
+    "1924-02-29T00:00:00",
+    "1928-02-29T00:00:00",
+    "1932-02-29T00:00:00",
+    "1936-02-29T00:00:00",
+    "1940-02-29T00:00:00",
+    "1944-02-29T00:00:00",
+    "1948-02-29T00:00:00",
+    "1952-02-29T00:00:00",
+    "1956-02-29T00:00:00",
+    "1960-02-29T00:00:00",
+    "1964-02-29T00:00:00",
+    "1968-02-29T00:00:00",
+    "1972-02-29T00:00:00",
+    "1976-02-29T00:00:00",
+    "1980-02-29T00:00:00",
+    "1984-02-29T00:00:00",
+    "1988-02-29T00:00:00",
+    "1992-02-29T00:00:00",
+    "1996-02-29T00:00:00"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 42
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 47,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?\"/>"
+    }
+   ],
+   "digest": "1c677d9977d100649180ee0edd4be69d636226a6ecb8ec5c1d189018b471227a"
+  },
+  {
+   "key": "F3.date-rejects-valid:datatype:DateTimeDatatype/xsd/out-of-range",
+   "rule": "date-rejects-valid",
+   "default-class": "restriction",
+   "summary": "DateTimeDatatype: the XSD patterns accepts only the years 1900 to 2999, so valid dates outside them, such as 1899-12-31T00:00:00, are rejected.",
+   "witnesses": [
+    "1899-12-31T00:00:00",
+    "3000-01-01T00:00:00"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 42
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 47,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?\"/>"
+    }
+   ],
+   "digest": "97f0925cdafdb8100be3c37e9e676e357fe8e34ff776104d7a524c98b6f040f9"
+  },
+  {
+   "key": "F3.date-rejects-valid:datatype:DateTimeWithTimezoneDatatype/json-schema/in-range",
+   "rule": "date-rejects-valid",
+   "default-class": "defect",
+   "summary": "DateTimeWithTimezoneDatatype: the JSON Schema pattern rejects 24 valid dates inside the years 1900 to 2999 that it accepts otherwise, for example 1904-02-29T00:00:00Z.",
+   "witnesses": [
+    "1904-02-29T00:00:00Z",
+    "1908-02-29T00:00:00Z",
+    "1912-02-29T00:00:00Z",
+    "1916-02-29T00:00:00Z",
+    "1920-02-29T00:00:00Z",
+    "1924-02-29T00:00:00Z",
+    "1928-02-29T00:00:00Z",
+    "1932-02-29T00:00:00Z",
+    "1936-02-29T00:00:00Z",
+    "1940-02-29T00:00:00Z",
+    "1944-02-29T00:00:00Z",
+    "1948-02-29T00:00:00Z",
+    "1952-02-29T00:00:00Z",
+    "1956-02-29T00:00:00Z",
+    "1960-02-29T00:00:00Z",
+    "1964-02-29T00:00:00Z",
+    "1968-02-29T00:00:00Z",
+    "1972-02-29T00:00:00Z",
+    "1976-02-29T00:00:00Z",
+    "1980-02-29T00:00:00Z",
+    "1984-02-29T00:00:00Z",
+    "1988-02-29T00:00:00Z",
+    "1992-02-29T00:00:00Z",
+    "1996-02-29T00:00:00Z"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 51
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema pattern",
+     "pointers": [
+      "#/definitions/DateTimeWithTimezoneDatatype"
+     ],
+     "quote": {
+      "description": "A string representing a point in time with a required timezone.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))$"
+     }
+    }
+   ],
+   "digest": "73ca52299c7d96429245bda441da9fddf2bba2a2d5aa7856084ea25a2ffcb558"
+  },
+  {
+   "key": "F3.date-rejects-valid:datatype:DateTimeWithTimezoneDatatype/json-schema/out-of-range",
+   "rule": "date-rejects-valid",
+   "default-class": "restriction",
+   "summary": "DateTimeWithTimezoneDatatype: the JSON Schema pattern accepts only the years 1900 to 2999, so valid dates outside them, such as 1899-12-31T00:00:00Z, are rejected.",
+   "witnesses": [
+    "1899-12-31T00:00:00Z",
+    "3000-01-01T00:00:00Z"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 51
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema pattern",
+     "pointers": [
+      "#/definitions/DateTimeWithTimezoneDatatype"
+     ],
+     "quote": {
+      "description": "A string representing a point in time with a required timezone.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))$"
+     }
+    }
+   ],
+   "digest": "90a91aee79775a61cd94ce7e107f561ce6dfe5703ec7f43bc82518111b7147c6"
+  },
+  {
+   "key": "F3.date-rejects-valid:datatype:DateTimeWithTimezoneDatatype/xsd/in-range",
+   "rule": "date-rejects-valid",
+   "default-class": "defect",
+   "summary": "DateTimeWithTimezoneDatatype: the XSD patterns rejects 24 valid dates inside the years 1900 to 2999 that it accepts otherwise, for example 1904-02-29T00:00:00Z.",
+   "witnesses": [
+    "1904-02-29T00:00:00Z",
+    "1908-02-29T00:00:00Z",
+    "1912-02-29T00:00:00Z",
+    "1916-02-29T00:00:00Z",
+    "1920-02-29T00:00:00Z",
+    "1924-02-29T00:00:00Z",
+    "1928-02-29T00:00:00Z",
+    "1932-02-29T00:00:00Z",
+    "1936-02-29T00:00:00Z",
+    "1940-02-29T00:00:00Z",
+    "1944-02-29T00:00:00Z",
+    "1948-02-29T00:00:00Z",
+    "1952-02-29T00:00:00Z",
+    "1956-02-29T00:00:00Z",
+    "1960-02-29T00:00:00Z",
+    "1964-02-29T00:00:00Z",
+    "1968-02-29T00:00:00Z",
+    "1972-02-29T00:00:00Z",
+    "1976-02-29T00:00:00Z",
+    "1980-02-29T00:00:00Z",
+    "1984-02-29T00:00:00Z",
+    "1988-02-29T00:00:00Z",
+    "1992-02-29T00:00:00Z",
+    "1996-02-29T00:00:00Z"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 51
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 56,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))\"/>"
+    }
+   ],
+   "digest": "822ad251dc80560152005de2082f04eb5d3383572f1bf1aa608a96bff7c1a470"
+  },
+  {
+   "key": "F3.date-rejects-valid:datatype:DateTimeWithTimezoneDatatype/xsd/out-of-range",
+   "rule": "date-rejects-valid",
+   "default-class": "restriction",
+   "summary": "DateTimeWithTimezoneDatatype: the XSD patterns accepts only the years 1900 to 2999, so valid dates outside them, such as 1899-12-31T00:00:00Z, are rejected.",
+   "witnesses": [
+    "1899-12-31T00:00:00Z",
+    "3000-01-01T00:00:00Z"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 51
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 56,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))\"/>"
+    }
+   ],
+   "digest": "38ed876dce661ebb37b167e69a6e99f7dffd2d7f6e99c16930793ed54cb25b11"
+  },
+  {
+   "key": "F3.date-rejects-valid:datatype:DateWithTimezoneDatatype/xsd/in-range",
+   "rule": "date-rejects-valid",
+   "default-class": "defect",
+   "summary": "DateWithTimezoneDatatype: the XSD patterns rejects 24 valid dates inside the years 1900 to 2999 that it accepts otherwise, for example 1904-02-29Z.",
+   "witnesses": [
+    "1904-02-29Z",
+    "1908-02-29Z",
+    "1912-02-29Z",
+    "1916-02-29Z",
+    "1920-02-29Z",
+    "1924-02-29Z",
+    "1928-02-29Z",
+    "1932-02-29Z",
+    "1936-02-29Z",
+    "1940-02-29Z",
+    "1944-02-29Z",
+    "1948-02-29Z",
+    "1952-02-29Z",
+    "1956-02-29Z",
+    "1960-02-29Z",
+    "1964-02-29Z",
+    "1968-02-29Z",
+    "1972-02-29Z",
+    "1976-02-29Z",
+    "1980-02-29Z",
+    "1984-02-29Z",
+    "1988-02-29Z",
+    "1992-02-29Z",
+    "1996-02-29Z"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 33
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 38,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))\"/>"
+    }
+   ],
+   "digest": "22804ca6db82d102113f381ed38b787ad475d91cf9659dfe62e39353aea07f14"
+  },
+  {
+   "key": "F3.date-rejects-valid:datatype:DateWithTimezoneDatatype/xsd/out-of-range",
+   "rule": "date-rejects-valid",
+   "default-class": "restriction",
+   "summary": "DateWithTimezoneDatatype: the XSD patterns accepts only the years 1900 to 2999, so valid dates outside them, such as 1899-12-31Z, are rejected.",
+   "witnesses": [
+    "1899-12-31Z",
+    "3000-01-01Z"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 33
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 38,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))\"/>"
+    }
+   ],
+   "digest": "0774d58b185cd1c6aada33fe92f9b39cbf39cb3692c9d80c94e4702085ba9301"
+  },
+  {
+   "key": "F3.time-24-rejected:datatype:DateTimeDatatype/xsd",
+   "rule": "time-24-rejected",
+   "default-class": "restriction",
+   "summary": "DateTimeDatatype: the XSD patterns rejects the time 24:00:00, which XSD and ISO 8601 allow.",
+   "witnesses": [
+    "2024-01-15T24:00:00"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 42
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 47,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?\"/>"
+    }
+   ],
+   "digest": "870a1369a69d1ec0381823cb35132e2a21bdf419a0698996d305c5ea635992c3"
+  },
+  {
+   "key": "F3.time-24-rejected:datatype:DateTimeWithTimezoneDatatype/json-schema",
+   "rule": "time-24-rejected",
+   "default-class": "restriction",
+   "summary": "DateTimeWithTimezoneDatatype: the JSON Schema pattern rejects the time 24:00:00, which XSD and ISO 8601 allow.",
+   "witnesses": [
+    "2024-01-15T24:00:00Z"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 51
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema pattern",
+     "pointers": [
+      "#/definitions/DateTimeWithTimezoneDatatype"
+     ],
+     "quote": {
+      "description": "A string representing a point in time with a required timezone.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))$"
+     }
+    }
+   ],
+   "digest": "eecf9eebf8a82d55ae1b1112af8f5fd97eb1bcd721bf7ed36f689aff0bc14e86"
+  },
+  {
+   "key": "F3.time-24-rejected:datatype:DateTimeWithTimezoneDatatype/xsd",
+   "rule": "time-24-rejected",
+   "default-class": "restriction",
+   "summary": "DateTimeWithTimezoneDatatype: the XSD patterns rejects the time 24:00:00, which XSD and ISO 8601 allow.",
+   "witnesses": [
+    "2024-01-15T24:00:00Z"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 51
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 56,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))\"/>"
+    }
+   ],
+   "digest": "5a87eedcf2ac6a79e7a73a83fb6cd12a85c0d2552db7040c62995c27df3c1fb1"
+  },
+  {
+   "key": "F3.utc-offset-rejected:datatype:DateDatatype/json-schema",
+   "rule": "utc-offset-rejected",
+   "default-class": "defect",
+   "summary": "DateDatatype: the JSON Schema pattern rejects 6 UTC offsets in use, for example +08:30.",
+   "witnesses": [
+    "+08:30",
+    "+09:45",
+    "+11:30",
+    "+13:45",
+    "-02:30",
+    "-04:30"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 24
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema pattern",
+     "pointers": [
+      "#/definitions/DateDatatype"
+     ],
+     "quote": {
+      "description": "A string representing a 24-hour period with an optional timezone.",
+      "type": "string",
+      "pattern": "^(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?$"
+     }
+    }
+   ],
+   "digest": "055dc082f541eed7f4bdff334a6a6df6dd0a5a4cb127fc3f2ff5e6b4b48d83d1"
+  },
+  {
+   "key": "F3.utc-offset-rejected:datatype:DateDatatype/xsd",
+   "rule": "utc-offset-rejected",
+   "default-class": "defect",
+   "summary": "DateDatatype: the XSD patterns rejects 6 UTC offsets in use, for example +08:30.",
+   "witnesses": [
+    "+08:30",
+    "+09:45",
+    "+11:30",
+    "+13:45",
+    "-02:30",
+    "-04:30"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 24
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 29,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?\"/>"
+    }
+   ],
+   "digest": "514616da56bb3329f8454b61777f06e2047888552c87cc905a5b4d997a7cc3b1"
+  },
+  {
+   "key": "F3.utc-offset-rejected:datatype:DateTimeDatatype/xsd",
+   "rule": "utc-offset-rejected",
+   "default-class": "defect",
+   "summary": "DateTimeDatatype: the XSD patterns rejects 6 UTC offsets in use, for example +08:30.",
+   "witnesses": [
+    "+08:30",
+    "+09:45",
+    "+11:30",
+    "+13:45",
+    "-02:30",
+    "-04:30"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 42
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 47,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?\"/>"
+    }
+   ],
+   "digest": "0b790bb45dcd3b9e1044d486d776c028d20010b63ef99504b463ffb3355a381b"
+  },
+  {
+   "key": "F3.utc-offset-rejected:datatype:DateTimeWithTimezoneDatatype/json-schema",
+   "rule": "utc-offset-rejected",
+   "default-class": "defect",
+   "summary": "DateTimeWithTimezoneDatatype: the JSON Schema pattern rejects 6 UTC offsets in use, for example +08:30.",
+   "witnesses": [
+    "+08:30",
+    "+09:45",
+    "+11:30",
+    "+13:45",
+    "-02:30",
+    "-04:30"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 51
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema pattern",
+     "pointers": [
+      "#/definitions/DateTimeWithTimezoneDatatype"
+     ],
+     "quote": {
+      "description": "A string representing a point in time with a required timezone.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))$"
+     }
+    }
+   ],
+   "digest": "d3ef55ff20ed0a4dd6835773012fb077376158a1591f00b63ae6512f63a2b8c2"
+  },
+  {
+   "key": "F3.utc-offset-rejected:datatype:DateTimeWithTimezoneDatatype/xsd",
+   "rule": "utc-offset-rejected",
+   "default-class": "defect",
+   "summary": "DateTimeWithTimezoneDatatype: the XSD patterns rejects 6 UTC offsets in use, for example +08:30.",
+   "witnesses": [
+    "+08:30",
+    "+09:45",
+    "+11:30",
+    "+13:45",
+    "-02:30",
+    "-04:30"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 51
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 56,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))\"/>"
+    }
+   ],
+   "digest": "54f7a2a9e6227b2187dc8dc0087d036b33e7ae323d5b4a11feae9149e96d741d"
+  },
+  {
+   "key": "F3.utc-offset-rejected:datatype:DateWithTimezoneDatatype/xsd",
+   "rule": "utc-offset-rejected",
+   "default-class": "defect",
+   "summary": "DateWithTimezoneDatatype: the XSD patterns rejects 6 UTC offsets in use, for example +08:30.",
+   "witnesses": [
+    "+08:30",
+    "+09:45",
+    "+11:30",
+    "+13:45",
+    "-02:30",
+    "-04:30"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 33
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD pattern",
+     "line": 38,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))\"/>"
+    }
+   ],
+   "digest": "744d2c24d5ea63103c19e509fe7be5357d25aa66315fdcd3cdffa200fac07f95"
+  },
+  {
+   "key": "F4.value-disagreement:datatype:Base64Datatype/xsd-rejects",
+   "rule": "value-disagreement",
+   "default-class": "disagreement",
+   "summary": "The XSD rejects and the JSON Schema accepts 13 of the sample values of Base64Datatype, for example \"+1\".",
+   "witnesses": [
+    "+1",
+    "0",
+    "00",
+    "01",
+    "1",
+    "1a",
+    "1e3",
+    "P",
+    "P1M",
+    "P1Y",
+    "QQ=",
+    "a",
+    "false"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 5
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD datatype",
+     "line": 11,
+     "quote": "<xs:pattern value=\"[0-9A-Za-z+/]+={0,2}\"/>"
+    },
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema datatype",
+     "pointers": [
+      "#/definitions/Base64Datatype"
+     ],
+     "quote": {
+      "description": "Binary data encoded using the Base 64 encoding algorithm as defined by RFC4648.",
+      "type": "string",
+      "pattern": "^[0-9A-Za-z+/]+={0,2}$",
+      "contentEncoding": "base64"
+     }
+    }
+   ],
+   "digest": "50bd94beefa402067a492d1b86bbabb0157836c9dc83cc85cd92de7ce662a06b"
+  },
+  {
+   "key": "F4.value-disagreement:datatype:DateDatatype/xsd-rejects",
+   "rule": "value-disagreement",
+   "default-class": "disagreement",
+   "summary": "The XSD rejects and the JSON Schema accepts 1 of the sample values of DateDatatype, for example \"19-02-29\".",
+   "witnesses": [
+    "19-02-29"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 24
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD datatype",
+     "line": 29,
+     "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?\"/>"
+    },
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema datatype",
+     "pointers": [
+      "#/definitions/DateDatatype"
+     ],
+     "quote": {
+      "description": "A string representing a 24-hour period with an optional timezone.",
+      "type": "string",
+      "pattern": "^(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?$"
+     }
+    }
+   ],
+   "digest": "8b7c58faf1ab6f6389eaa4c2c7021e8a9e720f81de0d1f7a2ed125cca9f94903"
+  },
+  {
+   "key": "F4.value-disagreement:datatype:StringDatatype/json-rejects",
+   "rule": "value-disagreement",
+   "default-class": "disagreement",
+   "summary": "The XSD accepts and the JSON Schema rejects 3 of the sample values of StringDatatype, for example \"a\\u2028\".",
+   "witnesses": [
+    "a\u2028",
+    "\u00a0a",
+    "\ufeffa"
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 174
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD datatype",
+     "line": 185,
+     "quote": "<xs:pattern value=\"\\S(.*\\S)?\">"
+    },
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema datatype",
+     "pointers": [
+      "#/definitions/StringDatatype"
+     ],
+     "quote": {
+      "description": "A non-empty string with leading and trailing whitespace disallowed. Whitespace is: U+9, U+10, U+32 or [ \n\t]+",
+      "type": "string",
+      "pattern": "^\\S(.*\\S)?$"
+     }
+    }
+   ],
+   "digest": "758a1d261586317d714928942e9cfa12a152c5127685e536d8aef4cfce7441c6"
+  },
+  {
+   "key": "F4.value-disagreement:datatype:URIReferenceDatatype/xsd-rejects",
+   "rule": "value-disagreement",
+   "default-class": "disagreement",
+   "summary": "The XSD rejects and the JSON Schema accepts 3 of the sample values of URIReferenceDatatype, for example \"\".",
+   "witnesses": [
+    "",
+    "\t",
+    " "
+   ],
+   "subjects": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "line": 227
+    }
+   ],
+   "sources": [
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD datatype",
+     "line": 232,
+     "quote": "<xs:pattern value=\"\\S(.*\\S)?\">"
+    },
+    {
+     "source-file": "oscal_complete_schema.json",
+     "role": "JSON Schema datatype",
+     "pointers": [
+      "#/definitions/URIReferenceDatatype"
+     ],
+     "quote": {
+      "description": "A URI Reference, either a URI or a relative-reference, formatted according to section 4.1 of RFC3986.",
+      "type": "string",
+      "format": "uri-reference"
+     }
+    }
+   ],
+   "digest": "76217970328028f7d13222f78476f5649e258ec8f6c2e460e44143eaaf39115d"
+  }
+ ]
+}

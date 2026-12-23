@@ -1,0 +1,24 @@
+entry  kind                     found by                      
+D-001  corrects-defect          R1-step-selects-nothing
+D-002  corrects-defect          R2-predicate-flag-absent
+D-003  corrects-defect          flag-missing-in-json
+D-004  corrects-defect          R4-cardinality-context-filter
+D-005  corrects-defect          -
+D-006  corrects-defect          R3-namespace-on-node-without-ns
+D-007  corrects-defect          R5-key-datatype-mismatch
+D-008  restricts                -
+D-009  chooses-between-sources  flag-missing-in-json
+D-010  chooses-between-sources  -
+D-011  restricts                -
+D-012  corrects-defect          date-pattern-vs-calendar
+D-013  restricts                -
+D-014  fills-silence            -
+D-015  fills-silence            -
+D-016  fills-silence            -
+D-017  chooses-between-sources  -
+D-018  fills-silence            -
+D-019  fills-silence            -
+
+extra findings (not in ledger): 2
+   {"family": "F3", "rule": "date-pattern-vs-calendar", "source": "datatypes-xsd", "schema": "metaschema-datatypes.xsd#DateWithTimezoneDatatype (line 33)", "datatype": "DateWithTimezoneDatatype", "year-r
+   {"family": "F3", "rule": "date-pattern-vs-calendar", "source": "datatypes-xsd", "schema": "metaschema-datatypes.xsd#DateTimeDatatype (line 42)", "datatype": "DateTimeDatatype", "year-range": [1900, 29

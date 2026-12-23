@@ -1,0 +1,225 @@
+{
+ "comment": "UTC offsets in use since 2000, each with an IANA zone and the period that shows it (#65). A fixed oracle: the platform tz database is not read.",
+ "offsets": [
+  {
+   "offset": "-12:00",
+   "zone": "Etc/GMT+12",
+   "period": "fixed offset, no inhabitants; in use for time keeping at Baker Island"
+  },
+  {
+   "offset": "-11:00",
+   "zone": "Pacific/Pago_Pago",
+   "period": "standard time, in use since 1911"
+  },
+  {
+   "offset": "-10:00",
+   "zone": "Pacific/Honolulu",
+   "period": "standard time, in use since 1947"
+  },
+  {
+   "offset": "-09:30",
+   "zone": "Pacific/Marquesas",
+   "period": "standard time, in use since 1912"
+  },
+  {
+   "offset": "-09:00",
+   "zone": "America/Anchorage",
+   "period": "standard time, in use since 1983"
+  },
+  {
+   "offset": "-08:00",
+   "zone": "America/Los_Angeles",
+   "period": "standard time"
+  },
+  {
+   "offset": "-07:00",
+   "zone": "America/Denver",
+   "period": "standard time"
+  },
+  {
+   "offset": "-06:00",
+   "zone": "America/Chicago",
+   "period": "standard time"
+  },
+  {
+   "offset": "-05:00",
+   "zone": "America/New_York",
+   "period": "standard time"
+  },
+  {
+   "offset": "-04:30",
+   "zone": "America/Caracas",
+   "period": "standard time, 2007-12-09 to 2016-05-01"
+  },
+  {
+   "offset": "-04:00",
+   "zone": "America/Halifax",
+   "period": "standard time"
+  },
+  {
+   "offset": "-03:30",
+   "zone": "America/St_Johns",
+   "period": "standard time"
+  },
+  {
+   "offset": "-03:00",
+   "zone": "America/Sao_Paulo",
+   "period": "standard time"
+  },
+  {
+   "offset": "-02:30",
+   "zone": "America/St_Johns",
+   "period": "daylight saving time, in use every summer"
+  },
+  {
+   "offset": "-02:00",
+   "zone": "America/Noronha",
+   "period": "standard time"
+  },
+  {
+   "offset": "-01:00",
+   "zone": "Atlantic/Azores",
+   "period": "standard time"
+  },
+  {
+   "offset": "+00:00",
+   "zone": "Etc/UTC",
+   "period": "universal time"
+  },
+  {
+   "offset": "+01:00",
+   "zone": "Europe/Paris",
+   "period": "standard time"
+  },
+  {
+   "offset": "+02:00",
+   "zone": "Europe/Athens",
+   "period": "standard time"
+  },
+  {
+   "offset": "+03:00",
+   "zone": "Europe/Moscow",
+   "period": "standard time"
+  },
+  {
+   "offset": "+03:30",
+   "zone": "Asia/Tehran",
+   "period": "standard time"
+  },
+  {
+   "offset": "+04:00",
+   "zone": "Asia/Dubai",
+   "period": "standard time"
+  },
+  {
+   "offset": "+04:30",
+   "zone": "Asia/Kabul",
+   "period": "standard time"
+  },
+  {
+   "offset": "+05:00",
+   "zone": "Asia/Karachi",
+   "period": "standard time"
+  },
+  {
+   "offset": "+05:30",
+   "zone": "Asia/Kolkata",
+   "period": "standard time"
+  },
+  {
+   "offset": "+05:45",
+   "zone": "Asia/Kathmandu",
+   "period": "standard time, in use since 1986"
+  },
+  {
+   "offset": "+06:00",
+   "zone": "Asia/Dhaka",
+   "period": "standard time"
+  },
+  {
+   "offset": "+06:30",
+   "zone": "Asia/Yangon",
+   "period": "standard time"
+  },
+  {
+   "offset": "+07:00",
+   "zone": "Asia/Bangkok",
+   "period": "standard time"
+  },
+  {
+   "offset": "+08:00",
+   "zone": "Asia/Shanghai",
+   "period": "standard time"
+  },
+  {
+   "offset": "+08:30",
+   "zone": "Asia/Pyongyang",
+   "period": "standard time, 2015-08-15 to 2018-05-04"
+  },
+  {
+   "offset": "+08:45",
+   "zone": "Australia/Eucla",
+   "period": "standard time"
+  },
+  {
+   "offset": "+09:00",
+   "zone": "Asia/Tokyo",
+   "period": "standard time"
+  },
+  {
+   "offset": "+09:30",
+   "zone": "Australia/Darwin",
+   "period": "standard time"
+  },
+  {
+   "offset": "+09:45",
+   "zone": "Australia/Eucla",
+   "period": "daylight saving time, in use every summer"
+  },
+  {
+   "offset": "+10:00",
+   "zone": "Australia/Brisbane",
+   "period": "standard time"
+  },
+  {
+   "offset": "+10:30",
+   "zone": "Australia/Lord_Howe",
+   "period": "standard time"
+  },
+  {
+   "offset": "+11:00",
+   "zone": "Pacific/Noumea",
+   "period": "standard time"
+  },
+  {
+   "offset": "+11:30",
+   "zone": "Pacific/Norfolk",
+   "period": "standard time, 2015-10-04 to 2019-10-06"
+  },
+  {
+   "offset": "+12:00",
+   "zone": "Pacific/Auckland",
+   "period": "standard time"
+  },
+  {
+   "offset": "+12:45",
+   "zone": "Pacific/Chatham",
+   "period": "standard time"
+  },
+  {
+   "offset": "+13:00",
+   "zone": "Pacific/Tongatapu",
+   "period": "standard time"
+  },
+  {
+   "offset": "+13:45",
+   "zone": "Pacific/Chatham",
+   "period": "daylight saving time, in use every summer"
+  },
+  {
+   "offset": "+14:00",
+   "zone": "Pacific/Kiritimati",
+   "period": "standard time, in use since 1995"
+  }
+ ]
+}

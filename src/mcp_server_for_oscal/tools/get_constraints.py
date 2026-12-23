@@ -40,6 +40,7 @@ from mcp_server_for_oscal.tools.metaschema_index import (
     ModelScope,
     get_index,
 )
+from mcp_server_for_oscal.tools.nist_findings import attach
 from mcp_server_for_oscal.tools.provenance import paginate_with_origin
 from mcp_server_for_oscal.tools.utils import try_notify_client_error
 
@@ -232,4 +233,4 @@ def _constraint_item(match: Match, definition_name: str) -> dict:
     add_namespace_and_conditions(item, match.alternatives)
     if match.flag_definition is not None:
         item["flag-definition"] = match.flag_definition
-    return item
+    return attach(item, constraint.location.source_file, constraint.location.line)

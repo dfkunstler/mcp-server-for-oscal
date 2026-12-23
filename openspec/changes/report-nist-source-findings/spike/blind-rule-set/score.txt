@@ -1,0 +1,98 @@
+entry  kind                     found by                      
+D-001  corrects-defect          target-selects-nothing
+D-002  corrects-defect          predicate-path-selects-nothing
+D-003  corrects-defect          -
+D-004  corrects-defect          id-token-misspelled
+D-005  corrects-defect          literal-never-allowed
+D-006  corrects-defect          constraint-without-id, namespace-check-without-ns-flag
+D-007  corrects-defect          duplicate-constraint-id, key-includes-fragment-marker, reference-key-without-fragment-pattern
+D-008  restricts                -
+D-009  chooses-between-sources  property-missing-in-json
+D-010  chooses-between-sources  -
+D-011  restricts                -
+D-012  corrects-defect          date-pattern-accepts-invalid-year-format, date-pattern-rejects-valid-leap-day, date-pattern-rejects-valid-time-of-day, date-pattern-rejects-valid-timezone-offset-in-use, date-pattern-rejects-valid-timezone-offset-unused, date-pattern-rejects-valid-year-format, date-pattern-rejects-valid-year-range
+D-013  restricts                -
+D-014  fills-silence            -
+D-015  fills-silence            regex-anchoring-inconsistent
+D-016  fills-silence            -
+D-017  chooses-between-sources  -
+D-018  fills-silence            -
+D-019  fills-silence            -
+
+extra findings (not in ledger): 76
+   {"family": "F1", "rule": "required-missing-in-json", "explanation": "'type' is required in assembly:assessment-subject (min-occurs>=1 or required=yes) but not required in the JSON Schema.", "metaschem
+   {"family": "F1", "rule": "required-missing-in-json", "explanation": "'id' is required in assembly:parameter (min-occurs>=1 or required=yes) but not required in the JSON Schema.", "metaschema": {"modul
+   {"family": "F1", "rule": "required-missing-in-json", "explanation": "'type' is required in assembly:party (min-occurs>=1 or required=yes) but not required in the JSON Schema.", "metaschema": {"module"
+   {"family": "F1", "rule": "required-missing-in-json", "explanation": "'uuid' is required in assembly:party (min-occurs>=1 or required=yes) but not required in the JSON Schema.", "metaschema": {"module"
+   {"family": "F1", "rule": "required-missing-in-json", "explanation": "'href' is required in assembly:import (min-occurs>=1 or required=yes) but not required in the JSON Schema.", "metaschema": {"module
+   {"family": "F1", "rule": "required-missing-in-json", "explanation": "'param-id' is required in assembly:set-parameter (min-occurs>=1 or required=yes) but not required in the JSON Schema.", "metaschema
+   {"family": "F1", "rule": "metaschema-definition-unused", "explanation": "Global assembly:assessment-method is never referenced by any definition and is not a root, yet the JSON Schema still carries it
+   {"family": "F1", "rule": "metaschema-definition-unused", "explanation": "Global assembly:assessment-subject-placeholder is never referenced by any definition and is not a root, yet the JSON Schema sti
+   {"family": "F1", "rule": "metaschema-definition-unused", "explanation": "Global flag:match-pattern is never referenced by any definition and is not a root, and the JSON Schema has no definition for it
+   {"family": "F1", "rule": "metaschema-definition-unused", "explanation": "Global flag:match-with-child-controls is never referenced by any definition and is not a root, and the JSON Schema has no defin
+   {"family": "F2", "rule": "literal-never-allowed", "explanation": "Target 'prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='implementation-point']/@value' of allowed-values on assem
+   {"family": "F2", "rule": "literal-not-in-closed-lists", "explanation": "Target 'prop[@name='physical-location']' of index-has-key on assembly:defined-component compares ['property/@name'] to 'physical
+   {"family": "F2", "rule": "literal-never-allowed", "explanation": "Target 'prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='inherited-uuid']/@value' of matches on assembly:defined-c
+   {"family": "F2", "rule": "literal-not-in-closed-lists", "explanation": "Target 'prop[@name='physical-location']' of index-has-key on assembly:system-component compares ['property/@name'] to 'physical-
+   {"family": "F2", "rule": "key-field-multivalued", "explanation": "Key field 'party-uuid' of index-has-key on assembly:inventory-item selects a child that may occur more than once in ['responsible-part
+   {"family": "F2", "rule": "key-field-multivalued", "explanation": "Key field 'party-uuid' of index-has-key on assembly:action selects a child that may occur more than once in ['responsible-party'], so 
+   {"family": "F2", "rule": "key-field-multivalued", "explanation": "Key field 'party-uuid' of index-has-key on assembly:implemented-requirement selects a child that may occur more than once in ['respons
+   {"family": "F2", "rule": "index-duplicated-under-other-name", "explanation": "Index 'index-metadata-role-ids' on assembly:metadata has the same target and keys as ['index-metadata-role-id'].", "constr
+   {"family": "F2", "rule": "index-duplicated-under-other-name", "explanation": "Index 'index-metadata-role-id' on assembly:metadata has the same target and keys as ['index-metadata-role-ids'].", "constr
+   {"family": "F2", "rule": "duplicate-constraint-id", "explanation": "Constraint id 'oscal-risk-prop-name-values' is used by 2 different constraints (allowed-values on assembly:entry, allowed-values on 
+   {"family": "F2", "rule": "duplicate-constraint-id", "explanation": "Constraint id 'oscal-catalog-groups-controls-parts' is used by 2 different constraints (index on assembly:catalog, index-has-key on 
+   {"family": "F2", "rule": "duplicate-constraint-id", "explanation": "Constraint id 'oscal-index-metadata-location-uuid' is used by 3 different constraints (index on assembly:metadata, index-has-key on 
+   {"family": "F2", "rule": "duplicate-constraint-id", "explanation": "Constraint id 'oscal-component-inherited-uuid-value-datatype' is used by 2 different constraints (matches on assembly:defined-compon
+   {"family": "F2", "rule": "duplicate-constraint-id", "explanation": "Constraint id 'oscal-component-release-date-value-datatype' is used by 2 different constraints (matches on assembly:defined-componen
+   {"family": "F2", "rule": "duplicate-constraint-id", "explanation": "Constraint id 'oscal-index-metadata-role-id' is used by 2 different constraints (index on assembly:metadata, index-has-key on field:
+   {"family": "F2", "rule": "duplicate-constraint-id", "explanation": "Constraint id 'oscal-index-metadata-party-uuid' is used by 2 different constraints (index on assembly:metadata, index-has-key on fie
+   {"family": "F2", "rule": "duplicate-constraint-id", "explanation": "Constraint id 'oscal-index-metadata-party-organizations-uuid' is used by 2 different constraints (index on assembly:metadata, index-
+   {"family": "F2", "rule": "duplicate-constraint-id", "explanation": "Constraint id 'oscal-metadata-prop-name-values' is used by 2 different constraints (allowed-values on assembly:metadata, allowed-val
+   {"family": "F2", "rule": "duplicate-constraint-id", "explanation": "Constraint id 'oscal-metadata-link-rel-values' is used by 2 different constraints (allowed-values on assembly:metadata, allowed-valu
+   {"family": "F2", "rule": "duplicate-constraint-id", "explanation": "Constraint id 'oscal-system-characteristics-prop-name-values' is used by 2 different constraints (allowed-values on assembly:system-
+   {"family": "F2", "rule": "duplicate-constraint-id", "explanation": "Constraint id 'oscal-by-component-export-provided-uuid-index' is used by 2 different constraints (index on assembly:control-implemen
+   {"family": "F2", "rule": "constraint-without-id", "explanation": "allowed-values on flag:type with target '.' has no id, unlike the other constraints.", "constraint": {"module": "oscal-mapping-common"
+   {"family": "F2", "rule": "constraint-without-id", "explanation": "allowed-values on flag:subject with target '.' has no id, unlike the other constraints.", "constraint": {"module": "oscal-mapping-comm
+   {"family": "F2", "rule": "constraint-without-id", "explanation": "allowed-values on flag:predicate with target '.' has no id, unlike the other constraints.", "constraint": {"module": "oscal-mapping-co
+   {"family": "F2", "rule": "constraint-without-id", "explanation": "allowed-values on flag:category with target '.' has no id, unlike the other constraints.", "constraint": {"module": "oscal-mapping-com
+   {"family": "F2", "rule": "constraint-without-id", "explanation": "allowed-values on flag:matching-rationale with target '.' has no id, unlike the other constraints.", "constraint": {"module": "oscal-m
+   {"family": "F2", "rule": "constraint-without-id", "explanation": "allowed-values on flag:status with target '.' has no id, unlike the other constraints.", "constraint": {"module": "oscal-mapping-commo
+   {"family": "F2", "rule": "constraint-without-id", "explanation": "allowed-values on flag:method with target '.' has no id, unlike the other constraints.", "constraint": {"module": "oscal-mapping-commo
+   {"family": "F2", "rule": "constraint-without-id", "explanation": "allowed-values on flag:match-with-child-controls with target '.' has no id, unlike the other constraints.", "constraint": {"module": "
+   {"family": "F2", "rule": "id-token-misspelled", "explanation": "Constraint id 'oscal-assesment-part-objective-name' contains 'assesment', one edit away from 'assessment' used elsewhere.", "constraint"
+   {"family": "F2", "rule": "id-token-misspelled", "explanation": "Constraint id 'oscal-assesment-part-objective-method-value' contains 'assesment', one edit away from 'assessment' used elsewhere.", "con
+   {"family": "F2", "rule": "enum-duplicate", "explanation": "Enum value 'model' is listed 2 times in allowed-values oscal-component-prop-name.", "constraint": "oscal-component-prop-name", "metaschema": 
+   {"family": "F2", "rule": "enum-duplicate", "explanation": "Enum value 'model' is listed 2 times in allowed-values oscal-component-prop-name-values.", "constraint": "oscal-component-prop-name-values", 
+   {"family": "F2", "rule": "enum-duplicate", "explanation": "Enum value 'model' is listed 2 times in allowed-values oscal-implemented-component-prop-name-values.", "constraint": "oscal-implemented-compo
+   {"family": "F2", "rule": "enum-whitespace", "explanation": "Enum value ' ' has leading/trailing whitespace or is empty.", "constraint": "oscal-metadata-location-prop-type-values", "metaschema": {"modu
+   {"family": "F2", "rule": "enum-invalid-for-datatype", "explanation": "Enum value ' ' of oscal-metadata-location-prop-type-values is not a valid string, the datatype of target 'prop[has-oscal-namespace
+   {"family": "F2", "rule": "uniqueness-trivial", "explanation": "is-unique on assembly:resource targets 'base64', which selects at most one node per context, so uniqueness can never fail.", "constraint"
+   {"family": "F2", "rule": "matches-datatype-redundant", "explanation": "matches datatype 'uri-reference' on assembly:link repeats the declared datatype of its target, so it can never fail.", "constrain
+   {"family": "F2", "rule": "regex-ambiguous-hyphen", "explanation": "Regex '(?:[0-9a-zA-Z-._~/?!$&'()*+,;=:@]|%[0-9A-F][0-9A-F])+' has a '-' right after a range inside [0-9a-zA-Z-._~/?!$&'()*+,;=:@], wh
+   {"family": "F2", "rule": "matches-datatype-redundant", "explanation": "matches datatype 'uri-reference' on assembly:system-information repeats the declared datatype of its target, so it can never fail
+   {"family": "F2", "rule": "matches-datatype-redundant", "explanation": "matches datatype 'uri-reference' on assembly:diagram repeats the declared datatype of its target, so it can never fail.", "constr
+   {"family": "F2", "rule": "matches-datatype-redundant", "explanation": "matches datatype 'uri-reference' on assembly:leveraged-authorization repeats the declared datatype of its target, so it can never
+   {"family": "F2", "rule": "constraint-on-unreachable-definition", "explanation": "allowed-values is declared on flag:match-with-child-controls, which no document root reaches, so it is never evaluated.
+   {"family": "F2", "rule": "duplicate-constraint", "explanation": "is-unique on assembly:metadata with target 'document-id' is declared 2 times (oscal-unique-metadata-doc-id, oscal-metadata-unique-docum
+   {"family": "F2", "rule": "duplicate-constraint", "explanation": "is-unique on assembly:metadata with target 'document-id' is declared 2 times (oscal-unique-metadata-doc-id, oscal-metadata-unique-docum
+   {"family": "F2", "rule": "regex-anchoring-inconsistent", "explanation": "Regex '(?:[0-9a-zA-Z-._~/?!$&'()*+,;=:@]|%[0-9A-F][0-9A-F])+' is not anchored, unlike other matches regexes; under XSD/XPath wh
+   {"family": "F2", "rule": "regex-anchoring-inconsistent", "explanation": "Regex '^[0-9]{3}[0-9]{1,12}$' is anchored with ^...$, unlike other matches regexes; under XSD/XPath whole-value matching '^'/'$
+   {"family": "F2", "rule": "regex-anchoring-inconsistent", "explanation": "Regex '[A-Z]{2}' is not anchored, unlike other matches regexes; under XSD/XPath whole-value matching '^'/'$' are literal or red
+   {"family": "F2", "rule": "enum-defined-in-several-constraints", "explanation": "Value 'reference' for link/@rel is listed by 2 allowed-values constraints (oscal-control-link-rel-type, oscal-metadata-l
+   {"family": "F2", "rule": "enum-defined-in-several-constraints", "explanation": "Value 'reference' for link/@rel is listed by 2 allowed-values constraints (oscal-control-link-rel-type, oscal-metadata-l
+   {"family": "F2", "rule": "literal-case-variants", "explanation": "Expression 'prop[@name='status']/@value=('withdrawn','Withdrawn', 'reserved', 'superseded') or part[@name='statement']' compares again
+   {"family": "F2", "rule": "missing-peer-uniqueness-constraint", "explanation": "assembly:task has a repeatable 'responsible-role' child but no is-unique on 'responsible-role' by ['@role-id'], which 13 
+   {"family": "F2", "rule": "missing-peer-uniqueness-constraint", "explanation": "assembly:by-component has a repeatable 'responsible-role' child but no is-unique on 'responsible-role' by ['@role-id'], w
+   {"family": "F2", "rule": "missing-peer-uniqueness-constraint", "explanation": "assembly:mapping-provenance has a repeatable 'responsible-party' child but no is-unique on 'responsible-party' by ['@role
+   {"family": "F2", "rule": "missing-peer-uniqueness-constraint", "explanation": "assembly:action has a repeatable 'responsible-party' child but no is-unique on 'responsible-party' by ['@role-id'], which
+   {"family": "F3", "rule": "date-pattern-rejects-valid-leap-day", "explanation": "The XSD (pattern and built-in base type together) DateTimeDatatype rejects 29 February in leap years, e.g. 1904-02-29, 1
+   {"family": "F3", "rule": "date-pattern-rejects-valid-time-of-day", "explanation": "The XSD (pattern and built-in base type together) DateTimeDatatype rejects the XSD end-of-day time 24:00:00, e.g. 202
+   {"family": "F3", "rule": "date-pattern-rejects-valid-timezone-offset-in-use", "explanation": "The XSD (pattern and built-in base type together) DateTimeDatatype rejects UTC offsets that IANA time zone
+   {"family": "F3", "rule": "date-pattern-rejects-valid-timezone-offset-unused", "explanation": "The XSD (pattern and built-in base type together) DateTimeDatatype rejects XSD-valid UTC offsets that no c
+   {"family": "F3", "rule": "date-pattern-rejects-valid-year-format", "explanation": "The XSD (pattern and built-in base type together) DateTimeDatatype rejects valid years with more than four digits or 
+   {"family": "F3", "rule": "date-pattern-rejects-valid-year-range", "explanation": "The XSD (pattern and built-in base type together) DateTimeDatatype rejects real dates whose year is outside 1900-2999,
+   {"family": "F3", "rule": "date-pattern-rejects-valid-leap-day", "explanation": "The XSD (pattern and built-in base type together) DateWithTimezoneDatatype rejects 29 February in leap years, e.g. 1904-
+   {"family": "F3", "rule": "date-pattern-rejects-valid-timezone-offset-in-use", "explanation": "The XSD (pattern and built-in base type together) DateWithTimezoneDatatype rejects UTC offsets that IANA t
+   {"family": "F3", "rule": "date-pattern-rejects-valid-timezone-offset-unused", "explanation": "The XSD (pattern and built-in base type together) DateWithTimezoneDatatype rejects XSD-valid UTC offsets t
+   {"family": "F3", "rule": "date-pattern-rejects-valid-year-format", "explanation": "The XSD (pattern and built-in base type together) DateWithTimezoneDatatype rejects valid years with more than four di
+   {"family": "F3", "rule": "date-pattern-rejects-valid-year-range", "explanation": "The XSD (pattern and built-in base type together) DateWithTimezoneDatatype rejects real dates whose year is outside 19

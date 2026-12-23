@@ -63,7 +63,7 @@ SPECIFICATIONS_DIR: Final[Path] = PACKAGE_DIR / "oscal_specifications"
 DATATYPES_DIR: Final[Path] = PACKAGE_DIR / "oscal_datatypes"
 # Bundles whose files a Metaschema or specification result can cite, by bundle-relative
 # name. The names of their files are disjoint.
-SOURCE_FILE_BUNDLES: Final = (METASCHEMA_DIR, DATATYPES_DIR, SPECIFICATIONS_DIR)
+SOURCE_FILE_BUNDLES: Final = (METASCHEMA_DIR, DATATYPES_DIR, SPECIFICATIONS_DIR, SCHEMAS_DIR)
 
 PROVENANCE_NAME: Final = "provenance.json"
 BINDINGS_PACKAGE: Final = "oscal-bindings"
@@ -350,7 +350,17 @@ def documentation_origin(source: ContentSource | None, author: str | None) -> di
 
 
 def _cited_files(items: Iterable[Mapping[str, object]], keys: tuple[str, ...]) -> set[str]:
-    return {v for item in items for k in keys if isinstance(v := item.get(k), str)}
+    """The files that items cite by ``keys``, plus the sources of their ``nist-findings`` (#65)
+    when ``source-file`` is one of the keys."""
+    files = {v for item in items for k in keys if isinstance(v := item.get(k), str)}
+    if "source-file" in keys:
+        for item in items:
+            entries = item.get("nist-findings")
+            if isinstance(entries, list):
+                files.update(
+                    s["source-file"] for e in entries for s in e["sources"] if "source-file" in s
+                )
+    return files
 
 
 def paginate_with_origin(
@@ -361,14 +371,20 @@ def paginate_with_origin(
     truncatable: tuple[str, ...],
     file_keys: tuple[str, ...] = ("source-file",),
     origin_for: Callable[[Iterable[str]], dict] = metaschema_origin,
+    reserved_files: Iterable[str] = (),
+    reserved_size: int = 0,
 ) -> dict:
     """``paginate_within_budget`` plus a top-level ``origin`` for the files the page cites.
 
     The budget is reduced by the size of the origin for every file that any item cites, so
     the final page, whose origin cites only the files on the page, stays within
-    ``RESPONSE_BUDGET``.
+    ``RESPONSE_BUDGET``. A caller that adds page-level content after pagination (such as the
+    ``nist-findings`` of ``get_allowed_values``) passes the files that content may cite as
+    ``reserved_files`` and its worst-case serialized size as ``reserved_size``, and then
+    rebuilds ``origin`` itself.
     """
-    reserve = len(json.dumps({"origin": origin_for(_cited_files(items, file_keys))}))
+    cited = _cited_files(items, file_keys) | set(reserved_files)
+    reserve = reserved_size + len(json.dumps({"origin": origin_for(cited)}))
     page = paginate_within_budget(
         items, offset, limit, budget=RESPONSE_BUDGET - reserve, truncatable=truncatable
     )
