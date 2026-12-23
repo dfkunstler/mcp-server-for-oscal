@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -84,6 +85,42 @@ class TestGeneratedFilesAreCurrent:
         accepted.decision = "rejected"
         regenerated = serialize(findings_document(ctx, candidate_list, changed))
         assert regenerated != FINDINGS_FILE.read_text(encoding="utf-8")
+
+
+class TestLedgerIdsArePublished:
+    def test_a_finding_lists_the_ledger_ids_of_its_review(
+        self, ctx: Context, candidate_list: list[Candidate], reviews: list[Review]
+    ) -> None:
+        changed = copy.deepcopy(reviews)
+        accepted = next(r for r in changed if r.decision == "accepted")
+        accepted.ledger = ["D-003", "D-009"]
+        document = findings_document(ctx, candidate_list, changed)
+        finding = next(f for f in document["findings"] if f["key"] == accepted.key)
+        assert finding["ledger"] == ["D-003", "D-009"]
+
+    def test_a_finding_whose_review_has_no_ledger_ids_lists_none(
+        self, ctx: Context, candidate_list: list[Candidate], reviews: list[Review]
+    ) -> None:
+        changed = copy.deepcopy(reviews)
+        accepted = next(r for r in changed if r.decision == "accepted")
+        accepted.ledger = []
+        document = findings_document(ctx, candidate_list, changed)
+        finding = next(f for f in document["findings"] if f["key"] == accepted.key)
+        assert finding["ledger"] == []
+
+    def test_a_review_record_without_the_key_has_an_empty_list(self, tmp_path: Path) -> None:
+        path = tmp_path / "reviews.yaml"
+        path.write_text(
+            "reviews:\n"
+            "  - key: F1.a\n    digest: d\n    decision: accepted\n    reason: r\n"
+            "    class: defect\n"
+            "  - key: F1.b\n    digest: d\n    decision: accepted\n    reason: r\n"
+            "    class: defect\n    ledger: [D-003, D-009]\n",
+            encoding="utf-8",
+        )
+        first, second = load_reviews(path)
+        assert first.ledger == []
+        assert second.ledger == ["D-003", "D-009"]
 
 
 class TestEveryCandidateIsReviewed:

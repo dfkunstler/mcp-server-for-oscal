@@ -51,6 +51,8 @@ BASE_TOOL_NAMES = {
     "get_oscal_documentation",
     # Specification requirements (#66)
     "get_requirement",
+    # Evidence of NIST sources for one subject (#79)
+    "find_oscal_fact",
 }
 
 
@@ -62,8 +64,8 @@ class TestGetToolListUnit:
         tools = get_tool_list()
         tool_names = {t.__name__ for t in tools}
         assert tool_names == BASE_TOOL_NAMES
-        # 20 registry tools; the server adds `about` for 21.
-        assert len(tools) == len(BASE_TOOL_NAMES) == 20
+        # 21 registry tools; the server adds `about` for 22.
+        assert len(tools) == len(BASE_TOOL_NAMES) == 21
 
     def test_excludes_about(self):
         """get_tool_list() never includes the 'about' tool."""
@@ -206,13 +208,15 @@ class TestExistingToolsKept:
         # Guards the snapshot itself: the tools added since main are get_oscal_documentation
         # and the three Generic_Tools; the snapshot holds the retained tools plus `about`.
         assert set(PRE_FEATURE_TOOLS) == (
-            BASE_TOOL_NAMES - GENERIC_TOOLS - {"get_oscal_documentation", "get_requirement"}
+            BASE_TOOL_NAMES
+            - GENERIC_TOOLS
+            - {"get_oscal_documentation", "get_requirement", "find_oscal_fact"}
         ) | {"about"}
 
     def test_server_lists_registry_plus_about(self, live_tools):
-        # 20 registry tools plus the server-only `about`.
+        # 21 registry tools plus the server-only `about`.
         assert set(live_tools) == BASE_TOOL_NAMES | {"about"}
-        assert len(live_tools) == 21
+        assert len(live_tools) == 22
 
     @pytest.mark.parametrize("name", sorted(PRE_FEATURE_TOOLS))
     def test_tool_and_params_still_present(self, live_tools, name):

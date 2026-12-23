@@ -85,19 +85,24 @@ class Finding:
     subjects: tuple[tuple[str, int], ...]  # (bundle-relative source file, line)
     sources: tuple[dict[str, Any], ...]
     upstream: str | None = None
+    ledger: tuple[str, ...] = ()  # ids of the departures ledger entries the finding covers
 
     @property
     def cited_files(self) -> tuple[str, ...]:
         """Every file the finding cites, in order, once each."""
         return tuple(dict.fromkeys(s["source-file"] for s in self.sources))
 
-    def entry(self) -> dict[str, Any]:
+    def entry(self, *, detail: bool = False) -> dict[str, Any]:
         """The ``nist-findings`` entry of a tool result.
 
         Metaschema and XSD sources are named by file and line (``get_metaschema_source`` reads
         them) without a quote. A JSON Schema source is named by file and pointers, with its
         bounded quote, because no tool reads a JSON pointer. The author is the server's own
         analysis, never ``nist``. Only bundle-relative names appear (no filesystem path).
+
+        With ``detail`` (``find_oscal_fact``, #79) a Metaschema or XSD source also carries its
+        quote, the verbatim source line, and the entry lists the ledger entry ids the finding
+        covers when it has any.
         """
         sources: list[dict[str, Any]] = []
         for source in self.sources:
@@ -107,6 +112,8 @@ class Finding:
                 item["quote"] = source["quote"]
             else:
                 item["line"] = source["line"]
+                if detail:
+                    item["quote"] = source["quote"]
             sources.append(item)
         out: dict[str, Any] = {
             "key": self.key,
@@ -116,6 +123,8 @@ class Finding:
         }
         if self.upstream:
             out["upstream"] = self.upstream
+        if detail and self.ledger:
+            out["ledger"] = list(self.ledger)
         out["sources"] = sources
         return out
 
@@ -130,6 +139,13 @@ class FindingsIndex:
             for subject in finding.subjects:
                 by_subject.setdefault(subject, []).append(finding)
         self._by_subject = {k: tuple(v) for k, v in by_subject.items()}
+        # Findings by each Metaschema or XSD source line they cite (a JSON source has no line).
+        by_line: dict[tuple[str, int], list[Finding]] = {}
+        for finding in findings:
+            for source in finding.sources:
+                if "line" in source:
+                    by_line.setdefault((source["source-file"], source["line"]), []).append(finding)
+        self._by_line = {k: tuple(v) for k, v in by_line.items()}
 
     @classmethod
     def from_document(cls, document: dict[str, Any]) -> FindingsIndex:
@@ -141,6 +157,7 @@ class FindingsIndex:
                 subjects=tuple((s["source-file"], s["line"]) for s in f["subjects"]),
                 sources=tuple(f["sources"]),
                 upstream=f.get("upstream"),
+                ledger=tuple(f.get("ledger", ())),
             )
             for f in document.get("findings", [])
         )
@@ -159,6 +176,17 @@ class FindingsIndex:
         return tuple(
             f for f in self._by_subject.get((source_file, line), ()) if f.cls in REPORTED_CLASSES
         )
+
+    def covering(self, source_file: str, line: int) -> tuple[Finding, ...]:
+        """The findings of every class that cover this file and line (#79).
+
+        A finding covers a place when the place is one of its subjects, or one of its Metaschema
+        or XSD sources: a finding about an assembly names a flag it describes as a source, so a
+        lookup of that flag finds it. Each finding appears once, in the order of the bundle.
+        """
+        place = (source_file, line)
+        found = (*self._by_subject.get(place, ()), *self._by_line.get(place, ()))
+        return tuple(f for f in self._findings if f in found)
 
     def entries_for(self, source_file: str, line: int) -> list[dict[str, Any]]:
         """The ``nist-findings`` entries of a subject; empty when it has no finding."""

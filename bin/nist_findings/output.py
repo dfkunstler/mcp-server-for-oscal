@@ -21,8 +21,6 @@ from bin.nist_findings.keys import (
     CLASSES,
     DATATYPES_FILE,
     Candidate,
-    project,
-    resolve_pointer,
 )
 from bin.nist_findings.rules import (
     SCHEMA_DIR,
@@ -32,6 +30,7 @@ from bin.nist_findings.rules import (
     run_f3,
     run_f4,
 )
+from mcp_server_for_oscal.tools.json_schema_index import project, resolve_pointer
 from mcp_server_for_oscal.tools.utils import oscal_version_from_schema
 
 if TYPE_CHECKING:
@@ -105,6 +104,7 @@ class Review:
     reason: str
     cls: str | None = None
     upstream: str | None = None
+    ledger: list[str] = field(default_factory=list)  # departures ledger entry ids it covers
 
 
 @dataclass(slots=True)
@@ -134,6 +134,7 @@ def load_reviews(path: Path = REVIEWS_FILE) -> list[Review]:
                 reason=str(record.get("reason", "")).strip(),
                 cls=record.get("class"),
                 upstream=record.get("upstream"),
+                ledger=[str(entry) for entry in record.get("ledger") or []],
             )
         )
     return out
@@ -182,6 +183,7 @@ def findings_document(
             "summary": candidate.summary,
             "subjects": [s.as_dict() for s in candidate.subjects],
             "sources": [s.as_dict() for s in candidate.sources],
+            "ledger": list(review.ledger),
         }
         if candidate.witnesses:
             entry["witnesses"] = candidate.witnesses

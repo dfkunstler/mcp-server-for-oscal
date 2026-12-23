@@ -29,19 +29,23 @@ from bin.nist_findings.keys import (
     datatype_candidate_key,
     line_quote,
     model_candidate_key,
-    pointer_token,
-    project,
-    resolve_pointer,
 )
 from bin.nist_findings.walker import (
     SELF_STEPS,
-    Graph,
     nodes_for_condition,
     predicate_flags,
     walk,
 )
 from mcp_server_for_oscal.tools import safe_xml
+from mcp_server_for_oscal.tools.json_schema_index import (
+    JsonShapes,
+    json_child_name,
+    pointer_token,
+    project,
+    resolve_pointer,
+)
 from mcp_server_for_oscal.tools.metaschema_index import MetaschemaIndex, get_index
+from mcp_server_for_oscal.tools.model_graph import Graph
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -150,100 +154,6 @@ class Context:
 # F1: Metaschema structure against the JSON Schema
 # ------------------------------------------------------------------------------------------
 
-JsonNode = tuple[dict[str, Any], str]  # (node, pointer)
-
-
-class JsonShapes:
-    """The object shapes of the complete JSON Schema, found from Metaschema definitions."""
-
-    def __init__(self, ctx: Context) -> None:
-        self.ctx = ctx
-        self._cache: dict[Any, list[JsonNode]] = {}
-
-    def deref(self, node: Any, pointer: str) -> tuple[Any, str]:
-        seen = 0
-        while isinstance(node, dict) and "$ref" in node and seen < 20:
-            ref = node["$ref"]
-            name = ref.removeprefix("#/definitions/")
-            if not ref.startswith("#/definitions/") or name not in self.ctx.json_defs:
-                break
-            node, pointer = self.ctx.json_defs[name], f"#/definitions/{pointer_token(name)}"
-            seen += 1
-        return node, pointer
-
-    def branches(self, node: Any, pointer: str) -> list[JsonNode]:
-        """``node`` and every node below it through ``$ref``, ``anyOf``, ``oneOf``, ``allOf``."""
-        node, pointer = self.deref(node, pointer)
-        if not isinstance(node, dict):
-            return []
-        out: list[JsonNode] = [(node, pointer)]
-        for keyword in ("anyOf", "oneOf", "allOf"):
-            for i, branch in enumerate(node.get(keyword, [])):
-                out.extend(self.branches(branch, f"{pointer}/{keyword}/{i}"))
-        return out
-
-    def objects(self, node: Any, pointer: str) -> list[JsonNode]:
-        """The branches that describe an object."""
-        return [
-            (b, p)
-            for b, p in self.branches(node, pointer)
-            if "properties" in b or b.get("type") == "object"
-        ]
-
-    def variants(self, objs: list[JsonNode]) -> list[JsonNode]:
-        """The leaf object shapes: the objects that no other listed object contains."""
-        return [(b, p) for b, p in objs if not any(k in b for k in ("anyOf", "oneOf", "allOf"))]
-
-    def for_definition(self, definition: Definition) -> list[JsonNode]:
-        key = definition.key
-        if key in self._cache:
-            return self._cache[key]
-        self._cache[key] = []  # guards recursion
-        found: list[JsonNode] = []
-        if definition.scope == "global" and definition.parent is None:
-            name = f"oscal-complete-{self.ctx.names.short(key.module)}:{key.name}"
-            node = self.ctx.json_defs.get(name)
-            if node is not None:
-                found = self.objects(node, f"#/definitions/{pointer_token(name)}")
-        elif definition.parent is not None:
-            parent = self.ctx.graph.by_key.get(definition.parent)
-            if parent is not None:
-                found = self._from_parent(parent, definition)
-        self._cache[key] = found
-        return found
-
-    def _from_parent(self, parent: Definition, definition: Definition) -> list[JsonNode]:
-        slot = next((c for c in parent.model_children if c.inline == definition.key), None)
-        if slot is None:
-            return []
-        member = json_child_name(self.ctx.graph, slot)
-        found: list[JsonNode] = []
-        for pnode, pptr in self.variants(self.for_definition(parent)) or self.for_definition(
-            parent
-        ):
-            prop = pnode.get("properties", {}).get(member)
-            if prop is None:
-                continue
-            base = f"{pptr}/properties/{pointer_token(member)}"
-            options = [(prop, base)]
-            for b, bp in self.branches(prop, base):
-                if isinstance(b.get("items"), dict):
-                    options.append((b["items"], f"{bp}/items"))
-            for node, ptr in options:
-                objs = self.objects(node, ptr)
-                if objs:
-                    found.extend(objs)
-                    break
-        return found
-
-
-def json_child_name(graph: Graph, child: ModelChild) -> str:
-    """The JSON member a model child becomes: its group-as name, else its element name."""
-    if child.group_as:
-        return child.group_as
-    return graph.xml_name(child)
-
-
 def expected_members(graph: Graph, definition: Definition) -> tuple[set[str], set[str]]:
     flags = {f.effective_name for f in definition.flags}
     kids = {json_child_name(graph, c) for c in definition.model_children}
@@ -263,7 +173,7 @@ def required_members(graph: Graph, definition: Definition) -> set[str]:
 
 
 def run_f1(ctx: Context) -> Iterator[Candidate]:
-    shapes = JsonShapes(ctx)
+    shapes = JsonShapes(ctx.graph, ctx.json_defs, ctx.names.short)
     graph = ctx.graph
     for definition in graph.definitions():
         if definition.key.kind == "flag":

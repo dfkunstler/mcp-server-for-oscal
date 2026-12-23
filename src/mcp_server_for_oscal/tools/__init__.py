@@ -12,6 +12,7 @@ def get_tool_list() -> list[Callable]:
 
     Excludes the `about` tool (MCP-server-only).
     """
+    from mcp_server_for_oscal.tools.find_oscal_fact import find_oscal_fact
     from mcp_server_for_oscal.tools.find_references_to import find_references_to
     from mcp_server_for_oscal.tools.get_allowed_values import get_allowed_values
     from mcp_server_for_oscal.tools.get_constraints import get_constraints
@@ -64,6 +65,8 @@ def get_tool_list() -> list[Callable]:
         query_oscal_documentation,
     )
 
-    tools.extend([query_oscal_documentation, get_oscal_documentation, get_requirement])
+    tools.extend(
+        [query_oscal_documentation, get_oscal_documentation, get_requirement, find_oscal_fact]
+    )
 
     return tools

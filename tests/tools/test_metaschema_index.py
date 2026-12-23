@@ -2231,3 +2231,34 @@ class TestErrorDisclosureProperty:
                 bundle = [m for m in messages if m.startswith(_BUNDLE_PREFIX)]
                 assert bundle
                 assert all(f"{e.module}: " in m for m in bundle for e in errors), bundle
+
+
+class TestMarkupLine:
+    """``Markup.line`` and ``Markup.source_file`` name where the wrapper element starts (#79)."""
+
+    def test_the_description_line_of_combine_holds_the_start_of_its_text(self) -> None:
+        index = mi.get_index()
+        (combine,) = [
+            d
+            for d in index.all_modules().definitions("combine")
+            if d.key.module == "oscal_profile_metaschema.xml"
+        ]
+        assert combine.description is not None
+        line = index.source_lines(combine.description.source_file)[combine.description.line - 1]
+        assert combine.description.plain().startswith("A Combine element defines")
+        assert "<description>A Combine element defines" in line
+
+    def test_every_description_line_holds_its_wrapper_tag(self) -> None:
+        index = mi.get_index()
+        scope = index.all_modules()
+        checked = 0
+        for name in scope.definition_names():
+            for definition in scope.definitions(name):
+                markup = definition.description
+                if markup is None:
+                    continue
+                line = index.source_lines(markup.source_file)[markup.line - 1]
+                # The wrapper element of a description starts on its own line
+                assert "<description" in line or "&" in line, (name, markup.line)
+                checked += 1
+        assert checked > 100

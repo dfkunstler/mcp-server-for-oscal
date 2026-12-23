@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from bin.nist_findings.walker import Graph, predicate_flags, unparsed_targets, walk
+from bin.nist_findings.walker import predicate_flags, unparsed_targets, walk
 from mcp_server_for_oscal.tools.metaschema_index import get_index
+from mcp_server_for_oscal.tools.model_graph import Graph
 
 # Not an OSCAL value: the number of target alternatives the walker cannot parse on the bundled
 # release. Any change must be explained, never absorbed.

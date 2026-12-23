@@ -11,22 +11,21 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
-if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable
+from mcp_server_for_oscal.tools.json_schema_index import module_short_name
 
-    from bin.nist_findings.walker import Graph
+if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from mcp_server_for_oscal.tools.metaschema_index import Constraint, Definition
+    from mcp_server_for_oscal.tools.model_graph import Graph
 
 CLASSES: Final = ("disagreement", "defect", "restriction", "ambiguity")
 
 JSON_SCHEMA_FILE: Final = "oscal_complete_schema.json"
 DATATYPES_FILE: Final = "metaschema-datatypes.xsd"
-
-_SHORT_NAME: Final = re.compile(r"<short-name>\s*([^<\s]+)\s*</short-name>")
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,9 +124,7 @@ class Names:
     def short(self, module: str) -> str:
         found = self._short.get(module)
         if found is None:
-            text = "".join(self._lines(module))
-            match = _SHORT_NAME.search(text)
-            found = match.group(1) if match else module.removesuffix("_metaschema.xml")
+            found = module_short_name(module, self._lines(module))
             self._short[module] = found
         return found
 
@@ -172,41 +169,3 @@ def model_candidate_key(family_rule: str, model: str) -> str:
 def line_quote(lines: Collection[str], line: int) -> str:
     """The text of one 1-based line, without its line end and surrounding white space."""
     return list(lines)[line - 1].strip()
-
-
-def project(value: Any, keep: Iterable[str] = ()) -> Any:
-    """Shallow projection of a JSON value (design decision 8).
-
-    The members of an object are kept in file order. A scalar member is kept. A nested object
-    or array becomes ``{...}`` or ``[...]``, unless its key is in ``keep``, which keeps it in
-    full. An array at the top is projected item by item in the same way.
-    """
-    keep_set = frozenset(keep)
-    if isinstance(value, dict):
-        return {
-            k: v if (not isinstance(v, dict | list) or k in keep_set) else _elide(v)
-            for k, v in value.items()
-        }
-    if isinstance(value, list):
-        return [v if not isinstance(v, dict | list) else _elide(v) for v in value]
-    return value
-
-
-def _elide(value: Any) -> str:
-    return "{...}" if isinstance(value, dict) else "[...]"
-
-
-def resolve_pointer(document: Any, pointer: str) -> Any:
-    """Resolve a ``#/a/b/0`` pointer in a parsed JSON document. Raises ``KeyError`` if absent."""
-    if not pointer.startswith("#/"):
-        raise KeyError(pointer)
-    node = document
-    for raw in pointer[2:].split("/"):
-        token = raw.replace("~1", "/").replace("~0", "~")
-        node = node[int(token)] if isinstance(node, list) else node[token]
-    return node
-
-
-def pointer_token(name: str) -> str:
-    """Escape one object key for use in a JSON pointer."""
-    return name.replace("~", "~0").replace("/", "~1")

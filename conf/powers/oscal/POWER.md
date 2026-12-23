@@ -53,6 +53,7 @@ OSCAL (Open Security Controls Assessment Language) is a set of framework-agnosti
 | `get_definition` | Read a bundled OSCAL Metaschema definition (assembly, field, or flag) by name with its formal name, description, remarks, flags, model children, and constraint summaries, optionally scoped to a model or kind, with source file and line; or a datatype (e.g. `token`) with its XSD patterns and description (paginated) |
 | `get_metaschema_source` | Read a line range of a bundled NIST source file verbatim (Metaschema module, datatypes XSD, profile resolution specification, or NIST test file), to check a source file and line reported by another tool; call without a file to list the bundled files (paged by line range) |
 | `get_requirement` | Get a profile resolution specification requirement by id (e.g. `req-merge-flat`) with its statement, section, source line, and the NIST tests that bear on it, each labeled by kind |
+| `find_oscal_fact` | Find what the bundled NIST sources say about one subject (a definition, datatype, constraint id, or requirement id) in tier order, with the tiers not read and a verdict that covers conflicts only |
 | `list_oscal_resources` | Browse curated OSCAL community resources, tools, and educational content |
 | `validate_oscal_content` | Validate OSCAL JSON content through a 4-level pipeline (well-formedness, JSON Schema, OSCAL model, OSCAL constraints) |
 | `validate_oscal_file` | Validate an OSCAL JSON file (local or remote URI) through the same 4-level pipeline |

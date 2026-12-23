@@ -35,7 +35,7 @@ A `get_allowed_values` page SHALL carry one `nist-findings` list with each findi
 - **THEN** the page lists the finding once, and no item carries it
 
 ### Requirement: Reported classes
-The tools SHALL report findings of class `disagreement` and `defect`, and accepted findings of class `ambiguity`. They SHALL NOT report findings of class `restriction`.
+The Metaschema tools `get_definition`, `get_constraints` and `get_allowed_values` SHALL report findings of class `disagreement` and `defect`, and accepted findings of class `ambiguity`. They SHALL NOT report findings of class `restriction`.
 
 #### Scenario: Restriction not reported
 - **GIVEN** an accepted `restriction` finding on `DateTimeWithTimezoneDatatype` (the year range)

@@ -29,7 +29,7 @@ from mcp_server_for_oscal.tools.datatype_index import (
 )
 from mcp_server_for_oscal.tools.get_definition import get_definition
 from mcp_server_for_oscal.tools.get_metaschema_source import get_metaschema_source
-from mcp_server_for_oscal.tools.get_requirement import get_requirement
+from mcp_server_for_oscal.tools.get_requirement import get_requirement, requirement_tests
 from mcp_server_for_oscal.tools.oscal_store import ContentSource
 from mcp_server_for_oscal.tools.provenance import (
     VERSION_NONE,
@@ -159,6 +159,36 @@ class TestSpecificationIndex:
         assert _spec_index().search("zzzz-not-in-the-spec") == []
         assert _spec_index().search("") == []
 
+    def test_mentions_matches_whole_words_only(self):
+        index = _spec_index()
+        mentioned = {r.id for r in index.mentions("uri")}
+        assert {"req-uri-resolve", "req-uri-base"} <= mentioned
+        # `search` finds `uri` inside another word, such as `security`, so it finds more.
+        substring_only = {r.id for r in index.search("uri")} - mentioned
+        assert substring_only
+        for req_id in substring_only:
+            req = index.requirement(req_id)
+            assert req is not None
+            assert not re.search(r"(?<![A-Za-z0-9-])uri(?![A-Za-z0-9-])", req.statement, re.I)
+
+    def test_mentions_matches_a_hyphenated_id_as_one_word(self):
+        index = _spec_index()
+        assert [r.id for r in index.mentions("req-merge-flat")] == ["req-merge-flat"]
+        # `merge-flat` is the tail of a hyphenated word, not a word of its own.
+        assert index.mentions("merge-flat") == []
+
+    def test_mentions_ignores_case_and_keeps_document_order(self):
+        index = _spec_index()
+        assert index.mentions("URI") == index.mentions("uri")
+        ids = [r.id for r in index.mentions("merge")]
+        assert ids == [i for i in index.requirement_ids() if i in set(ids)]
+
+    def test_mentions_of_nothing_is_empty(self):
+        index = _spec_index()
+        assert index.mentions("") == []
+        assert index.mentions("   ") == []
+        assert index.mentions("zzzz-not-in-the-spec") == []
+
     def test_test_bindings_point_into_the_bundle(self):
         index = _spec_index()
         files = set(index.source_files())
@@ -222,6 +252,16 @@ class TestGetRequirement:
         for name, entry in origin["files"].items():
             assert entry == {"path": prov["files"][name], "sha256": sha256_of(SPEC_DIR / name)}
 
+    def test_the_shared_builder_gives_the_tests_and_cited_files_of_the_result(self):
+        index = _spec_index()
+        req = index.requirement("req-uri-resolve")
+        assert req is not None
+        tests, cited = requirement_tests(index, req)
+        result = get_requirement(requirement_id="req-uri-resolve")
+        assert tests == result["tests"]
+        assert cited == set(result["origin"]["files"])
+        assert si.SPEC_FILE in cited
+
     def test_pending_tests_are_labeled(self):
         tests = get_requirement(requirement_id="req-internal-resolve3")["tests"]
         assert tests == [
@@ -267,6 +307,37 @@ class TestDatatypes:
     )
     def test_key(self, name: str, key: str):
         assert datatype_key(name) == key
+
+    def test_each_uri_pattern_line_holds_its_pattern_value(self):
+        index = get_datatype_index()
+        (uri,) = index.find("URIDatatype")
+        lines = index.source_lines()
+        assert uri.patterns
+        for pattern in uri.patterns:
+            assert pattern.line > uri.line
+            assert pattern.value in lines[pattern.line - 1]
+            assert "<xs:pattern" in lines[pattern.line - 1]
+
+    def test_the_uri_description_line_holds_its_text(self):
+        index = get_datatype_index()
+        (uri,) = index.find("URIDatatype")
+        assert uri.description_line is not None
+        line = index.source_lines()[uri.description_line - 1]
+        assert uri.description in line
+        assert "<xs:documentation" in line
+        assert uri.line < uri.description_line < uri.patterns[0].line
+
+    def test_every_pattern_and_description_line_is_an_xsd_element(self):
+        index = get_datatype_index()
+        lines = index.source_lines()
+        for name in index.names():
+            for datatype in index.find(name):
+                if datatype.description_line is not None:
+                    assert "<xs:documentation" in lines[datatype.description_line - 1], name
+                else:
+                    assert datatype.description == "", name
+                for pattern in datatype.patterns:
+                    assert "<xs:pattern" in lines[pattern.line - 1], name
 
     def test_every_datatype_line_holds_its_name(self):
         index = get_datatype_index()

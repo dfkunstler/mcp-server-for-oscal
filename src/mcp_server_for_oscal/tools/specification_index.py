@@ -21,6 +21,7 @@ they carry different weight (``EVIDENCE``):
 from __future__ import annotations
 
 import json
+import re
 import threading
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -258,6 +259,24 @@ class SpecificationIndex:
                 partial.append((-sum(term in req_id for term in terms), position, req))
         partial.sort(key=lambda entry: entry[:2])
         return exact + [req for _, _, req in partial]
+
+    def mentions(self, term: str) -> list[Requirement]:
+        """Return the requirements whose id or statement contains ``term`` as a whole word.
+
+        The match ignores case. A word ends at a character that is not a letter, a digit, or a
+        hyphen, so ``uri`` does not match ``security`` or the id ``req-uri-resolve``, and the
+        term ``req-merge-flat`` matches that id. The requirements are in document order. Unlike
+        ``search``, a term never matches inside another word.
+        """
+        words = term.strip()
+        if not words:
+            return []
+        pattern = re.compile(rf"(?<![^\W_])(?<!-){re.escape(words)}(?![^\W_])(?!-)", re.IGNORECASE)
+        return [
+            req
+            for req in self._requirements.values()
+            if pattern.search(req.id) or pattern.search(req.statement)
+        ]
 
     # -- files -------------------------------------------------------------------------
 
