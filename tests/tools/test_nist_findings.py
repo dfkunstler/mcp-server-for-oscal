@@ -8,7 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from mcp_server_for_oscal.tools.nist_findings import verify_findings_digests
+from mcp_server_for_oscal.tools.nist_findings import (
+    FINDINGS_DIR,
+    FINDINGS_FILE,
+    FindingsIndex,
+    verify_findings_digests,
+)
 from mcp_server_for_oscal.tools.utils import write_manifest
 
 
@@ -305,3 +310,115 @@ def test_pages_with_findings_stay_within_the_budget_and_keep_quotes_whole():
         quoted = [s["quote"] for s in entry["sources"] if "pointers" in s]
         original = [s["quote"] for s in expected[entry["key"]].sources if "pointers" in s]
         assert quoted == original
+
+
+COMBINE_KEY = "F1.member-missing-in-json:oscal-profile/assembly:merge/assembly:combine/method"
+
+
+class TestLedgerIds:
+    def test_the_loaded_combine_finding_has_its_ledger_ids(self) -> None:
+        index = FindingsIndex.load(FINDINGS_DIR / FINDINGS_FILE)
+        combine = next(f for f in index.all_findings() if f.key == COMBINE_KEY)
+        assert combine.ledger == ("D-003", "D-009")
+
+    def test_a_finding_without_ledger_ids_has_none(self) -> None:
+        index = FindingsIndex.from_document(
+            {
+                "findings": [
+                    {
+                        "key": "F1.x",
+                        "class": "defect",
+                        "summary": "s",
+                        "subjects": [],
+                        "sources": [],
+                    }
+                ]
+            }
+        )
+        assert index.all_findings()[0].ledger == ()
+
+
+def _bundled_index() -> FindingsIndex:
+    return FindingsIndex.load(FINDINGS_DIR / FINDINGS_FILE)
+
+
+def _bundled_finding(index: FindingsIndex, key: str):
+    return next(f for f in index.all_findings() if f.key == key)
+
+
+class TestEntryDetail:
+    def test_the_default_entry_has_no_line_quote_and_no_ledger(self) -> None:
+        entry = _bundled_finding(_bundled_index(), COMBINE_KEY).entry()
+        assert "ledger" not in entry
+        line_sources = [s for s in entry["sources"] if "line" in s]
+        assert line_sources
+        assert all("quote" not in s for s in line_sources)
+
+    def test_detail_adds_the_verbatim_line_quote_and_the_ledger_ids(self) -> None:
+        finding = _bundled_finding(_bundled_index(), COMBINE_KEY)
+        entry = finding.entry(detail=True)
+        assert entry["ledger"] == ["D-003", "D-009"]
+        flag = next(s for s in entry["sources"] if "line" in s)
+        assert flag["quote"] == '<define-flag name="method" as-type="string">'
+
+    def test_detail_leaves_the_other_keys_of_the_entry_as_they_are(self) -> None:
+        finding = _bundled_finding(_bundled_index(), COMBINE_KEY)
+        plain, detailed = finding.entry(), finding.entry(detail=True)
+        for key in ("key", "class", "summary", "author"):
+            assert plain[key] == detailed[key]
+        json_plain = next(s for s in plain["sources"] if "pointers" in s)
+        json_detailed = next(s for s in detailed["sources"] if "pointers" in s)
+        assert json_plain == json_detailed
+
+    def test_a_finding_without_ledger_ids_has_no_ledger_key_even_with_detail(self) -> None:
+        finding = next(f for f in _bundled_index().all_findings() if not f.ledger)
+        assert "ledger" not in finding.entry(detail=True)
+
+
+class TestCovering:
+    def test_the_default_lookup_is_unchanged(self) -> None:
+        index = _bundled_index()
+        subject = ("oscal_profile_metaschema.xml", 113)
+        assert [f.key for f in index.for_subject(*subject)] == [COMBINE_KEY]
+        assert index.entries_for(*subject) == [_bundled_finding(index, COMBINE_KEY).entry()]
+
+    def test_the_line_of_the_method_flag_finds_the_combine_bundled_finding(self) -> None:
+        index = _bundled_index()
+        flag = ("oscal_profile_metaschema.xml", 116)
+        assert index.for_subject(*flag) == ()
+        assert [f.key for f in index.covering(*flag)] == [COMBINE_KEY]
+
+    def test_the_assembly_line_still_finds_it_once(self) -> None:
+        index = _bundled_index()
+        assert [f.key for f in index.covering("oscal_profile_metaschema.xml", 113)] == [COMBINE_KEY]
+
+    def test_every_class_is_returned_including_restriction(self) -> None:
+        index = _bundled_index()
+        restriction = next(f for f in index.all_findings() if f.cls == "restriction")
+        subject = restriction.subjects[0]
+        assert restriction not in index.for_subject(*subject)
+        assert restriction in index.covering(*subject)
+
+    def test_a_xsd_pattern_line_finds_the_finding_that_cites_it(self) -> None:
+        index = _bundled_index()
+        found = index.covering("metaschema-datatypes.xsd", 56)
+        assert {f.key for f in found} >= {"F3.time-24-rejected:datatype:DateTimeWithTimezoneDatatype/xsd"}
+
+    def test_a_place_without_a_finding_has_none(self) -> None:
+        assert _bundled_index().covering("oscal_profile_metaschema.xml", 1) == ()
+        assert _bundled_index().covering("nowhere.xml", 5) == ()
+
+    def test_a_finding_that_is_both_subject_and_source_appears_once(self) -> None:
+        document = {
+            "findings": [
+                {
+                    "key": "F1.x",
+                    "class": "defect",
+                    "summary": "s",
+                    "subjects": [{"source-file": "a.xml", "line": 3}],
+                    "sources": [{"source-file": "a.xml", "role": "r", "line": 3, "quote": "q"}],
+                }
+            ]
+        }
+        index = FindingsIndex.from_document(document)
+        assert [f.key for f in index.covering("a.xml", 3)] == ["F1.x"]

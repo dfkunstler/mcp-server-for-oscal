@@ -249,6 +249,16 @@ class Markup:
 
     node: _Node
 
+    @property
+    def source_file(self) -> str:
+        """Bundle-relative name of the file that holds the wrapper element."""
+        return self.node.source_file
+
+    @property
+    def line(self) -> int:
+        """1-based line where the wrapper element starts. The text may continue on later lines."""
+        return self.node.line
+
     def plain(self) -> str:
         """Inline rendering (Requirement 6.7): Markdown inline markup, whitespace collapsed.
 

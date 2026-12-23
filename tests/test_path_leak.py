@@ -246,6 +246,15 @@ CALLS: dict[str, tuple[Call, ...]] = {
         Call(_fixed(requirement_id=UNKNOWN_NAME), "unknown"),
         Call(lambda f: {"requirement_id": str(f.root / "x.xml")}, "unknown"),
     ),
+    "find_oscal_fact": (
+        Call(_fixed(subject="combine", model="profile"), "ok"),
+        Call(_fixed(subject="URIDatatype"), "ok"),
+        Call(_fixed(subject="oscal-component-inherited-uuid-value-datatype"), "ok"),
+        Call(_fixed(subject="req-merge-flat"), "ok"),
+        Call(_fixed(subject=UNKNOWN_NAME), "unknown"),
+        Call(lambda f: {"subject": str(f.root / "x.xml")}, "unknown"),
+        Call(_fixed(subject="combine", model=UNKNOWN_NAME), "unknown"),
+    ),
     "list_oscal_resources": (Call(_no_args, "ok"),),
     "query_component_definition": (
         Call(_no_args, "ok"),
@@ -327,6 +336,7 @@ METASCHEMA_TOOLS = (
     "find_references_to",
     "get_metaschema_source",
     "get_requirement",
+    "find_oscal_fact",
 )
 
 # Optional parameters that identify an entity (design: Path_Leak_Test, test 2).

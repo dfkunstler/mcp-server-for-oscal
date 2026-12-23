@@ -68,6 +68,7 @@ CONTENT_BEARING = frozenset(
         "query_oscal_documentation",
         "get_oscal_documentation",
         "get_requirement",
+        "find_oscal_fact",
     }
 )
 # Tools whose results describe the server or the model names, not authored content.
@@ -114,6 +115,11 @@ CALLS: dict[str, tuple[Args, ...]] = {
         _fixed(file="profile-resolution/profile-resolution-specml.xml"),
     ),
     "get_requirement": (_fixed(requirement_id="req-merge-flat"),),
+    "find_oscal_fact": (
+        _fixed(subject="combine", model="profile"),
+        _fixed(subject="URIDatatype"),
+        _fixed(subject="req-merge-flat"),
+    ),
     "list_oscal_resources": (_fixed(),),
     "query_component_definition": (
         _fixed(),

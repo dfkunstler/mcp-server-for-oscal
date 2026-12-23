@@ -22,6 +22,7 @@ from mcp_server_for_oscal.tools.specification_index import (
     KIND_SPEC_TEST,
     SPEC_FILE,
     SPEC_TESTS_FILE,
+    Requirement,
     SpecificationIndex,
     SpecificationLoadError,
     get_specification_index,
@@ -76,11 +77,12 @@ def _unknown_message(requirement_id: str, index: SpecificationIndex) -> str:
     )
 
 
-def requirement_result(index: SpecificationIndex, requirement_id: str) -> dict:
-    """The result of ``get_requirement`` for a known id."""
-    req = index.requirement(requirement_id)
-    if req is None:  # pragma: no cover - callers check the id first
-        raise SpecificationLoadError(f"Unknown requirement id {requirement_id}")
+def requirement_tests(index: SpecificationIndex, req: Requirement) -> tuple[list[dict], set[str]]:
+    """The NIST tests of a requirement, each labeled by kind, and the files they cite.
+
+    Shared by ``get_requirement`` and ``find_oscal_fact``. The cited files always include the
+    specification file, for the requirement itself.
+    """
     tests: list[dict] = []
     cited = {SPEC_FILE}
     expected_outputs: list[str] = []
@@ -121,6 +123,15 @@ def requirement_result(index: SpecificationIndex, requirement_id: str) -> dict:
             }
         )
         cited.add(SPEC_TESTS_FILE)
+    return tests, cited
+
+
+def requirement_result(index: SpecificationIndex, requirement_id: str) -> dict:
+    """The result of ``get_requirement`` for a known id."""
+    req = index.requirement(requirement_id)
+    if req is None:  # pragma: no cover - callers check the id first
+        raise SpecificationLoadError(f"Unknown requirement id {requirement_id}")
+    tests, cited = requirement_tests(index, req)
     kinds = {t["kind"] for t in tests}
     result: dict = {
         "id": req.id,

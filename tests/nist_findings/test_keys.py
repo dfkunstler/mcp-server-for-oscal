@@ -11,11 +11,9 @@ from bin.nist_findings.keys import (
     Candidate,
     Names,
     line_quote,
-    pointer_token,
-    project,
-    resolve_pointer,
 )
 from bin.nist_findings.rules import Context, run_f1, run_f2
+from mcp_server_for_oscal.tools.json_schema_index import pointer_token, project, resolve_pointer
 from mcp_server_for_oscal.tools.metaschema_index import BUNDLE_DIR
 from tests.nist_findings.conftest import preserved_stats
 

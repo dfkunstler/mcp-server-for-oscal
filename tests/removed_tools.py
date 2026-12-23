@@ -103,4 +103,4 @@ RETAINED_TOOLS: Final[frozenset[str]] = frozenset(
     }
 )
 # Tools added after consolidate-tools.
-ADDED_TOOLS: Final[frozenset[str]] = frozenset({"get_requirement"})  # #66
+ADDED_TOOLS: Final[frozenset[str]] = frozenset({"get_requirement", "find_oscal_fact"})  # #66, #79

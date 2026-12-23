@@ -38,8 +38,11 @@ def datatype_key(name: str) -> str:
 
 @dataclass(frozen=True)
 class Pattern:
+    """One ``xs:pattern``: its value, its documentation, and the line of the element."""
+
     value: str
     description: str
+    line: int = 0
 
 
 @dataclass(frozen=True)
@@ -52,6 +55,7 @@ class Datatype:
     patterns: tuple[Pattern, ...]
     member_types: tuple[str, ...]
     line: int
+    description_line: int | None = None  # line of the first documentation element, if any
 
 
 def _documentation(element: safe_xml.Element) -> str:
@@ -59,6 +63,14 @@ def _documentation(element: safe_xml.Element) -> str:
     if annotation is None:
         return ""
     return " ".join(d.text() for d in annotation.elements("documentation"))
+
+
+def _documentation_line(element: safe_xml.Element) -> int | None:
+    annotation = element.first("annotation")
+    if annotation is None:
+        return None
+    documentation = annotation.first("documentation")
+    return documentation.line if documentation is not None else None
 
 
 def parse_datatypes(data: bytes) -> tuple[Datatype, ...]:
@@ -76,14 +88,22 @@ def parse_datatypes(data: bytes) -> tuple[Datatype, ...]:
         if restriction is not None:
             base = restriction.attrs.get("base", "")
             patterns = [
-                Pattern(p.attrs.get("value", ""), _documentation(p))
+                Pattern(p.attrs.get("value", ""), _documentation(p), p.line)
                 for p in restriction.elements("pattern")
             ]
         union = simple.first("union")
         if union is not None:
             members = tuple(union.attrs.get("memberTypes", "").split())
         found.append(
-            Datatype(name, _documentation(simple), base, tuple(patterns), members, simple.line)
+            Datatype(
+                name,
+                _documentation(simple),
+                base,
+                tuple(patterns),
+                members,
+                simple.line,
+                _documentation_line(simple),
+            )
         )
     return tuple(found)
 

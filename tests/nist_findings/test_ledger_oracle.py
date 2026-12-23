@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import socket
+from collections.abc import Mapping
 from pathlib import Path
 from unittest.mock import patch
 
@@ -18,6 +19,7 @@ import pytest
 
 from bin.nist_findings import rules
 from bin.nist_findings.keys import Candidate
+from bin.nist_findings.output import REVIEWS_FILE, Review, load_reviews
 from bin.nist_findings.rules import Context, run_f3
 from tests.nist_findings.conftest import preserved_stats
 
@@ -95,6 +97,25 @@ def ledger_problems(
     return out
 
 
+def review_ledger_problems(
+    reviews: list[Review], table: Mapping[str, tuple[str, ...]], known_ids: set[str]
+) -> list[str]:
+    """What is wrong with the ``ledger`` lists of the reviews, each naming the review key and the
+    entry id. ``table`` (COVERED) is the authority; the free text of a reason is not read."""
+    expected: dict[str, set[str]] = {}
+    for entry, keys in table.items():
+        for key in keys:
+            expected.setdefault(key, set()).add(entry)
+    listed = {review.key: set(review.ledger) for review in reviews}
+    problems: list[str] = []
+    for key in sorted(set(expected) | set(listed)):
+        want, have = expected.get(key, set()), listed.get(key, set())
+        problems += [f"{key}: does not list {entry}" for entry in sorted(want - have)]
+        problems += [f"{key}: lists {entry}, which COVERED does not map to it" for entry in sorted(have - want)]
+        problems += [f"{key}: lists {entry}, which is not in the vendored ledger" for entry in sorted(have - known_ids)]
+    return problems
+
+
 class TestVendoredLedger:
     def test_the_copy_is_pinned_by_commit(self) -> None:
         assert (FIXTURE_DIR / "SOURCE_COMMIT").read_text(encoding="utf-8").strip() == PINNED_COMMIT
@@ -148,6 +169,40 @@ class TestDetectorsFindCoveredEntries:
         f3_only = {k for k in covered_keys if k.startswith("F3.")}
         problems = ledger_problems(keys | (covered_keys - f3_only), COVERED, ledger_ids())
         assert list(problems) == ["D-012"]
+
+
+class TestReviewsListTheEntriesTheyCover:
+    COMBINE = "F1.member-missing-in-json:oscal-profile/assembly:merge/assembly:combine/method"
+    D004_KEY = COVERED["D-004"][0]
+
+    @staticmethod
+    def review(key: str, ledger: list[str]) -> Review:
+        return Review(key, "0" * 64, "accepted", "reason", "defect", ledger=ledger)
+
+    def test_the_committed_reviews_list_exactly_the_entries_covered_maps_to_them(self) -> None:
+        reviews = load_reviews(REVIEWS_FILE)
+        assert review_ledger_problems(reviews, COVERED, ledger_ids()) == []
+
+    def test_a_review_that_lacks_a_covered_entry_is_named(self) -> None:
+        reviews = [self.review(self.COMBINE, ["D-003"]), self.review(self.D004_KEY, ["D-004"])]
+        table = {"D-003": (self.COMBINE,), "D-009": (self.COMBINE,), "D-004": (self.D004_KEY,)}
+        problems = review_ledger_problems(reviews, table, ledger_ids())
+        assert problems == [f"{self.COMBINE}: does not list D-009"]
+
+    def test_a_review_that_lists_an_entry_covered_does_not_map_to_it_is_named(self) -> None:
+        table = {"D-003": (self.COMBINE,)}
+        reviews = [self.review(self.COMBINE, ["D-003", "D-005"])]
+        problems = review_ledger_problems(reviews, table, ledger_ids())
+        assert problems == [f"{self.COMBINE}: lists D-005, which COVERED does not map to it"]
+
+    def test_a_review_that_lists_an_unknown_id_is_named(self) -> None:
+        reviews = [self.review(self.COMBINE, ["D-999"])]
+        problems = review_ledger_problems(reviews, {}, ledger_ids())
+        assert f"{self.COMBINE}: lists D-999, which is not in the vendored ledger" in problems
+
+    def test_a_covered_key_with_no_review_is_named(self) -> None:
+        problems = review_ledger_problems([], {"D-003": (self.COMBINE,)}, ledger_ids())
+        assert problems == [f"{self.COMBINE}: does not list D-003"]
 
 
 class TestDetectionIsIndependentOfTheLedger:

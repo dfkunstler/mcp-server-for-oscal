@@ -217,6 +217,10 @@ mcp-server-for-oscal/
 │       ├── get_definition.py       # Metaschema definition lookup (docs, flags, model, constraints)
 │       ├── get_metaschema_source.py # Bounded line range of a bundled NIST source file
 │       ├── get_requirement.py      # Profile resolution requirement with its NIST tests
+│       ├── find_oscal_fact.py      # Evidence about one subject from the NIST sources, in tier order
+│       ├── json_schema_index.py    # Index of the bundled JSON Schema (objects, datatypes, formats)
+│       ├── model_graph.py          # Graph of the Metaschema model shared with the findings detectors
+│       ├── standards.py            # Names and URLs of the standards that the NIST sources cite
 │       ├── specification_index.py  # Index of the bundled specification and NIST tests
 │       ├── datatype_index.py       # Index of the bundled datatypes XSD
 │       ├── safe_xml.py             # pyexpat reader with no DTD or entities
