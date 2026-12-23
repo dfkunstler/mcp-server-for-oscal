@@ -1,0 +1,434 @@
+# Reviews of the NIST source finding candidates (#65).
+#
+# One record per candidate: its key, the content digest it was reviewed at, the decision
+# (accepted or rejected), a class for an accepted one (disagreement, defect, restriction or
+# ambiguity), and a reason. A changed digest or a candidate with no record fails the tests.
+reviews:
+  - key: F1.member-missing-in-json:oscal-profile/assembly:merge/assembly:combine/method
+    digest: 92a8b550ac1502bd957dadd958430af0a54c10b4c0add32054999d40b65ab39f
+    decision: accepted
+    class: disagreement
+    reason: >-
+      Metaschema defines the method flag of combine; the JSON Schema combine object allows no
+      members. Checked by hand against oscal_profile_metaschema.xml and
+      oscal_complete_schema.json. Ledger D-003 and D-009.
+  - key: F1.required-not-required-in-json:oscal-assessment-common/assembly:assessment-subject/type
+    digest: 20175602b109b32c4a390e457ea6feff7fddbe9d573cf2709cbfe75110268de9
+    decision: accepted
+    class: disagreement
+    reason: >-
+      Checked by hand: the anyOf variants of a choice object drop the required list, so the JSON
+      Schema accepts a document without a member the Metaschema requires. One root cause, six
+      members (spike/triage.md, T1).
+  - key: F1.required-not-required-in-json:oscal-control-common/assembly:parameter/id
+    digest: d4b2464f6db2313135d8f64733bb660266a51cef0a9cd583a41d9414fda92dc4
+    decision: accepted
+    class: disagreement
+    reason: >-
+      Checked by hand: the anyOf variants of a choice object drop the required list, so the JSON
+      Schema accepts a document without a member the Metaschema requires. One root cause, six
+      members (spike/triage.md, T1).
+  - key: F1.required-not-required-in-json:oscal-metadata/assembly:metadata/assembly:party/type
+    digest: 74c11f9830de4ceeb5242fa3f3464425be192878763d4e64734fc58d124e7ffd
+    decision: accepted
+    class: disagreement
+    reason: >-
+      Checked by hand: the anyOf variants of a choice object drop the required list, so the JSON
+      Schema accepts a document without a member the Metaschema requires. One root cause, six
+      members (spike/triage.md, T1).
+  - key: F1.required-not-required-in-json:oscal-metadata/assembly:metadata/assembly:party/uuid
+    digest: 5599e55080e888143d28dd73271bed9eff5137c2b0d952e4cfd63376bb713ef2
+    decision: accepted
+    class: disagreement
+    reason: >-
+      Checked by hand: the anyOf variants of a choice object drop the required list, so the JSON
+      Schema accepts a document without a member the Metaschema requires. One root cause, six
+      members (spike/triage.md, T1).
+  - key: F1.required-not-required-in-json:oscal-profile/assembly:import/href
+    digest: 73f4dc4ed29936a427970824f0caceaf151083649d216607a5f57e8a40d4ea86
+    decision: accepted
+    class: disagreement
+    reason: >-
+      Checked by hand: the anyOf variants of a choice object drop the required list, so the JSON
+      Schema accepts a document without a member the Metaschema requires. One root cause, six
+      members (spike/triage.md, T1).
+  - key: F1.required-not-required-in-json:oscal-profile/assembly:modify/assembly:set-parameter/param-id
+    digest: cdae977d6626c0217064de309c6d8788ad25af24a3530831608c0fb6df14acc4
+    decision: accepted
+    class: disagreement
+    reason: >-
+      Checked by hand: the anyOf variants of a choice object drop the required list, so the JSON
+      Schema accepts a document without a member the Metaschema requires. One root cause, six
+      members (spike/triage.md, T1).
+  - key: F2.cardinality-context-filter:oscal-assessment-common/assembly:assessment-part/has-cardinality:oscal-assesment-part-objective-cardinality#0
+    digest: 4ef5d4e6438d381a32f511fca8a7e0ab60230e4d38a445951a4e1c6c5e60d47a
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: the target filters the context node itself, so an assessment-part that is
+      not an objective is reported as missing a method prop. Ledger D-004.
+  - key: F2.constraint-on-unreachable-definition:oscal-mapping-common/flag:match-with-child-controls/allowed-values:-#0
+    digest: 4f475b8eb4e1af1228bd4dd2126c276f882de1057f5e23ac741f61fa65b4a3e7
+    decision: accepted
+    class: ambiguity
+    reason: >-
+      The flag is never used, so its constraint is never evaluated. NIST does not say whether the
+      flag is meant for later use (spike/triage.md, T2).
+  - key: F2.key-field-repeats:oscal-implementation-common/assembly:inventory-item/index-has-key:oscal-index-inventory-item-responsible-party-party-uuid#0/party-uuid
+    digest: 0b2ed4e3c6857d97ad95d29ceb2342bc65ebe4e1ec4726c975443e7c813e6b77
+    decision: accepted
+    class: ambiguity
+    reason: >-
+      NIST does not say which occurrence of a repeating child is the key (spike/triage.md, T2).
+  - key: F2.key-field-repeats:oscal-metadata/assembly:action/index-has-key:oscal-metadata-action-name-index-metadata-party-uuid#0/party-uuid
+    digest: d7e177057e07c11472881ebb6af80a6ee2b53ea0dd84ab3113888e6dbad1715f
+    decision: accepted
+    class: ambiguity
+    reason: >-
+      NIST does not say which occurrence of a repeating child is the key (spike/triage.md, T2).
+  - key: F2.key-field-repeats:oscal-ssp/assembly:implemented-requirement/index-has-key:oscal-implemented-requirement-index-metadata-party-uuid#0/party-uuid
+    digest: 74d78ea04e9a64fc7ff16f81ea79da6e20b8589fc7511d81d47aedca9e0f13f1
+    decision: accepted
+    class: ambiguity
+    reason: >-
+      NIST does not say which occurrence of a repeating child is the key (spike/triage.md, T2).
+  - key: F2.missing-peer-uniqueness:oscal-assessment-common/assembly:task/is-unique:responsible-role
+    digest: c331509bcfbaffbf3f850492c3862f3369632ca734ac485773a51d405590a60f
+    decision: accepted
+    class: ambiguity
+    reason: >-
+      Peers with the same repeatable child declare the uniqueness check. NIST does not say whether
+      this definition is meant to be exempt (spike/triage.md, T2).
+  - key: F2.missing-peer-uniqueness:oscal-mapping-common/assembly:mapping-provenance/is-unique:responsible-party
+    digest: b99b8aef11501539001627f294877750818bcb31420ae41746476fc4bd4328b5
+    decision: accepted
+    class: ambiguity
+    reason: >-
+      Peers with the same repeatable child declare the uniqueness check. NIST does not say whether
+      this definition is meant to be exempt (spike/triage.md, T2).
+  - key: F2.missing-peer-uniqueness:oscal-metadata/assembly:action/is-unique:responsible-party
+    digest: bddcafca57fb07052bcf4120d840856b7e66e1ba3639e2b22632cae0fe42baba
+    decision: accepted
+    class: ambiguity
+    reason: >-
+      Peers with the same repeatable child declare the uniqueness check. NIST does not say whether
+      this definition is meant to be exempt (spike/triage.md, T2).
+  - key: F2.missing-peer-uniqueness:oscal-ssp/assembly:by-component/is-unique:responsible-role
+    digest: 632046fd1c6fd889a36538df5d7cf4c3c31e499262005cba5c352bd928242e02
+    decision: accepted
+    class: ambiguity
+    reason: >-
+      Peers with the same repeatable child declare the uniqueness check. NIST does not say whether
+      this definition is meant to be exempt (spike/triage.md, T2).
+  - key: F2.name-excluded-by-closed-list:oscal-assessment-common/assembly:local-objective/has-cardinality:oscal-assessment-method-id-cardinality#0/prop:method-id
+    digest: 60a8ccf398df2c381270e936fbbac2d1edca6654414711589f41bea8d0da4edd
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand against the closed prop-name lists of the same definitions: the constraint
+      tests a prop name that the lists reject. Ledger D-005 for method-id; the others are real
+      problems outside the ledger (spike/triage.md, T1).
+  - key: F2.name-excluded-by-closed-list:oscal-component-definition/assembly:defined-component/allowed-values:oscal-component-implementation-point-value#0/prop:implementation-point
+    digest: 46c24e82d9b32a62e9cf5fe50fdec3864d5c3c85d094d2ef45ee4245f195dda9
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand against the closed prop-name lists of the same definitions: the constraint
+      tests a prop name that the lists reject. Ledger D-005 for method-id; the others are real
+      problems outside the ledger (spike/triage.md, T1).
+  - key: F2.name-excluded-by-closed-list:oscal-component-definition/assembly:defined-component/index-has-key:oscal-index-metadata-location-uuid#0/prop:physical-location
+    digest: 9edceb5606b628d649160b346700deff77e8042c79ff497769e2f5b89f27faa3
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand against the closed prop-name lists of the same definitions: the constraint
+      tests a prop name that the lists reject. Ledger D-005 for method-id; the others are real
+      problems outside the ledger (spike/triage.md, T1).
+  - key: F2.name-excluded-by-closed-list:oscal-component-definition/assembly:defined-component/matches:oscal-component-inherited-uuid-value-datatype#0/prop:inherited-uuid
+    digest: f27b2854f08b9df5f860525633a8cb98f7aa379721752ed054d0f0d388e76b8b
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand against the closed prop-name lists of the same definitions: the constraint
+      tests a prop name that the lists reject. Ledger D-005 for method-id; the others are real
+      problems outside the ledger (spike/triage.md, T1).
+  - key: F2.name-excluded-by-closed-list:oscal-implementation-common/assembly:system-component/index-has-key:oscal-component-prop-physical-location#0/prop:physical-location
+    digest: 07fdb45c0fe431dcff80f88f24393d57f457ce89e05c88d19a6deafb1c1f9f9d
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand against the closed prop-name lists of the same definitions: the constraint
+      tests a prop name that the lists reject. Ledger D-005 for method-id; the others are real
+      problems outside the ledger (spike/triage.md, T1).
+  - key: F2.namespace-on-node-without-ns:oscal-mapping-common/assembly:confidence-score/field:category/allowed-values:-#0
+    digest: 28f26ca63ea46fc1d18f201e8cb4c1c489ba8c2de4764d1a69e99d1a979e9ea3
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: category and relationship are fields without an ns flag, so the namespace
+      test cannot be true. Ledger D-006.
+  - key: F2.namespace-on-node-without-ns:oscal-mapping-common/assembly:map/field:relationship/allowed-values:-#0
+    digest: f328b34818317a33008107c2cfb478b3a5bb7e72978f8d5fc1428de315bb0761
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: category and relationship are fields without an ns flag, so the namespace
+      test cannot be true. Ledger D-006.
+  - key: F2.namespace-on-node-without-ns:oscal-metadata/assembly:action/allowed-values:oscal-metadata-action-type-values#0
+    digest: efb60fcd4aff20c69c7e4e7cd14ec35e213db652099b5ce6518dc0353931168f
+    decision: rejected
+    reason: >-
+      The namespace test appears on action only because the step type selects nothing (D-001,
+      already reported by F2.target-selects-nothing for this constraint). Not a separate defect.
+  - key: F2.predicate-flag-absent:oscal-implementation-common/assembly:inventory-item/allowed-values:oscal-inventory-item-hardware-service-software-prop-name-values#0/@type
+    digest: 3d3e54513831bfe8878b0dc4eeee80e13e4bc7a5749e1b67bfd1bb05f7e46bd8
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: inventory-item has no type flag, so the filter on @type never matches.
+      Ledger D-002.
+  - key: F2.reference-key-cannot-equal-index-key:oscal-ssp/assembly:system-implementation/index-has-key:oscal-index-system-implementation-component-uuid-service#0/@href
+    digest: 1801c7a79c1c02bc45075c4a7fa924cd0ebd3470443ed1349888af50c0bde566
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: a uri-reference href such as #uuid never equals a uuid key, and the key
+      field has no pattern that strips the fragment marker. Ledger D-007.
+  - key: F2.reference-key-cannot-equal-index-key:oscal-ssp/assembly:system-implementation/index-has-key:oscal-system-implementation-component-depends-on-link-index#0/@href
+    digest: e8e6d4b46ac690b654ada204a9ec081cb4315df3c9ce8ac1c1d47f06e3c07cf5
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: a uri-reference href such as #uuid never equals a uuid key, and the key
+      field has no pattern that strips the fragment marker. Ledger D-007.
+  - key: F2.reference-key-cannot-equal-index-key:oscal-ssp/assembly:system-implementation/index-has-key:oscal-system-implementation-validation-index#0/@href
+    digest: 65c51aa2a1495ac1f9462c7d60d8ea20b1f194a3ac64a55927be21aad5f89dd5
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: a uri-reference href such as #uuid never equals a uuid key, and the key
+      field has no pattern that strips the fragment marker. Ledger D-007.
+  - key: F2.regex-anchoring-differs:model:complete
+    digest: 9e6829ff45ee57008c4df866ce8f88141d55701bc46a04b7b8489fe3e18f7f70
+    decision: accepted
+    class: ambiguity
+    reason: >-
+      Five of seven matches regexes use ^ and $, two do not. Which dialect applies is decided by
+      the Metaschema specification, which is not bundled (spike/triage.md, T1).
+  - key: F2.target-selects-nothing:oscal-metadata/assembly:action/allowed-values:oscal-metadata-action-system-values#0/system
+    digest: 3bf8749ab8f9191c434c7b2e839a32f5e2c9f0e7237b6c1ca78ce96c44ab3ac5
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: type and system are flags of action, written as child steps in the target,
+      so the constraint never selects a node. Ledger D-001.
+  - key: F2.target-selects-nothing:oscal-metadata/assembly:action/allowed-values:oscal-metadata-action-type-values#0/type
+    digest: 78876921179ba4509543f08581af0cad383aa3b98ff6823e07946c366ed0d78a
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: type and system are flags of action, written as child steps in the target,
+      so the constraint never selects a node. Ledger D-001.
+  - key: F3.date-accepts-invalid:datatype:DateDatatype/json-schema
+    digest: 8fe3180b61af084ca8a06223a1e28b5523392aa9b052c4fdcbea149d43ef950a
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: the alternation (19|2[0-9]...) lets the 2-digit year 19 stand alone, so
+      19-02-29 is accepted. The XSD base type blocks it. D-012 names the value only for
+      DateDatatype.
+  - key: F3.date-accepts-invalid:datatype:DateTimeWithTimezoneDatatype/json-schema
+    digest: eb1edc012b2687d4ff0004c12e9eb8f5387f9b43bbfb25dffa400ed8b879ed02
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: the alternation (19|2[0-9]...) lets the 2-digit year 19 stand alone, so
+      19-02-29 is accepted. The XSD base type blocks it. D-012 names the value only for
+      DateDatatype.
+  - key: F3.date-rejects-valid:datatype:DateDatatype/json-schema/in-range
+    digest: 3227d151209f02b16fb4450d767ea23ac0dbe47e0c1dc163bd10294ae0c73acc
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: the leap-day branch of the date pattern lists 2000, 2400, 2800 and a
+      malformed alternative for the other years, so the 24 leap days of 1904 to 1996 are rejected.
+      Ledger D-012.
+  - key: F3.date-rejects-valid:datatype:DateDatatype/json-schema/out-of-range
+    digest: 5f86a3cf063d57ea25a5154466bdd76eb3d08941da20af0571ce344b7d2a48fc
+    decision: accepted
+    class: restriction
+    reason: >-
+      The patterns accept only the years 1900 to 2999. All NIST sources agree, and the range is
+      stricter than xs:date and RFC 3339 (spike/triage.md, T3).
+  - key: F3.date-rejects-valid:datatype:DateDatatype/xsd/in-range
+    digest: 4afdce4e6d66b5dd44b08c3dde67ef75988369e8951e822e7f08363f2bf82df3
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: the leap-day branch of the date pattern lists 2000, 2400, 2800 and a
+      malformed alternative for the other years, so the 24 leap days of 1904 to 1996 are rejected.
+      Ledger D-012.
+  - key: F3.date-rejects-valid:datatype:DateDatatype/xsd/out-of-range
+    digest: db427d71a1b45bb95588cb4b2ac10737b897e584513233bd4132f835db8296c8
+    decision: accepted
+    class: restriction
+    reason: >-
+      The patterns accept only the years 1900 to 2999. All NIST sources agree, and the range is
+      stricter than xs:date and RFC 3339 (spike/triage.md, T3).
+  - key: F3.date-rejects-valid:datatype:DateTimeDatatype/xsd/in-range
+    digest: 1c677d9977d100649180ee0edd4be69d636226a6ecb8ec5c1d189018b471227a
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: the leap-day branch of the date pattern lists 2000, 2400, 2800 and a
+      malformed alternative for the other years, so the 24 leap days of 1904 to 1996 are rejected.
+      Ledger D-012.
+  - key: F3.date-rejects-valid:datatype:DateTimeDatatype/xsd/out-of-range
+    digest: 97f0925cdafdb8100be3c37e9e676e357fe8e34ff776104d7a524c98b6f040f9
+    decision: accepted
+    class: restriction
+    reason: >-
+      The patterns accept only the years 1900 to 2999. All NIST sources agree, and the range is
+      stricter than xs:date and RFC 3339 (spike/triage.md, T3).
+  - key: F3.date-rejects-valid:datatype:DateTimeWithTimezoneDatatype/json-schema/in-range
+    digest: 73ca52299c7d96429245bda441da9fddf2bba2a2d5aa7856084ea25a2ffcb558
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: the leap-day branch of the date pattern lists 2000, 2400, 2800 and a
+      malformed alternative for the other years, so the 24 leap days of 1904 to 1996 are rejected.
+      Ledger D-012.
+  - key: F3.date-rejects-valid:datatype:DateTimeWithTimezoneDatatype/json-schema/out-of-range
+    digest: 90a91aee79775a61cd94ce7e107f561ce6dfe5703ec7f43bc82518111b7147c6
+    decision: accepted
+    class: restriction
+    reason: >-
+      The patterns accept only the years 1900 to 2999. All NIST sources agree, and the range is
+      stricter than xs:date and RFC 3339 (spike/triage.md, T3).
+  - key: F3.date-rejects-valid:datatype:DateTimeWithTimezoneDatatype/xsd/in-range
+    digest: 822ad251dc80560152005de2082f04eb5d3383572f1bf1aa608a96bff7c1a470
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: the leap-day branch of the date pattern lists 2000, 2400, 2800 and a
+      malformed alternative for the other years, so the 24 leap days of 1904 to 1996 are rejected.
+      Ledger D-012.
+  - key: F3.date-rejects-valid:datatype:DateTimeWithTimezoneDatatype/xsd/out-of-range
+    digest: 38ed876dce661ebb37b167e69a6e99f7dffd2d7f6e99c16930793ed54cb25b11
+    decision: accepted
+    class: restriction
+    reason: >-
+      The patterns accept only the years 1900 to 2999. All NIST sources agree, and the range is
+      stricter than xs:date and RFC 3339 (spike/triage.md, T3).
+  - key: F3.date-rejects-valid:datatype:DateWithTimezoneDatatype/xsd/in-range
+    digest: 22804ca6db82d102113f381ed38b787ad475d91cf9659dfe62e39353aea07f14
+    decision: accepted
+    class: defect
+    reason: >-
+      Checked by hand: the leap-day branch of the date pattern lists 2000, 2400, 2800 and a
+      malformed alternative for the other years, so the 24 leap days of 1904 to 1996 are rejected.
+      Ledger D-012.
+  - key: F3.date-rejects-valid:datatype:DateWithTimezoneDatatype/xsd/out-of-range
+    digest: 0774d58b185cd1c6aada33fe92f9b39cbf39cb3692c9d80c94e4702085ba9301
+    decision: accepted
+    class: restriction
+    reason: >-
+      The patterns accept only the years 1900 to 2999. All NIST sources agree, and the range is
+      stricter than xs:date and RFC 3339 (spike/triage.md, T3).
+  - key: F3.time-24-rejected:datatype:DateTimeDatatype/xsd
+    digest: 870a1369a69d1ec0381823cb35132e2a21bdf419a0698996d305c5ea635992c3
+    decision: accepted
+    class: restriction
+    reason: >-
+      24:00:00 is valid in xs:dateTime and ISO 8601; all NIST patterns reject it (spike/triage.md,
+      T3).
+  - key: F3.time-24-rejected:datatype:DateTimeWithTimezoneDatatype/json-schema
+    digest: eecf9eebf8a82d55ae1b1112af8f5fd97eb1bcd721bf7ed36f689aff0bc14e86
+    decision: accepted
+    class: restriction
+    reason: >-
+      24:00:00 is valid in xs:dateTime and ISO 8601; all NIST patterns reject it (spike/triage.md,
+      T3).
+  - key: F3.time-24-rejected:datatype:DateTimeWithTimezoneDatatype/xsd
+    digest: 5a87eedcf2ac6a79e7a73a83fb6cd12a85c0d2552db7040c62995c27df3c1fb1
+    decision: accepted
+    class: restriction
+    reason: >-
+      24:00:00 is valid in xs:dateTime and ISO 8601; all NIST patterns reject it (spike/triage.md,
+      T3).
+  - key: F3.utc-offset-rejected:datatype:DateDatatype/json-schema
+    digest: 055dc082f541eed7f4bdff334a6a6df6dd0a5a4cb127fc3f2ff5e6b4b48d83d1
+    decision: accepted
+    class: defect
+    reason: >-
+      The patterns reject offsets in use (zones and periods in
+      data/nist_findings/utc_offsets.json) that their own base type xs:dateTime and RFC 3339
+      accept, with real impact for zones such as Newfoundland and Chatham (spike/triage.md, T1).
+  - key: F3.utc-offset-rejected:datatype:DateDatatype/xsd
+    digest: 514616da56bb3329f8454b61777f06e2047888552c87cc905a5b4d997a7cc3b1
+    decision: accepted
+    class: defect
+    reason: >-
+      The patterns reject offsets in use (zones and periods in
+      data/nist_findings/utc_offsets.json) that their own base type xs:dateTime and RFC 3339
+      accept, with real impact for zones such as Newfoundland and Chatham (spike/triage.md, T1).
+  - key: F3.utc-offset-rejected:datatype:DateTimeDatatype/xsd
+    digest: 0b790bb45dcd3b9e1044d486d776c028d20010b63ef99504b463ffb3355a381b
+    decision: accepted
+    class: defect
+    reason: >-
+      The patterns reject offsets in use (zones and periods in
+      data/nist_findings/utc_offsets.json) that their own base type xs:dateTime and RFC 3339
+      accept, with real impact for zones such as Newfoundland and Chatham (spike/triage.md, T1).
+  - key: F3.utc-offset-rejected:datatype:DateTimeWithTimezoneDatatype/json-schema
+    digest: d3ef55ff20ed0a4dd6835773012fb077376158a1591f00b63ae6512f63a2b8c2
+    decision: accepted
+    class: defect
+    reason: >-
+      The patterns reject offsets in use (zones and periods in
+      data/nist_findings/utc_offsets.json) that their own base type xs:dateTime and RFC 3339
+      accept, with real impact for zones such as Newfoundland and Chatham (spike/triage.md, T1).
+  - key: F3.utc-offset-rejected:datatype:DateTimeWithTimezoneDatatype/xsd
+    digest: 54f7a2a9e6227b2187dc8dc0087d036b33e7ae323d5b4a11feae9149e96d741d
+    decision: accepted
+    class: defect
+    reason: >-
+      The patterns reject offsets in use (zones and periods in
+      data/nist_findings/utc_offsets.json) that their own base type xs:dateTime and RFC 3339
+      accept, with real impact for zones such as Newfoundland and Chatham (spike/triage.md, T1).
+  - key: F3.utc-offset-rejected:datatype:DateWithTimezoneDatatype/xsd
+    digest: 744d2c24d5ea63103c19e509fe7be5357d25aa66315fdcd3cdffa200fac07f95
+    decision: accepted
+    class: defect
+    reason: >-
+      The patterns reject offsets in use (zones and periods in
+      data/nist_findings/utc_offsets.json) that their own base type xs:dateTime and RFC 3339
+      accept, with real impact for zones such as Newfoundland and Chatham (spike/triage.md, T1).
+  - key: F4.value-disagreement:datatype:Base64Datatype/xsd-rejects
+    digest: 50bd94beefa402067a492d1b86bbabb0157836c9dc83cc85cd92de7ce662a06b
+    decision: accepted
+    class: disagreement
+    reason: >-
+      Checked by hand: xs:base64Binary needs a length that is a multiple of 4; the JSON pattern
+      ^[0-9A-Za-z+/]+={0,2}$ does not.
+  - key: F4.value-disagreement:datatype:DateDatatype/xsd-rejects
+    digest: 8b7c58faf1ab6f6389eaa4c2c7021e8a9e720f81de0d1f7a2ed125cca9f94903
+    decision: rejected
+    reason: >-
+      The same defect as F3.date-accepts-invalid for DateDatatype (19-02-29). Published once, from
+      the F3 candidate.
+  - key: F4.value-disagreement:datatype:StringDatatype/json-rejects
+    digest: 758a1d261586317d714928942e9cfa12a152c5127685e536d8aef4cfce7441c6
+    decision: accepted
+    class: ambiguity
+    reason: >-
+      One pattern text, two white-space sets: ECMA-262 \s includes U+00A0, U+FEFF and U+2028; XSD
+      \s is only space, tab, line feed and carriage return. NIST does not say which dialect the
+      JSON Schema pattern uses.
+  - key: F4.value-disagreement:datatype:URIReferenceDatatype/xsd-rejects
+    digest: 76217970328028f7d13222f78476f5649e258ec8f6c2e460e44143eaaf39115d
+    decision: accepted
+    class: disagreement
+    reason: >-
+      Issue 65 example 2: the XSD anyURI pattern rejects the empty string and white space; the
+      JSON Schema (format uri-reference, an annotation) accepts them.

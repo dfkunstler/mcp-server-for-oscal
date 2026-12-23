@@ -1,0 +1,17 @@
+[
+ {
+  "family": "F1",
+  "kind": "flag-missing-in-json",
+  "metaschema": {
+   "module": "oscal-profile",
+   "definition": "assembly:combine"
+  },
+  "member": "method",
+  "schema": "#/definitions/oscal-complete-oscal-profile:merge/properties/combine",
+  "line": 113,
+  "constraints": [
+   "oscal-profile-req-merge-combine",
+   "oscal-profile-merge-combine-method-values"
+  ]
+ }
+]

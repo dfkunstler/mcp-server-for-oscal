@@ -1,0 +1,102 @@
+[
+ {
+  "family": "F2",
+  "rule": "R1-step-selects-nothing",
+  "constraint": "oscal-metadata-action-system-values",
+  "target": "./system/@value",
+  "step": "system",
+  "note": "a flag has this name"
+ },
+ {
+  "family": "F2",
+  "rule": "R1-step-selects-nothing",
+  "constraint": "oscal-metadata-action-type-values",
+  "target": "./type[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@value",
+  "step": "type",
+  "note": "a flag has this name"
+ },
+ {
+  "family": "F2",
+  "rule": "R4-cardinality-context-filter",
+  "constraint": "oscal-assesment-part-objective-cardinality",
+  "target": ".[@name='objective']/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='method']"
+ },
+ {
+  "family": "F2",
+  "rule": "R3-namespace-on-node-without-ns",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "field:category",
+   "kind": "allowed-values"
+  },
+  "target": ".[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]",
+  "on": [
+   "category"
+  ]
+ },
+ {
+  "family": "F2",
+  "rule": "R2-predicate-flag-absent",
+  "constraint": "oscal-inventory-item-hardware-service-software-prop-name-values",
+  "target": "(.)[@type=('software', 'hardware', 'service')]/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name",
+  "flag": "type",
+  "on": [
+   "inventory-item"
+  ]
+ },
+ {
+  "family": "F2",
+  "rule": "R3-namespace-on-node-without-ns",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "field:relationship",
+   "kind": "allowed-values"
+  },
+  "target": ".[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]",
+  "on": [
+   "relationship"
+  ]
+ },
+ {
+  "family": "F2",
+  "rule": "R5-key-datatype-mismatch",
+  "constraint": "oscal-system-implementation-component-depends-on-link-index",
+  "target": "component/link[@rel='depends-on']",
+  "key": "@href",
+  "key-type": [
+   "uri-reference"
+  ],
+  "index": "oscal-system-implementation-component-uuid-index",
+  "index-key-type": [
+   "uuid"
+  ]
+ },
+ {
+  "family": "F2",
+  "rule": "R5-key-datatype-mismatch",
+  "constraint": "oscal-system-implementation-validation-index",
+  "target": "component/link[@rel='validation' and starts-with(@href,'#')]",
+  "key": "@href",
+  "key-type": [
+   "uri-reference"
+  ],
+  "index": "oscal-system-implementation-component-validation-uuid-index",
+  "index-key-type": [
+   "uuid"
+  ]
+ },
+ {
+  "family": "F2",
+  "rule": "R5-key-datatype-mismatch",
+  "constraint": "oscal-index-system-implementation-component-uuid-service",
+  "target": "component/link[@rel='uses-service']",
+  "key": "@href",
+  "key-type": [
+   "uri-reference"
+  ],
+  "index": "oscal-index-system-implementation-component-uuid-service",
+  "index-key-type": [
+   "uuid"
+  ]
+ }
+]

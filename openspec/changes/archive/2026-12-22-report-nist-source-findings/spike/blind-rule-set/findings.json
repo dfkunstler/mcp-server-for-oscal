@@ -1,0 +1,1111 @@
+[
+ {
+  "family": "F1",
+  "rule": "required-missing-in-json",
+  "explanation": "'type' is required in assembly:assessment-subject (min-occurs>=1 or required=yes) but not required in the JSON Schema.",
+  "metaschema": {
+   "module": "oscal-assessment-common",
+   "definition": "assembly:assessment-subject"
+  },
+  "schema": "#/definitions/oscal-complete-oscal-assessment-common:assessment-subject/properties/type"
+ },
+ {
+  "family": "F1",
+  "rule": "required-missing-in-json",
+  "explanation": "'id' is required in assembly:parameter (min-occurs>=1 or required=yes) but not required in the JSON Schema.",
+  "metaschema": {
+   "module": "oscal-control-common",
+   "definition": "assembly:parameter"
+  },
+  "schema": "#/definitions/oscal-complete-oscal-control-common:parameter/properties/id"
+ },
+ {
+  "family": "F1",
+  "rule": "required-missing-in-json",
+  "explanation": "'type' is required in assembly:party (min-occurs>=1 or required=yes) but not required in the JSON Schema.",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:party"
+  },
+  "schema": "#/definitions/oscal-complete-oscal-metadata:metadata/properties/parties/items/properties/type"
+ },
+ {
+  "family": "F1",
+  "rule": "required-missing-in-json",
+  "explanation": "'uuid' is required in assembly:party (min-occurs>=1 or required=yes) but not required in the JSON Schema.",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:party"
+  },
+  "schema": "#/definitions/oscal-complete-oscal-metadata:metadata/properties/parties/items/properties/uuid"
+ },
+ {
+  "family": "F1",
+  "rule": "required-missing-in-json",
+  "explanation": "'href' is required in assembly:import (min-occurs>=1 or required=yes) but not required in the JSON Schema.",
+  "metaschema": {
+   "module": "oscal-profile",
+   "definition": "assembly:import"
+  },
+  "schema": "#/definitions/oscal-complete-oscal-profile:import/properties/href"
+ },
+ {
+  "family": "F1",
+  "rule": "property-missing-in-json",
+  "explanation": "assembly:combine defines JSON member 'method' that the JSON Schema object lacks.",
+  "metaschema": {
+   "module": "oscal-profile",
+   "definition": "assembly:combine"
+  },
+  "schema": "#/definitions/oscal-complete-oscal-profile:merge/properties/combine/properties/method"
+ },
+ {
+  "family": "F1",
+  "rule": "required-missing-in-json",
+  "explanation": "'param-id' is required in assembly:set-parameter (min-occurs>=1 or required=yes) but not required in the JSON Schema.",
+  "metaschema": {
+   "module": "oscal-profile",
+   "definition": "assembly:set-parameter"
+  },
+  "schema": "#/definitions/oscal-complete-oscal-profile:modify/properties/set-parameters/items/properties/param-id"
+ },
+ {
+  "family": "F1",
+  "rule": "metaschema-definition-unused",
+  "explanation": "Global assembly:assessment-method is never referenced by any definition and is not a root, yet the JSON Schema still carries it as oscal-complete-oscal-assessment-common:assessment-method.",
+  "metaschema": {
+   "module": "oscal-assessment-common",
+   "definition": "assembly:assessment-method"
+  },
+  "schema": "#/definitions/oscal-complete-oscal-assessment-common:assessment-method"
+ },
+ {
+  "family": "F1",
+  "rule": "metaschema-definition-unused",
+  "explanation": "Global assembly:assessment-subject-placeholder is never referenced by any definition and is not a root, yet the JSON Schema still carries it as oscal-complete-oscal-assessment-common:assessment-subject-placeholder.",
+  "metaschema": {
+   "module": "oscal-assessment-common",
+   "definition": "assembly:assessment-subject-placeholder"
+  },
+  "schema": "#/definitions/oscal-complete-oscal-assessment-common:assessment-subject-placeholder"
+ },
+ {
+  "family": "F1",
+  "rule": "metaschema-definition-unused",
+  "explanation": "Global flag:match-pattern is never referenced by any definition and is not a root, and the JSON Schema has no definition for it.",
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:match-pattern"
+  }
+ },
+ {
+  "family": "F1",
+  "rule": "metaschema-definition-unused",
+  "explanation": "Global flag:match-with-child-controls is never referenced by any definition and is not a root, and the JSON Schema has no definition for it.",
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:match-with-child-controls"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "predicate-path-selects-nothing",
+  "explanation": "In target '(.)[@type=('software', 'hardware', 'service')]/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@name' on assembly:inventory-item, a predicate path never exists: step '@type' in '@type' selects nothing from ['inventory-item'].",
+  "constraint": "oscal-inventory-item-hardware-service-software-prop-name-values",
+  "metaschema": {
+   "module": "oscal-implementation-common",
+   "definition": "assembly:inventory-item"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "namespace-check-without-ns-flag",
+  "explanation": "Target '.[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]' on field:relationship applies has-oscal-namespace() on ['relationship'], which has no ns flag.",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "field:relationship",
+   "kind": "allowed-values"
+  },
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "field:relationship"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "namespace-check-without-ns-flag",
+  "explanation": "Target '.[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]' on field:category applies has-oscal-namespace() on ['category'], which has no ns flag.",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "field:category",
+   "kind": "allowed-values"
+  },
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "field:category"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "target-selects-nothing",
+  "explanation": "Target './system/@value' of allowed-values on assembly:action can never select a node: step 'system' in './system' selects nothing from ['action']",
+  "constraint": "oscal-metadata-action-system-values",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:action"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "target-selects-nothing",
+  "explanation": "Target './type[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]/@value' of allowed-values on assembly:action can never select a node: step 'type[...]' in './type[...]' selects nothing from ['action']",
+  "constraint": "oscal-metadata-action-type-values",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:action"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "literal-never-allowed",
+  "explanation": "Target 'part[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name=('objective','assessment-objective')]/prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='method-id']' of has-cardinality on assembly:local-objective compares ['property/@name'] to 'method-id', which the closed allowed-values (oscal-metadata-prop-name-values, oscal-control-statement-part-rmf-prop-name, oscal-part-prop-name, oscal-control-statement-part-prop-name) never permit there for namespace http://csrc.nist.gov/ns/oscal.",
+  "constraint": "oscal-assessment-method-id-cardinality",
+  "metaschema": {
+   "module": "oscal-assessment-common",
+   "definition": "assembly:local-objective"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "literal-never-allowed",
+  "explanation": "Target 'prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='implementation-point']/@value' of allowed-values on assembly:defined-component compares ['property/@name'] to 'implementation-point', which the closed allowed-values (oscal-software-component-prop-name, oscal-metadata-prop-name-values, oscal-component-prop-name) never permit there for namespace http://csrc.nist.gov/ns/oscal.",
+  "constraint": "oscal-component-implementation-point-value",
+  "metaschema": {
+   "module": "oscal-component-definition",
+   "definition": "assembly:defined-component"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "literal-not-in-closed-lists",
+  "explanation": "Target 'prop[@name='physical-location']' of index-has-key on assembly:defined-component compares ['property/@name'] to 'physical-location', which the closed allowed-values (oscal-software-component-prop-name, oscal-metadata-prop-name-values, oscal-component-prop-name) never permit there.",
+  "constraint": "oscal-index-metadata-location-uuid",
+  "metaschema": {
+   "module": "oscal-component-definition",
+   "definition": "assembly:defined-component"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "literal-never-allowed",
+  "explanation": "Target 'prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='inherited-uuid']/@value' of matches on assembly:defined-component compares ['property/@name'] to 'inherited-uuid', which the closed allowed-values (oscal-software-component-prop-name, oscal-metadata-prop-name-values, oscal-component-prop-name) never permit there for namespace http://csrc.nist.gov/ns/oscal.",
+  "constraint": "oscal-component-inherited-uuid-value-datatype",
+  "metaschema": {
+   "module": "oscal-component-definition",
+   "definition": "assembly:defined-component"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "literal-not-in-closed-lists",
+  "explanation": "Target 'prop[@name='physical-location']' of index-has-key on assembly:system-component compares ['property/@name'] to 'physical-location', which the closed allowed-values (oscal-metadata-prop-name-values, oscal-component-software-prop-name-values, oscal-component-prop-name-values, oscal-component-interconnection-prop-name-values, oscal-component-hardware-service-software-prop-name-values, oscal-component-interconnection-service-software-system-prop-name-values) never permit there.",
+  "constraint": "oscal-component-prop-physical-location",
+  "metaschema": {
+   "module": "oscal-implementation-common",
+   "definition": "assembly:system-component"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "key-field-multivalued",
+  "explanation": "Key field 'party-uuid' of index-has-key on assembly:inventory-item selects a child that may occur more than once in ['responsible-party'], so the key of one target node is not a single value.",
+  "constraint": "oscal-index-inventory-item-responsible-party-party-uuid",
+  "metaschema": {
+   "module": "oscal-implementation-common",
+   "definition": "assembly:inventory-item"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "key-field-multivalued",
+  "explanation": "Key field 'party-uuid' of index-has-key on assembly:action selects a child that may occur more than once in ['responsible-party'], so the key of one target node is not a single value.",
+  "constraint": "oscal-metadata-action-name-index-metadata-party-uuid",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:action"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "key-field-multivalued",
+  "explanation": "Key field 'party-uuid' of index-has-key on assembly:implemented-requirement selects a child that may occur more than once in ['responsible-role'], so the key of one target node is not a single value.",
+  "constraint": "oscal-implemented-requirement-index-metadata-party-uuid",
+  "metaschema": {
+   "module": "oscal-ssp",
+   "definition": "assembly:implemented-requirement"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "reference-key-without-fragment-pattern",
+  "explanation": "Key field '@href' (['uri-reference']) of index-has-key on assembly:system-implementation has no pattern, but index 'index-system-implementation-component-uuid' keys on ['uuid'] values and 6 other index-has-key constraints on '@href' strip the '#' with a pattern; a '#'-prefixed reference can never match.",
+  "constraint": "oscal-system-implementation-component-depends-on-link-index",
+  "metaschema": {
+   "module": "oscal-ssp",
+   "definition": "assembly:system-implementation"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "reference-key-without-fragment-pattern",
+  "explanation": "Key field '@href' (['uri-reference']) of index-has-key on assembly:system-implementation has no pattern, but index 'index-system-implementation-component-uuid-validation' keys on ['uuid'] values and 6 other index-has-key constraints on '@href' strip the '#' with a pattern; a '#'-prefixed reference can never match.",
+  "constraint": "oscal-system-implementation-validation-index",
+  "metaschema": {
+   "module": "oscal-ssp",
+   "definition": "assembly:system-implementation"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "key-includes-fragment-marker",
+  "explanation": "Target 'component/link[@rel='validation' and starts-with(@href,'#')]' of index-has-key on assembly:system-implementation only selects @href values that start with '#', but the key field has no pattern to remove it, so the key can never equal an index key.",
+  "constraint": "oscal-system-implementation-validation-index",
+  "metaschema": {
+   "module": "oscal-ssp",
+   "definition": "assembly:system-implementation"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "reference-key-without-fragment-pattern",
+  "explanation": "Key field '@href' (['uri-reference']) of index-has-key on assembly:system-implementation has no pattern, but index 'index-system-implementation-component-uuid-service' keys on ['uuid'] values and 6 other index-has-key constraints on '@href' strip the '#' with a pattern; a '#'-prefixed reference can never match.",
+  "constraint": "oscal-index-system-implementation-component-uuid-service",
+  "metaschema": {
+   "module": "oscal-ssp",
+   "definition": "assembly:system-implementation"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "index-duplicated-under-other-name",
+  "explanation": "Index 'index-metadata-role-ids' on assembly:metadata has the same target and keys as ['index-metadata-role-id'].",
+  "constraint": "oscal-index-metadata-roles",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:metadata"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "index-duplicated-under-other-name",
+  "explanation": "Index 'index-metadata-role-id' on assembly:metadata has the same target and keys as ['index-metadata-role-ids'].",
+  "constraint": "oscal-index-metadata-role-id",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:metadata"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint-id",
+  "explanation": "Constraint id 'oscal-risk-prop-name-values' is used by 2 different constraints (allowed-values on assembly:entry, allowed-values on assembly:risk).",
+  "constraint": "oscal-risk-prop-name-values",
+  "metaschema": {
+   "module": "oscal-assessment-common",
+   "definition": "assembly:risk"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint-id",
+  "explanation": "Constraint id 'oscal-catalog-groups-controls-parts' is used by 2 different constraints (index on assembly:catalog, index-has-key on assembly:control).",
+  "constraint": "oscal-catalog-groups-controls-parts",
+  "metaschema": {
+   "module": "oscal-catalog",
+   "definition": "assembly:catalog"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint-id",
+  "explanation": "Constraint id 'oscal-index-metadata-location-uuid' is used by 3 different constraints (index on assembly:metadata, index-has-key on assembly:defined-component, index-has-key on field:location-uuid).",
+  "constraint": "oscal-index-metadata-location-uuid",
+  "metaschema": {
+   "module": "oscal-component-definition",
+   "definition": "assembly:defined-component"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint-id",
+  "explanation": "Constraint id 'oscal-component-inherited-uuid-value-datatype' is used by 2 different constraints (matches on assembly:defined-component, matches on assembly:system-component).",
+  "constraint": "oscal-component-inherited-uuid-value-datatype",
+  "metaschema": {
+   "module": "oscal-component-definition",
+   "definition": "assembly:defined-component"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint-id",
+  "explanation": "Constraint id 'oscal-component-release-date-value-datatype' is used by 2 different constraints (matches on assembly:defined-component, matches on assembly:system-component).",
+  "constraint": "oscal-component-release-date-value-datatype",
+  "metaschema": {
+   "module": "oscal-component-definition",
+   "definition": "assembly:defined-component"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint-id",
+  "explanation": "Constraint id 'oscal-index-metadata-role-id' is used by 2 different constraints (index on assembly:metadata, index-has-key on field:role-id).",
+  "constraint": "oscal-index-metadata-role-id",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:metadata"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint-id",
+  "explanation": "Constraint id 'oscal-index-metadata-party-uuid' is used by 2 different constraints (index on assembly:metadata, index-has-key on field:party-uuid).",
+  "constraint": "oscal-index-metadata-party-uuid",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:metadata"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint-id",
+  "explanation": "Constraint id 'oscal-index-metadata-party-organizations-uuid' is used by 2 different constraints (index on assembly:metadata, index-has-key on field:member-of-organization).",
+  "constraint": "oscal-index-metadata-party-organizations-uuid",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:metadata"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint-id",
+  "explanation": "Constraint id 'oscal-metadata-prop-name-values' is used by 2 different constraints (allowed-values on assembly:metadata, allowed-values on assembly:property).",
+  "constraint": "oscal-metadata-prop-name-values",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:metadata"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint-id",
+  "explanation": "Constraint id 'oscal-metadata-link-rel-values' is used by 2 different constraints (allowed-values on assembly:metadata, allowed-values on flag:rel).",
+  "constraint": "oscal-metadata-link-rel-values",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:metadata"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint-id",
+  "explanation": "Constraint id 'oscal-system-characteristics-prop-name-values' is used by 2 different constraints (allowed-values on assembly:system-characteristics).",
+  "constraint": "oscal-system-characteristics-prop-name-values",
+  "metaschema": {
+   "module": "oscal-ssp",
+   "definition": "assembly:system-characteristics"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint-id",
+  "explanation": "Constraint id 'oscal-index-system-implementation-component-uuid-service' is used by 2 different constraints (index on assembly:system-implementation, index-has-key on assembly:system-implementation).",
+  "constraint": "oscal-index-system-implementation-component-uuid-service",
+  "metaschema": {
+   "module": "oscal-ssp",
+   "definition": "assembly:system-implementation"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint-id",
+  "explanation": "Constraint id 'oscal-by-component-export-provided-uuid-index' is used by 2 different constraints (index on assembly:control-implementation, index-has-key on assembly:export).",
+  "constraint": "oscal-by-component-export-provided-uuid-index",
+  "metaschema": {
+   "module": "oscal-ssp",
+   "definition": "assembly:control-implementation"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "constraint-without-id",
+  "explanation": "allowed-values on field:relationship with target '.[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]' has no id, unlike the other constraints.",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "field:relationship",
+   "kind": "allowed-values"
+  },
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "field:relationship"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "constraint-without-id",
+  "explanation": "allowed-values on flag:type with target '.' has no id, unlike the other constraints.",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:type",
+   "kind": "allowed-values"
+  },
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:type"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "constraint-without-id",
+  "explanation": "allowed-values on flag:subject with target '.' has no id, unlike the other constraints.",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:subject",
+   "kind": "allowed-values"
+  },
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:subject"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "constraint-without-id",
+  "explanation": "allowed-values on flag:predicate with target '.' has no id, unlike the other constraints.",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:predicate",
+   "kind": "allowed-values"
+  },
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:predicate"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "constraint-without-id",
+  "explanation": "allowed-values on flag:category with target '.' has no id, unlike the other constraints.",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:category",
+   "kind": "allowed-values"
+  },
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:category"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "constraint-without-id",
+  "explanation": "allowed-values on field:category with target '.[has-oscal-namespace('http://csrc.nist.gov/ns/oscal')]' has no id, unlike the other constraints.",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "field:category",
+   "kind": "allowed-values"
+  },
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "field:category"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "constraint-without-id",
+  "explanation": "allowed-values on flag:matching-rationale with target '.' has no id, unlike the other constraints.",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:matching-rationale",
+   "kind": "allowed-values"
+  },
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:matching-rationale"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "constraint-without-id",
+  "explanation": "allowed-values on flag:status with target '.' has no id, unlike the other constraints.",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:status",
+   "kind": "allowed-values"
+  },
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:status"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "constraint-without-id",
+  "explanation": "allowed-values on flag:method with target '.' has no id, unlike the other constraints.",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:method",
+   "kind": "allowed-values"
+  },
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:method"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "constraint-without-id",
+  "explanation": "allowed-values on flag:match-with-child-controls with target '.' has no id, unlike the other constraints.",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:match-with-child-controls",
+   "kind": "allowed-values"
+  },
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:match-with-child-controls"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "id-token-misspelled",
+  "explanation": "Constraint id 'oscal-assesment-part-objective-name' contains 'assesment', one edit away from 'assessment' used elsewhere.",
+  "constraint": "oscal-assesment-part-objective-name",
+  "metaschema": {
+   "module": "oscal-assessment-common",
+   "definition": "assembly:assessment-part"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "id-token-misspelled",
+  "explanation": "Constraint id 'oscal-assesment-part-objective-cardinality' contains 'assesment', one edit away from 'assessment' used elsewhere.",
+  "constraint": "oscal-assesment-part-objective-cardinality",
+  "metaschema": {
+   "module": "oscal-assessment-common",
+   "definition": "assembly:assessment-part"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "id-token-misspelled",
+  "explanation": "Constraint id 'oscal-assesment-part-objective-method-value' contains 'assesment', one edit away from 'assessment' used elsewhere.",
+  "constraint": "oscal-assesment-part-objective-method-value",
+  "metaschema": {
+   "module": "oscal-assessment-common",
+   "definition": "assembly:assessment-part"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "enum-duplicate",
+  "explanation": "Enum value 'model' is listed 2 times in allowed-values oscal-component-prop-name.",
+  "constraint": "oscal-component-prop-name",
+  "metaschema": {
+   "module": "oscal-component-definition",
+   "definition": "assembly:defined-component"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "enum-duplicate",
+  "explanation": "Enum value 'model' is listed 2 times in allowed-values oscal-component-prop-name-values.",
+  "constraint": "oscal-component-prop-name-values",
+  "metaschema": {
+   "module": "oscal-implementation-common",
+   "definition": "assembly:system-component"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "enum-duplicate",
+  "explanation": "Enum value 'model' is listed 2 times in allowed-values oscal-implemented-component-prop-name-values.",
+  "constraint": "oscal-implemented-component-prop-name-values",
+  "metaschema": {
+   "module": "oscal-implementation-common",
+   "definition": "assembly:implemented-component"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "enum-whitespace",
+  "explanation": "Enum value ' ' has leading/trailing whitespace or is empty.",
+  "constraint": "oscal-metadata-location-prop-type-values",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:location"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "enum-invalid-for-datatype",
+  "explanation": "Enum value ' ' of oscal-metadata-location-prop-type-values is not a valid string, the datatype of target 'prop[has-oscal-namespace('http://csrc.nist.gov/ns/oscal') and @name='type']/@value', so it can never be used.",
+  "constraint": "oscal-metadata-location-prop-type-values",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:location"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "uniqueness-trivial",
+  "explanation": "is-unique on assembly:resource targets 'base64', which selects at most one node per context, so uniqueness can never fail.",
+  "constraint": "oscal-unique-resource-base64-filename",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:resource"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "matches-datatype-redundant",
+  "explanation": "matches datatype 'uri-reference' on assembly:link repeats the declared datatype of its target, so it can never fail.",
+  "constraint": "oscal-metadata-link-reference-href-datatype-uri-reference",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:link"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "regex-ambiguous-hyphen",
+  "explanation": "Regex '(?:[0-9a-zA-Z-._~/?!$&'()*+,;=:@]|%[0-9A-F][0-9A-F])+' has a '-' right after a range inside [0-9a-zA-Z-._~/?!$&'()*+,;=:@], which XSD/XPath regex treats as an error and other dialects as a literal.",
+  "constraint": "oscal-metadata-link-resource-fragment-datatype",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:link"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "matches-datatype-redundant",
+  "explanation": "matches datatype 'uri-reference' on assembly:system-information repeats the declared datatype of its target, so it can never fail.",
+  "constraint": "oscal-system-information-pia-datatype-uri-reference",
+  "metaschema": {
+   "module": "oscal-ssp",
+   "definition": "assembly:system-information"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "matches-datatype-redundant",
+  "explanation": "matches datatype 'uri-reference' on assembly:diagram repeats the declared datatype of its target, so it can never fail.",
+  "constraint": "oscal-diagram-datatype-uri-reference",
+  "metaschema": {
+   "module": "oscal-ssp",
+   "definition": "assembly:diagram"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "matches-datatype-redundant",
+  "explanation": "matches datatype 'uri-reference' on assembly:leveraged-authorization repeats the declared datatype of its target, so it can never fail.",
+  "constraint": "oscal-leveraged-authorization-link-rel-ssp-datatype-uri-reference",
+  "metaschema": {
+   "module": "oscal-ssp",
+   "definition": "assembly:leveraged-authorization"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "constraint-on-unreachable-definition",
+  "explanation": "allowed-values is declared on flag:match-with-child-controls, which no document root reaches, so it is never evaluated.",
+  "constraint": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:match-with-child-controls",
+   "kind": "allowed-values"
+  },
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "flag:match-with-child-controls"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint",
+  "explanation": "is-unique on assembly:metadata with target 'document-id' is declared 2 times (oscal-unique-metadata-doc-id, oscal-metadata-unique-document-id).",
+  "constraint": "oscal-unique-metadata-doc-id",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:metadata"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "duplicate-constraint",
+  "explanation": "is-unique on assembly:metadata with target 'document-id' is declared 2 times (oscal-unique-metadata-doc-id, oscal-metadata-unique-document-id).",
+  "constraint": "oscal-metadata-unique-document-id",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:metadata"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "regex-anchoring-inconsistent",
+  "explanation": "Regex '(?:[0-9a-zA-Z-._~/?!$&'()*+,;=:@]|%[0-9A-F][0-9A-F])+' is not anchored, unlike other matches regexes; under XSD/XPath whole-value matching '^'/'$' are literal or redundant, and an unanchored regex may match only a substring.",
+  "constraint": "oscal-metadata-link-resource-fragment-datatype",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:link"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "regex-anchoring-inconsistent",
+  "explanation": "Regex '^[0-9a-fA-F]{56}$' is anchored with ^...$, unlike other matches regexes; under XSD/XPath whole-value matching '^'/'$' are literal or redundant, and an unanchored regex may match only a substring.",
+  "constraint": "oscal-check-hash-length-SHA2-3-224",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "field:hash"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "regex-anchoring-inconsistent",
+  "explanation": "Regex '^[0-9a-fA-F]{64}$' is anchored with ^...$, unlike other matches regexes; under XSD/XPath whole-value matching '^'/'$' are literal or redundant, and an unanchored regex may match only a substring.",
+  "constraint": "oscal-check-hash-length-SHA2-3-256",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "field:hash"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "regex-anchoring-inconsistent",
+  "explanation": "Regex '^[0-9a-fA-F]{96}$' is anchored with ^...$, unlike other matches regexes; under XSD/XPath whole-value matching '^'/'$' are literal or redundant, and an unanchored regex may match only a substring.",
+  "constraint": "oscal-check-hash-length-SHA2-3-384",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "field:hash"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "regex-anchoring-inconsistent",
+  "explanation": "Regex '^[0-9a-fA-F]{128}$' is anchored with ^...$, unlike other matches regexes; under XSD/XPath whole-value matching '^'/'$' are literal or redundant, and an unanchored regex may match only a substring.",
+  "constraint": "oscal-check-hash-length-SHA2-3-512",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "field:hash"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "regex-anchoring-inconsistent",
+  "explanation": "Regex '^[0-9]{3}[0-9]{1,12}$' is anchored with ^...$, unlike other matches regexes; under XSD/XPath whole-value matching '^'/'$' are literal or redundant, and an unanchored regex may match only a substring.",
+  "constraint": "oscal-metadata-telephone-number-regex",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "field:telephone-number"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "regex-anchoring-inconsistent",
+  "explanation": "Regex '[A-Z]{2}' is not anchored, unlike other matches regexes; under XSD/XPath whole-value matching '^'/'$' are literal or redundant, and an unanchored regex may match only a substring.",
+  "constraint": "oscal-metadata-location-address-country-regex",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "field:country"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "enum-defined-in-several-constraints",
+  "explanation": "Value 'reference' for link/@rel is listed by 2 allowed-values constraints (oscal-control-link-rel-type, oscal-metadata-link-rel-values) that apply to the same node.",
+  "constraint": "oscal-control-link-rel-type",
+  "metaschema": {
+   "module": "oscal-catalog",
+   "definition": "assembly:control"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "enum-defined-in-several-constraints",
+  "explanation": "Value 'reference' for link/@rel is listed by 2 allowed-values constraints (oscal-control-link-rel-type, oscal-metadata-link-rel-values) that apply to the same node.",
+  "constraint": "oscal-metadata-link-rel-values",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "flag:rel"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "literal-case-variants",
+  "explanation": "Expression 'prop[@name='status']/@value=('withdrawn','Withdrawn', 'reserved', 'superseded') or part[@name='statement']' compares against values that differ only by case ('withdrawn','Withdrawn', 'reserved', 'superseded').",
+  "constraint": "oscal-catalog-control-require-statement-when-appropriate",
+  "metaschema": {
+   "module": "oscal-catalog",
+   "definition": "assembly:control"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "missing-peer-uniqueness-constraint",
+  "explanation": "assembly:task has a repeatable 'responsible-role' child but no is-unique on 'responsible-role' by ['@role-id'], which 13 other definitions with that child declare.",
+  "metaschema": {
+   "module": "oscal-assessment-common",
+   "definition": "assembly:task"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "missing-peer-uniqueness-constraint",
+  "explanation": "assembly:by-component has a repeatable 'responsible-role' child but no is-unique on 'responsible-role' by ['@role-id'], which 13 other definitions with that child declare.",
+  "metaschema": {
+   "module": "oscal-ssp",
+   "definition": "assembly:by-component"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "missing-peer-uniqueness-constraint",
+  "explanation": "assembly:mapping-provenance has a repeatable 'responsible-party' child but no is-unique on 'responsible-party' by ['@role-id'], which 7 other definitions with that child declare.",
+  "metaschema": {
+   "module": "oscal-mapping-common",
+   "definition": "assembly:mapping-provenance"
+  }
+ },
+ {
+  "family": "F2",
+  "rule": "missing-peer-uniqueness-constraint",
+  "explanation": "assembly:action has a repeatable 'responsible-party' child but no is-unique on 'responsible-party' by ['@role-id'], which 7 other definitions with that child declare.",
+  "metaschema": {
+   "module": "oscal-metadata",
+   "definition": "assembly:action"
+  }
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-accepts-invalid-year-format",
+  "explanation": "The JSON Schema DateTimeWithTimezoneDatatype accepts values whose year is not four digits, e.g. 19-02-29T12:30:45Z (1 of the test values).",
+  "datatype": "DateTimeWithTimezoneDatatype",
+  "schema": "#/definitions/DateTimeWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-leap-day",
+  "explanation": "The JSON Schema DateTimeWithTimezoneDatatype rejects 29 February in leap years, e.g. 1904-02-29, 1908-02-29, 1912-02-29, 1916-02-29, 1920-02-29, 1924-02-29, 1928-02-29, 1932-02-29, 1936-02-29, 1940-02-29, 1944-02-29, 1948-02-29, 1952-02-29, 1956-02-29, 1960-02-29, 1964-02-29, 1968-02-29, 1972-02-29, 1976-02-29, 1980-02-29, 1984-02-29, 1988-02-29, 1992-02-29, 1996-02-29 (24 of the test values).",
+  "datatype": "DateTimeWithTimezoneDatatype",
+  "schema": "#/definitions/DateTimeWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-time-of-day",
+  "explanation": "The JSON Schema DateTimeWithTimezoneDatatype rejects the XSD end-of-day time 24:00:00, e.g. 2024-01-15T24:00:00Z, 2024-01-15T24:00:00.000Z (2 of the test values).",
+  "datatype": "DateTimeWithTimezoneDatatype",
+  "schema": "#/definitions/DateTimeWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-timezone-offset-in-use",
+  "explanation": "The JSON Schema DateTimeWithTimezoneDatatype rejects UTC offsets that IANA time zones have used since 2000, e.g. +08:30, +09:45, +11:30, +13:45, -02:30, -04:30 (6 of the test values).",
+  "datatype": "DateTimeWithTimezoneDatatype",
+  "schema": "#/definitions/DateTimeWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-timezone-offset-unused",
+  "explanation": "The JSON Schema DateTimeWithTimezoneDatatype rejects XSD-valid UTC offsets that no current time zone uses, e.g. +00:15, +00:30, +00:45, +00:59 (97 of the test values).",
+  "datatype": "DateTimeWithTimezoneDatatype",
+  "schema": "#/definitions/DateTimeWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-year-format",
+  "explanation": "The JSON Schema DateTimeWithTimezoneDatatype rejects valid years with more than four digits or a sign, e.g. 10000-01-01T12:30:45Z, 10000-01-15T12:30:45Z, 10000-01-28T12:30:45Z, 10000-01-29T12:30:45Z (132 of the test values).",
+  "datatype": "DateTimeWithTimezoneDatatype",
+  "schema": "#/definitions/DateTimeWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-year-range",
+  "explanation": "The JSON Schema DateTimeWithTimezoneDatatype rejects real dates whose year is outside 1900-2999, e.g. 0001-01-01T12:30:45Z, 0001-01-15T12:30:45Z, 0001-01-28T12:30:45Z, 0001-01-29T12:30:45Z (577 of the test values).",
+  "datatype": "DateTimeWithTimezoneDatatype",
+  "schema": "#/definitions/DateTimeWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-accepts-invalid-year-format",
+  "explanation": "The JSON Schema DateDatatype accepts values whose year is not four digits, e.g. 19-02-29Z (1 of the test values).",
+  "datatype": "DateDatatype",
+  "schema": "#/definitions/DateDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-leap-day",
+  "explanation": "The JSON Schema DateDatatype rejects 29 February in leap years, e.g. 1904-02-29, 1908-02-29, 1912-02-29, 1916-02-29, 1920-02-29, 1924-02-29, 1928-02-29, 1932-02-29, 1936-02-29, 1940-02-29, 1944-02-29, 1948-02-29, 1952-02-29, 1956-02-29, 1960-02-29, 1964-02-29, 1968-02-29, 1972-02-29, 1976-02-29, 1980-02-29, 1984-02-29, 1988-02-29, 1992-02-29, 1996-02-29 (24 of the test values).",
+  "datatype": "DateDatatype",
+  "schema": "#/definitions/DateDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-timezone-offset-in-use",
+  "explanation": "The JSON Schema DateDatatype rejects UTC offsets that IANA time zones have used since 2000, e.g. +08:30, +09:45, +11:30, +13:45, -02:30, -04:30 (6 of the test values).",
+  "datatype": "DateDatatype",
+  "schema": "#/definitions/DateDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-timezone-offset-unused",
+  "explanation": "The JSON Schema DateDatatype rejects XSD-valid UTC offsets that no current time zone uses, e.g. +00:15, +00:30, +00:45, +00:59 (97 of the test values).",
+  "datatype": "DateDatatype",
+  "schema": "#/definitions/DateDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-year-format",
+  "explanation": "The JSON Schema DateDatatype rejects valid years with more than four digits or a sign, e.g. 10000-01-01Z, 10000-01-15Z, 10000-01-28Z, 10000-01-29Z (132 of the test values).",
+  "datatype": "DateDatatype",
+  "schema": "#/definitions/DateDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-year-range",
+  "explanation": "The JSON Schema DateDatatype rejects real dates whose year is outside 1900-2999, e.g. 0001-01-01Z, 0001-01-15Z, 0001-01-28Z, 0001-01-29Z (577 of the test values).",
+  "datatype": "DateDatatype",
+  "schema": "#/definitions/DateDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-leap-day",
+  "explanation": "The XSD (pattern and built-in base type together) DateTimeDatatype rejects 29 February in leap years, e.g. 1904-02-29, 1908-02-29, 1912-02-29, 1916-02-29, 1920-02-29, 1924-02-29, 1928-02-29, 1932-02-29, 1936-02-29, 1940-02-29, 1944-02-29, 1948-02-29, 1952-02-29, 1956-02-29, 1960-02-29, 1964-02-29, 1968-02-29, 1972-02-29, 1976-02-29, 1980-02-29, 1984-02-29, 1988-02-29, 1992-02-29, 1996-02-29 (24 of the test values).",
+  "datatype": "DateTimeDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-time-of-day",
+  "explanation": "The XSD (pattern and built-in base type together) DateTimeDatatype rejects the XSD end-of-day time 24:00:00, e.g. 2024-01-15T24:00:00Z, 2024-01-15T24:00:00.000Z (2 of the test values).",
+  "datatype": "DateTimeDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-timezone-offset-in-use",
+  "explanation": "The XSD (pattern and built-in base type together) DateTimeDatatype rejects UTC offsets that IANA time zones have used since 2000, e.g. +08:30, +09:45, +11:30, +13:45, -02:30, -04:30 (6 of the test values).",
+  "datatype": "DateTimeDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-timezone-offset-unused",
+  "explanation": "The XSD (pattern and built-in base type together) DateTimeDatatype rejects XSD-valid UTC offsets that no current time zone uses, e.g. +00:15, +00:30, +00:45, +00:59 (97 of the test values).",
+  "datatype": "DateTimeDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-year-format",
+  "explanation": "The XSD (pattern and built-in base type together) DateTimeDatatype rejects valid years with more than four digits or a sign, e.g. 10000-01-01T12:30:45Z, 10000-01-15T12:30:45Z, 10000-01-28T12:30:45Z, 10000-01-29T12:30:45Z (132 of the test values).",
+  "datatype": "DateTimeDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-year-range",
+  "explanation": "The XSD (pattern and built-in base type together) DateTimeDatatype rejects real dates whose year is outside 1900-2999, e.g. 0001-01-01T12:30:45Z, 0001-01-15T12:30:45Z, 0001-01-28T12:30:45Z, 0001-01-29T12:30:45Z (577 of the test values).",
+  "datatype": "DateTimeDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-leap-day",
+  "explanation": "The XSD (pattern and built-in base type together) DateTimeWithTimezoneDatatype rejects 29 February in leap years, e.g. 1904-02-29, 1908-02-29, 1912-02-29, 1916-02-29, 1920-02-29, 1924-02-29, 1928-02-29, 1932-02-29, 1936-02-29, 1940-02-29, 1944-02-29, 1948-02-29, 1952-02-29, 1956-02-29, 1960-02-29, 1964-02-29, 1968-02-29, 1972-02-29, 1976-02-29, 1980-02-29, 1984-02-29, 1988-02-29, 1992-02-29, 1996-02-29 (24 of the test values).",
+  "datatype": "DateTimeWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-time-of-day",
+  "explanation": "The XSD (pattern and built-in base type together) DateTimeWithTimezoneDatatype rejects the XSD end-of-day time 24:00:00, e.g. 2024-01-15T24:00:00Z, 2024-01-15T24:00:00.000Z (2 of the test values).",
+  "datatype": "DateTimeWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-timezone-offset-in-use",
+  "explanation": "The XSD (pattern and built-in base type together) DateTimeWithTimezoneDatatype rejects UTC offsets that IANA time zones have used since 2000, e.g. +08:30, +09:45, +11:30, +13:45, -02:30, -04:30 (6 of the test values).",
+  "datatype": "DateTimeWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-timezone-offset-unused",
+  "explanation": "The XSD (pattern and built-in base type together) DateTimeWithTimezoneDatatype rejects XSD-valid UTC offsets that no current time zone uses, e.g. +00:15, +00:30, +00:45, +00:59 (97 of the test values).",
+  "datatype": "DateTimeWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-year-format",
+  "explanation": "The XSD (pattern and built-in base type together) DateTimeWithTimezoneDatatype rejects valid years with more than four digits or a sign, e.g. 10000-01-01T12:30:45Z, 10000-01-15T12:30:45Z, 10000-01-28T12:30:45Z, 10000-01-29T12:30:45Z (132 of the test values).",
+  "datatype": "DateTimeWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-year-range",
+  "explanation": "The XSD (pattern and built-in base type together) DateTimeWithTimezoneDatatype rejects real dates whose year is outside 1900-2999, e.g. 0001-01-01T12:30:45Z, 0001-01-15T12:30:45Z, 0001-01-28T12:30:45Z, 0001-01-29T12:30:45Z (577 of the test values).",
+  "datatype": "DateTimeWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-leap-day",
+  "explanation": "The XSD (pattern and built-in base type together) DateDatatype rejects 29 February in leap years, e.g. 1904-02-29, 1908-02-29, 1912-02-29, 1916-02-29, 1920-02-29, 1924-02-29, 1928-02-29, 1932-02-29, 1936-02-29, 1940-02-29, 1944-02-29, 1948-02-29, 1952-02-29, 1956-02-29, 1960-02-29, 1964-02-29, 1968-02-29, 1972-02-29, 1976-02-29, 1980-02-29, 1984-02-29, 1988-02-29, 1992-02-29, 1996-02-29 (24 of the test values).",
+  "datatype": "DateDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-timezone-offset-in-use",
+  "explanation": "The XSD (pattern and built-in base type together) DateDatatype rejects UTC offsets that IANA time zones have used since 2000, e.g. +08:30, +09:45, +11:30, +13:45, -02:30, -04:30 (6 of the test values).",
+  "datatype": "DateDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-timezone-offset-unused",
+  "explanation": "The XSD (pattern and built-in base type together) DateDatatype rejects XSD-valid UTC offsets that no current time zone uses, e.g. +00:15, +00:30, +00:45, +00:59 (97 of the test values).",
+  "datatype": "DateDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-year-format",
+  "explanation": "The XSD (pattern and built-in base type together) DateDatatype rejects valid years with more than four digits or a sign, e.g. 10000-01-01Z, 10000-01-15Z, 10000-01-28Z, 10000-01-29Z (132 of the test values).",
+  "datatype": "DateDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-year-range",
+  "explanation": "The XSD (pattern and built-in base type together) DateDatatype rejects real dates whose year is outside 1900-2999, e.g. 0001-01-01Z, 0001-01-15Z, 0001-01-28Z, 0001-01-29Z (577 of the test values).",
+  "datatype": "DateDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-leap-day",
+  "explanation": "The XSD (pattern and built-in base type together) DateWithTimezoneDatatype rejects 29 February in leap years, e.g. 1904-02-29, 1908-02-29, 1912-02-29, 1916-02-29, 1920-02-29, 1924-02-29, 1928-02-29, 1932-02-29, 1936-02-29, 1940-02-29, 1944-02-29, 1948-02-29, 1952-02-29, 1956-02-29, 1960-02-29, 1964-02-29, 1968-02-29, 1972-02-29, 1976-02-29, 1980-02-29, 1984-02-29, 1988-02-29, 1992-02-29, 1996-02-29 (24 of the test values).",
+  "datatype": "DateWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-timezone-offset-in-use",
+  "explanation": "The XSD (pattern and built-in base type together) DateWithTimezoneDatatype rejects UTC offsets that IANA time zones have used since 2000, e.g. +08:30, +09:45, +11:30, +13:45, -02:30, -04:30 (6 of the test values).",
+  "datatype": "DateWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-timezone-offset-unused",
+  "explanation": "The XSD (pattern and built-in base type together) DateWithTimezoneDatatype rejects XSD-valid UTC offsets that no current time zone uses, e.g. +00:15, +00:30, +00:45, +00:59 (97 of the test values).",
+  "datatype": "DateWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-year-format",
+  "explanation": "The XSD (pattern and built-in base type together) DateWithTimezoneDatatype rejects valid years with more than four digits or a sign, e.g. 10000-01-01Z, 10000-01-15Z, 10000-01-28Z, 10000-01-29Z (132 of the test values).",
+  "datatype": "DateWithTimezoneDatatype"
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-rejects-valid-year-range",
+  "explanation": "The XSD (pattern and built-in base type together) DateWithTimezoneDatatype rejects real dates whose year is outside 1900-2999, e.g. 0001-01-01Z, 0001-01-15Z, 0001-01-28Z, 0001-01-29Z (577 of the test values).",
+  "datatype": "DateWithTimezoneDatatype"
+ }
+]

@@ -428,6 +428,7 @@ BUNDLED_CONTENT_DIRS: Final = (
     "oscal_metaschema",
     "oscal_specifications",
     "oscal_datatypes",
+    "oscal_findings",
 )
 
 # Exceptions verify_package_integrity / verify_bundled_content can raise on a failed

@@ -1,0 +1,583 @@
+{
+  "format": 1,
+  "entries": [
+    {
+      "id": "D-001",
+      "requirements": [
+        "CNS-017",
+        "CNS-018"
+      ],
+      "kind": "corrects-defect",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "constraint": "oscal-metadata-action-type-values"
+        },
+        {
+          "constraint": "oscal-metadata-action-system-values"
+        }
+      ],
+      "follows": [],
+      "difference": "Both constraints target a child of `action` (`type` and `system`). Both are flags of `action`, so the targets select no node and the constraints enforce no value. The manifest leaves both constraints out.",
+      "reason": "A constraint that selects no node cannot decide validity. The manifest leaves both out until NIST fixes the targets.",
+      "upstream": "https://github.com/usnistgov/OSCAL/issues/2301",
+      "status": "open",
+      "constraints": [
+        {
+          "effect": "excluded",
+          "id": "oscal-metadata-action-type-values"
+        },
+        {
+          "effect": "excluded",
+          "id": "oscal-metadata-action-system-values"
+        }
+      ],
+      "capabilities": [
+        "constraint-validation"
+      ]
+    },
+    {
+      "id": "D-002",
+      "requirements": [
+        "CNS-017",
+        "CNS-018"
+      ],
+      "kind": "corrects-defect",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "constraint": "oscal-inventory-item-hardware-service-software-prop-name-values"
+        }
+      ],
+      "follows": [],
+      "difference": "The constraint scopes the prop names of `inventory-item` with a predicate on a `type` flag. `inventory-item` has no `type` flag, so the predicate is never true and the constraint never applies. The manifest leaves it out.",
+      "reason": "A constraint that never applies cannot decide validity. The manifest leaves it out until NIST fixes the predicate.",
+      "upstream": "https://github.com/usnistgov/OSCAL/issues/2255",
+      "status": "open",
+      "constraints": [
+        {
+          "effect": "excluded",
+          "id": "oscal-inventory-item-hardware-service-software-prop-name-values"
+        }
+      ],
+      "capabilities": [
+        "constraint-validation"
+      ]
+    },
+    {
+      "id": "D-003",
+      "requirements": [
+        "CNS-017",
+        "CNS-018"
+      ],
+      "kind": "corrects-defect",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "constraint": "oscal-profile-merge-combine-method-values"
+        }
+      ],
+      "follows": [],
+      "difference": "The constraint lists the allowed values of the flag `method` of `combine`. The JSON Schema of OSCAL 1.2.3 gives the `combine` object no `method` member, so a JSON document cannot hold the flag. The manifest leaves the constraint out.",
+      "reason": "A constraint on a flag that a JSON document cannot hold cannot decide validity. The manifest leaves it out until NIST adds the member to the JSON Schema.",
+      "upstream": "https://github.com/usnistgov/OSCAL/issues/2259",
+      "status": "open",
+      "constraints": [
+        {
+          "effect": "excluded",
+          "id": "oscal-profile-merge-combine-method-values"
+        }
+      ],
+      "capabilities": [
+        "constraint-validation"
+      ]
+    },
+    {
+      "id": "D-004",
+      "requirements": [
+        "CNS-017",
+        "CNS-018"
+      ],
+      "kind": "corrects-defect",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "constraint": "oscal-assesment-part-objective-cardinality"
+        }
+      ],
+      "follows": [],
+      "difference": "The constraint requires a `method` prop on parts named `objective`, but it runs on each `assessment-part`. For a part with another name the target selects nothing, the count is 0, and the constraint reports an error. The manifest leaves the constraint out.",
+      "reason": "A constraint that fails for each part that is not an objective gives a false error for a valid document. The manifest leaves it out until NIST scopes it to objectives.",
+      "upstream": "https://github.com/usnistgov/OSCAL/issues/2291",
+      "status": "open",
+      "constraints": [
+        {
+          "effect": "excluded",
+          "id": "oscal-assesment-part-objective-cardinality"
+        }
+      ],
+      "capabilities": [
+        "constraint-validation"
+      ]
+    },
+    {
+      "id": "D-005",
+      "requirements": [
+        "CNS-017",
+        "CNS-018"
+      ],
+      "kind": "corrects-defect",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "constraint": "oscal-assessment-method-id-cardinality"
+        }
+      ],
+      "follows": [],
+      "difference": "The constraints on the name of a part and the name of a prop in `objectives-and-methods` conflict, as the issue reports. This constraint requires a `method-id` prop in each part named `objective` or `assessment-objective`. The manifest leaves it out.",
+      "reason": "A constraint that conflicts with the other constraints of the same structure cannot decide validity. The manifest leaves it out until NIST resolves the conflict.",
+      "upstream": "https://github.com/usnistgov/OSCAL/issues/2059",
+      "status": "open",
+      "constraints": [
+        {
+          "effect": "excluded",
+          "id": "oscal-assessment-method-id-cardinality"
+        }
+      ],
+      "capabilities": [
+        "constraint-validation"
+      ]
+    },
+    {
+      "id": "D-006",
+      "requirements": [
+        "CNS-017",
+        "CNS-018"
+      ],
+      "kind": "corrects-defect",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "constraint": {
+            "module": "oscal-mapping-common",
+            "definition": "field:relationship",
+            "kind": "allowed-values"
+          }
+        },
+        {
+          "constraint": {
+            "module": "oscal-mapping-common",
+            "definition": "field:category",
+            "kind": "allowed-values"
+          }
+        }
+      ],
+      "follows": [],
+      "difference": "Both constraints call `has-oscal-namespace()` on a mapping field. The function reads a namespace only from a prop or a part, and a mapping field has none, so the target raises an error and the constraint cannot test the value of the field. The manifest leaves both out.",
+      "reason": "A constraint whose target raises an error cannot decide validity. The manifest leaves both out until NIST changes the targets.",
+      "upstream": "https://github.com/usnistgov/OSCAL/issues/2302",
+      "status": "open",
+      "constraints": [
+        {
+          "effect": "excluded",
+          "module": "oscal-mapping-common",
+          "definition": "field:relationship",
+          "kind": "allowed-values"
+        },
+        {
+          "effect": "excluded",
+          "module": "oscal-mapping-common",
+          "definition": "field:category",
+          "kind": "allowed-values"
+        }
+      ],
+      "capabilities": [
+        "constraint-validation"
+      ]
+    },
+    {
+      "id": "D-007",
+      "requirements": [
+        "CNS-017",
+        "CNS-018"
+      ],
+      "kind": "corrects-defect",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "constraint": "oscal-system-implementation-component-depends-on-link-index"
+        },
+        {
+          "constraint": {
+            "id": "oscal-index-system-implementation-component-uuid-service",
+            "kind": "index-has-key"
+          }
+        },
+        {
+          "constraint": "oscal-system-implementation-validation-index"
+        }
+      ],
+      "follows": [],
+      "difference": "The three `index-has-key` constraints look up the `href` of a link, which starts with `#`, in an index of bare UUIDs. The key field has no pattern, so the key keeps the `#` and never equals a key of the index. The manifest gives each key field the prefix `#`.",
+      "reason": "The other `index-has-key` constraints of the same modules remove the `#` with the pattern `#(.*)`. The contract applies that pattern, so a link to an existing component gives no failure.",
+      "upstream": "https://github.com/usnistgov/OSCAL/issues/2303",
+      "status": "open",
+      "constraints": [
+        {
+          "effect": "corrected",
+          "id": "oscal-system-implementation-component-depends-on-link-index"
+        },
+        {
+          "effect": "corrected",
+          "id": "oscal-index-system-implementation-component-uuid-service",
+          "kind": "index-has-key"
+        },
+        {
+          "effect": "corrected",
+          "id": "oscal-system-implementation-validation-index"
+        }
+      ],
+      "capabilities": [
+        "constraint-validation"
+      ]
+    },
+    {
+      "id": "D-008",
+      "requirements": [
+        "PRS-017"
+      ],
+      "kind": "restricts",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "schema": "#/definitions/URIReferenceDatatype"
+        },
+        {
+          "schema": "#/definitions/URIDatatype"
+        }
+      ],
+      "follows": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc3986#section-4.1"
+        }
+      ],
+      "difference": "The pattern of the datatype `uri-reference` in `metaschema-datatypes.xsd` rejects only a value with white space at an end or a line break, and the pattern of `uri` accepts a value with a space, such as `http://a b`. PRS-017 requires the productions `URI-reference` and `URI` of RFC 3986, which allow no white space. A value that the `uri-reference` pattern rejects does not conform to the schema, so the four constraints on that datatype cannot fail.",
+      "reason": "The descriptions of both datatypes name RFC 3986. Bindings that apply only the patterns give different results for the same value.",
+      "upstream": "none",
+      "upstream-reason": "No issue or discussion of usnistgov/OSCAL or usnistgov/metaschema reports the gap between the patterns of the two datatypes and RFC 3986.",
+      "status": "open",
+      "constraints": [
+        {
+          "effect": "cannot-fail",
+          "id": "oscal-metadata-link-reference-href-datatype-uri-reference"
+        },
+        {
+          "effect": "cannot-fail",
+          "id": "oscal-system-information-pia-datatype-uri-reference"
+        },
+        {
+          "effect": "cannot-fail",
+          "id": "oscal-diagram-datatype-uri-reference"
+        },
+        {
+          "effect": "cannot-fail",
+          "id": "oscal-leveraged-authorization-link-rel-ssp-datatype-uri-reference"
+        }
+      ],
+      "capabilities": [
+        "document-parsing"
+      ]
+    },
+    {
+      "id": "D-009",
+      "requirements": [
+        "PRR-012"
+      ],
+      "kind": "chooses-between-sources",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "metaschema": {
+            "module": "oscal-profile",
+            "definition": "assembly:merge"
+          }
+        },
+        {
+          "nist-requirement": "req-merge-use-first"
+        }
+      ],
+      "follows": [
+        {
+          "schema": "#/definitions/oscal-complete-oscal-profile:merge/anyOf/0/properties/combine"
+        }
+      ],
+      "difference": "The metaschema and the requirement `req-merge-use-first` give `combine` a `method` flag. The JSON Schema of OSCAL 1.2.3 gives the `combine` object no member. The contract follows the JSON Schema: a `combine` object does not change the result, and the operation keeps each control.",
+      "reason": "A binding reads OSCAL JSON, and the JSON Schema rejects a `method` member of `combine`. The requirement `req-merge-keep` keeps each control.",
+      "upstream": "https://github.com/usnistgov/OSCAL/issues/2259",
+      "status": "open",
+      "capabilities": [
+        "profile-resolution"
+      ]
+    },
+    {
+      "id": "D-010",
+      "requirements": [
+        "PRR-013"
+      ],
+      "kind": "chooses-between-sources",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "nist-requirement": "req-merge-flat"
+        }
+      ],
+      "follows": [
+        {
+          "url": "https://github.com/usnistgov/OSCAL/blob/v1.2.3/src/specifications/profile-resolution/requirement-tests/output-expected/req-with-parent-controls-none_RESOLVED.xml"
+        }
+      ],
+      "difference": "The text of `req-merge-flat` says that a flat result has no grouping or nesting of controls. The reference output of `req-with-parent-controls-none` keeps each nested control in its parent. The contract follows the reference output.",
+      "reason": "The reference output is the result that NIST tests a resolver with, and it keeps the nesting that the control model defines.",
+      "upstream": "https://github.com/usnistgov/OSCAL/issues/1663",
+      "status": "open",
+      "capabilities": [
+        "profile-resolution"
+      ]
+    },
+    {
+      "id": "D-011",
+      "requirements": [
+        "PRR-041"
+      ],
+      "kind": "restricts",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "nist-requirement": "req-meta-oscalversion-error"
+        }
+      ],
+      "follows": [],
+      "difference": "The requirement `req-meta-oscalversion-error` says that a tool SHOULD give an error and stop when the major versions differ. The contract says that the operation SHALL report the resolution error.",
+      "reason": "A binding that treats the SHOULD as optional gives a resolved catalog for an input that another binding rejects.",
+      "upstream": "none",
+      "upstream-reason": "No issue or discussion of usnistgov/OSCAL or usnistgov/metaschema reports that the requirement says SHOULD.",
+      "status": "open",
+      "capabilities": [
+        "profile-resolution"
+      ]
+    },
+    {
+      "id": "D-012",
+      "requirements": [
+        "PRS-019",
+        "PRS-028"
+      ],
+      "kind": "corrects-defect",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "schema": "#/definitions/DateDatatype"
+        },
+        {
+          "schema": "#/definitions/DateTimeWithTimezoneDatatype"
+        },
+        {
+          "url": "https://github.com/usnistgov/metaschema/blob/v0.9.1/schema/xml/metaschema-datatypes.xsd"
+        }
+      ],
+      "follows": [],
+      "difference": "The leap-year branch of the two definitions and of the date datatypes of `metaschema-datatypes.xsd` groups `19|2[0-9](...)` as `19` or `2[0-9](...)`, so the patterns reject 29 February of 1904 to 1996. The contract accepts those dates, for the two datatypes and for the three `matches` constraints that use the XSD patterns. The same grouping makes the bare `19` a valid year, so the patterns accept `19-02-29` for `DateDatatype`. The contract rejects it.",
+      "reason": "NIST confirmed the defect on metaschema#849, and metaschema-xslt#125 reports it too. The correction changes no other value than the 24 leap days and `19-02-29`.",
+      "upstream": "https://github.com/usnistgov/metaschema/issues/849",
+      "status": "open",
+      "constraints": [
+        {
+          "effect": "corrected",
+          "id": "oscal-component-release-date-value-datatype"
+        },
+        {
+          "effect": "corrected",
+          "id": "oscal-component-prop-isa-date-value-datatype"
+        },
+        {
+          "effect": "corrected",
+          "id": "oscal-back-matter-resource-prop-published-datatype"
+        }
+      ],
+      "capabilities": [
+        "document-parsing"
+      ]
+    },
+    {
+      "id": "D-013",
+      "requirements": [
+        "PRS-018"
+      ],
+      "kind": "restricts",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "schema": "#/definitions/EmailAddressDatatype"
+        }
+      ],
+      "follows": [],
+      "difference": "The pattern of `EmailAddressDatatype` is `^.+@.+$`, which accepts a value with an ASCII control character, such as `a@b`, U+0001 and `.org`. PRS-018 rejects such a value.",
+      "reason": "Bindings that apply only the pattern give another result for the same value than bindings that apply PRS-018.",
+      "upstream": "none",
+      "upstream-reason": "No issue or discussion of usnistgov/OSCAL or usnistgov/metaschema reports that the pattern accepts a control character.",
+      "status": "open",
+      "capabilities": [
+        "document-parsing"
+      ]
+    },
+    {
+      "id": "D-014",
+      "requirements": [
+        "PRS-026"
+      ],
+      "kind": "fills-silence",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "schema": "#/definitions/oscal-complete-oscal-metadata:oscal-version"
+        }
+      ],
+      "follows": [],
+      "difference": "NIST sets no rule for the value of `oscal-version` beyond `StringDatatype`. PRS-026 rejects a value of another major version than the release, such as `2.0.0`.",
+      "reason": "A binding that applies only the schema accepts `2.0.0` and parses a document that another binding rejects.",
+      "upstream": "none",
+      "upstream-reason": "No issue or discussion of usnistgov/OSCAL or usnistgov/metaschema reports that the schema gives no rule for the value.",
+      "status": "open",
+      "capabilities": [
+        "document-parsing"
+      ]
+    },
+    {
+      "id": "D-015",
+      "requirements": [
+        "REF-008"
+      ],
+      "kind": "fills-silence",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "metaschema": {
+            "module": "oscal-metadata",
+            "definition": "field:hash"
+          }
+        }
+      ],
+      "follows": [],
+      "difference": "NIST describes the check of a `hash` and lists eight algorithms with `allow-other`. It states no algorithm that a tool must check, and no result for a `hash` that a tool cannot check. REF-008 reports an integrity error for a `hash` of an algorithm that the binding does not support.",
+      "reason": "A binding that skips a `hash` that it cannot check accepts a document with a wrong `hash` that another binding rejects.",
+      "upstream": "none",
+      "upstream-reason": "No issue or discussion of usnistgov/OSCAL or usnistgov/metaschema states which hash algorithms a tool must check.",
+      "status": "open",
+      "capabilities": [
+        "reference-resolution"
+      ]
+    },
+    {
+      "id": "D-016",
+      "requirements": [
+        "FAC-006"
+      ],
+      "kind": "fills-silence",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "schema": "#/definitions/oscal-complete-oscal-ar:result/properties/end"
+        }
+      ],
+      "follows": [],
+      "difference": "NIST sets no rule for the end of a set of results when a result has no `end`. FAC-006 gives an empty end of the assessment period when one or more results have no `end`.",
+      "reason": "For the same document, a binding that ignores a result with no `end` returns the latest `end` of the other results. A binding that keeps the period open returns an empty end.",
+      "upstream": "none",
+      "upstream-reason": "No issue or discussion of usnistgov/OSCAL or usnistgov/metaschema reports that the absence of the `end` of a result has no stated meaning.",
+      "status": "open",
+      "capabilities": [
+        "document-facade"
+      ]
+    },
+    {
+      "id": "D-017",
+      "requirements": [
+        "PRS-016",
+        "PRS-018"
+      ],
+      "kind": "chooses-between-sources",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "schema": "#/definitions/EmailAddressDatatype/allOf/1/format"
+        },
+        {
+          "metaschema": {
+            "module": "oscal-metadata",
+            "definition": "field:email-address"
+          }
+        },
+        {
+          "url": "https://github.com/usnistgov/metaschema/blob/v0.9.1/schema/xml/metaschema-datatypes.xsd"
+        }
+      ],
+      "follows": [
+        {
+          "schema": "#/definitions/EmailAddressDatatype/allOf/1/pattern"
+        }
+      ],
+      "difference": "The NIST sources disagree on the format of an email address. The pattern of `EmailAddressDatatype` is `^.+@.+$`. The XSD datatype names RFC 6531. The field `email-address` of `oscal-metadata` and the `format` `email`, which draft-07 defines, name RFC 5322. RFC 6531 accepts `用户@例子.广告`, and RFC 5322 rejects it. The contract follows the pattern, with the restriction of D-013. It accepts `a b@c`, which RFC 6531 and RFC 5322 reject.",
+      "reason": "Each binding can apply the pattern in the same way. A binding that applies RFC 5322 rejects `用户@例子.广告`, and a binding that applies RFC 6531 accepts it.",
+      "upstream": "none",
+      "upstream-reason": "No issue or discussion of usnistgov/OSCAL or usnistgov/metaschema reports that the NIST sources disagree on the format of an email address.",
+      "status": "open",
+      "capabilities": [
+        "document-parsing"
+      ]
+    },
+    {
+      "id": "D-018",
+      "requirements": [
+        "PRS-020"
+      ],
+      "kind": "fills-silence",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "schema": "#"
+        }
+      ],
+      "follows": [],
+      "difference": "RFC 8259, section 4, says that the names in an object SHOULD be unique, and does not state a result for two members with the same name. NIST states no result. PRS-020 reports a parse error for an object with two members with the same key.",
+      "reason": "A JSON parser can keep the first member, keep the last member or reject the input. Two bindings that follow their parsers give different results for the same input.",
+      "upstream": "none",
+      "upstream-reason": "No issue or discussion of usnistgov/OSCAL or usnistgov/metaschema reports that NIST states no result for a duplicate key.",
+      "status": "open",
+      "capabilities": [
+        "document-parsing"
+      ]
+    },
+    {
+      "id": "D-019",
+      "requirements": [
+        "PRS-023"
+      ],
+      "kind": "fills-silence",
+      "oscal-release": "1.2.3",
+      "nist-source": [
+        {
+          "schema": "#"
+        }
+      ],
+      "follows": [],
+      "difference": "RFC 8259, section 8.2, says that the behavior of software that receives a string with a lone surrogate escape is unpredictable. NIST states no result. PRS-023 reports a parse error for a JSON string with a lone surrogate escape.",
+      "reason": "A JSON parser can reject the escape, replace it with U+FFFD or keep it. Two bindings that follow their parsers give different results for the same input.",
+      "upstream": "none",
+      "upstream-reason": "No issue or discussion of usnistgov/OSCAL or usnistgov/metaschema reports that NIST states no result for a lone surrogate escape.",
+      "status": "open",
+      "capabilities": [
+        "document-parsing"
+      ]
+    }
+  ]
+}

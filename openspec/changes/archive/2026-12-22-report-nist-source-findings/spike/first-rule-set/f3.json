@@ -1,0 +1,138 @@
+[
+ {
+  "family": "F3",
+  "rule": "date-pattern-vs-calendar",
+  "source": "json-schema",
+  "schema": "#/definitions/DateDatatype",
+  "datatype": "DateDatatype",
+  "year-range": [
+   1900,
+   2999
+  ],
+  "accepts-invalid": [
+   "19-02-29"
+  ],
+  "accepts-invalid-count": 1,
+  "rejects-valid": [
+   "1904-02-29",
+   "1908-02-29",
+   "1912-02-29",
+   "1916-02-29",
+   "1920-02-29",
+   "1924-02-29"
+  ],
+  "rejects-valid-count": 24
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-vs-calendar",
+  "source": "datatypes-xsd",
+  "schema": "metaschema-datatypes.xsd#DateDatatype (line 24)",
+  "datatype": "DateDatatype",
+  "year-range": [
+   1900,
+   2999
+  ],
+  "accepts-invalid": [],
+  "accepts-invalid-count": 0,
+  "rejects-valid": [
+   "1904-02-29",
+   "1908-02-29",
+   "1912-02-29",
+   "1916-02-29",
+   "1920-02-29",
+   "1924-02-29"
+  ],
+  "rejects-valid-count": 24
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-vs-calendar",
+  "source": "datatypes-xsd",
+  "schema": "metaschema-datatypes.xsd#DateWithTimezoneDatatype (line 33)",
+  "datatype": "DateWithTimezoneDatatype",
+  "year-range": [
+   1900,
+   2999
+  ],
+  "accepts-invalid": [],
+  "accepts-invalid-count": 0,
+  "rejects-valid": [
+   "1904-02-29Z",
+   "1908-02-29Z",
+   "1912-02-29Z",
+   "1916-02-29Z",
+   "1920-02-29Z",
+   "1924-02-29Z"
+  ],
+  "rejects-valid-count": 24
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-vs-calendar",
+  "source": "datatypes-xsd",
+  "schema": "metaschema-datatypes.xsd#DateTimeDatatype (line 42)",
+  "datatype": "DateTimeDatatype",
+  "year-range": [
+   1900,
+   2999
+  ],
+  "accepts-invalid": [],
+  "accepts-invalid-count": 0,
+  "rejects-valid": [
+   "1904-02-29T00:00:00",
+   "1908-02-29T00:00:00",
+   "1912-02-29T00:00:00",
+   "1916-02-29T00:00:00",
+   "1920-02-29T00:00:00",
+   "1924-02-29T00:00:00"
+  ],
+  "rejects-valid-count": 24
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-vs-calendar",
+  "source": "json-schema",
+  "schema": "#/definitions/DateTimeWithTimezoneDatatype",
+  "datatype": "DateTimeWithTimezoneDatatype",
+  "year-range": [
+   1900,
+   2999
+  ],
+  "accepts-invalid": [
+   "19-02-29T00:00:00Z"
+  ],
+  "accepts-invalid-count": 1,
+  "rejects-valid": [
+   "1904-02-29T00:00:00Z",
+   "1908-02-29T00:00:00Z",
+   "1912-02-29T00:00:00Z",
+   "1916-02-29T00:00:00Z",
+   "1920-02-29T00:00:00Z",
+   "1924-02-29T00:00:00Z"
+  ],
+  "rejects-valid-count": 24
+ },
+ {
+  "family": "F3",
+  "rule": "date-pattern-vs-calendar",
+  "source": "datatypes-xsd",
+  "schema": "metaschema-datatypes.xsd#DateTimeWithTimezoneDatatype (line 51)",
+  "datatype": "DateTimeWithTimezoneDatatype",
+  "year-range": [
+   1900,
+   2999
+  ],
+  "accepts-invalid": [],
+  "accepts-invalid-count": 0,
+  "rejects-valid": [
+   "1904-02-29T00:00:00Z",
+   "1908-02-29T00:00:00Z",
+   "1912-02-29T00:00:00Z",
+   "1916-02-29T00:00:00Z",
+   "1920-02-29T00:00:00Z",
+   "1924-02-29T00:00:00Z"
+  ],
+  "rejects-valid-count": 24
+ }
+]

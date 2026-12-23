@@ -38,6 +38,7 @@ from mcp_server_for_oscal.tools.metaschema_index import (
     ModelScope,
     get_index,
 )
+from mcp_server_for_oscal.tools.nist_findings import attach
 from mcp_server_for_oscal.tools.provenance import paginate_with_origin
 from mcp_server_for_oscal.tools.specification_index import SpecificationLoadError
 from mcp_server_for_oscal.tools.utils import try_notify_client_error
@@ -227,7 +228,7 @@ def _definition_item(scope: ModelScope, definition: Definition) -> dict:
         item["remarks"] = text
     item["source-file"] = key.location.source_file
     item["line"] = key.location.line
-    return item
+    return attach(item, item["source-file"], item["line"])
 
 
 def _datatype_item(datatype: Datatype) -> dict:
@@ -246,7 +247,7 @@ def _datatype_item(datatype: Datatype) -> dict:
         item["member-types"] = list(datatype.member_types)
     item["source-file"] = DATATYPES_FILE
     item["line"] = datatype.line
-    return item
+    return attach(item, DATATYPES_FILE, datatype.line)
 
 
 def _flag_item(scope: ModelScope, slot: FlagSlot) -> dict:

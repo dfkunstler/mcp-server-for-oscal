@@ -176,6 +176,21 @@ To update the bundled OSCAL schemas manually:
 ./bin/update-oscal-schemas.sh
 ```
 
+### Updating the findings about the NIST sources
+
+The Metaschema tools report accepted findings about the bundled NIST sources (#65). The detectors in `bin/nist_findings/` read only the bundled NIST files and the fixed oracles in `data/nist_findings/` (`sample_values.json`, `utc_offsets.json`). A person reviews every candidate in `data/nist_findings/reviews.yaml`, and `src/mcp_server_for_oscal/oscal_findings/findings.json` is the published join. After a NIST bump, run these steps in this order. The detectors load the Metaschema through its manifest, so the NIST manifests must be current first:
+
+```bash
+hatch run update-oscal-schemas   # 1. new NIST files
+hatch run rehash                 # 2. NIST manifests
+hatch run find-nist-defects      # 3. writes candidates.json; lists the candidates to review and exits 1
+# 4. edit data/nist_findings/reviews.yaml: one record per candidate (key, digest, decision, class, reason)
+hatch run find-nist-defects      # 5. publishes findings.json; exits 0 when every candidate is reviewed
+hatch run rehash                 # 6. manifest of oscal_findings/
+```
+
+A review record stores the digest of its candidate's content, so changed NIST text needs a new review, and a record whose candidate is gone (NIST fixed the defect) must be removed. The tests fail until both hold. `update-oscal-schemas` does not run the detectors. The server checks at startup that `findings.json` was computed from the bundled NIST files.
+
 ## Project Structure
 
 ```
@@ -192,6 +207,7 @@ mcp-server-for-oscal/
 │   ├── oscal_metaschema/           # Bundled OSCAL Metaschema modules + shared-constraints/ + hashes.json manifests
 │   ├── oscal_specifications/       # Profile resolution specification + NIST tests at the release tag (#66)
 │   ├── oscal_datatypes/            # metaschema-datatypes.xsd at the commit the release pins (#66)
+│   ├── oscal_findings/             # accepted findings about the NIST sources + hashes.json (#65)
 │   └── tools/                      # MCP tool implementations (one tool per file)
 │       ├── __init__.py             # get_tool_list() — canonical tool registry
 │       ├── utils.py                # Shared: OSCALModelType enum, schema loading, hash verification
@@ -266,10 +282,13 @@ This runs mypy for static type checking.
 Formats and lints your code using ruff (replaces the deprecated `hatch fmt`). Omit `--fix` to report without changing files.
 
 `hatch run rehash`
-Regenerates SHA-256 hash manifests for all bundled content directories, including `oscal_metaschema/`, `oscal_metaschema/shared-constraints/`, `oscal_specifications/` (one manifest per subdirectory), and `oscal_datatypes/`. Manifests must match this generated format byte for byte, so don't edit them by hand.
+Regenerates SHA-256 hash manifests for all bundled content directories, including `oscal_metaschema/`, `oscal_metaschema/shared-constraints/`, `oscal_specifications/` (one manifest per subdirectory), `oscal_datatypes/`, and `oscal_findings/`. Manifests must match this generated format byte for byte, so don't edit them by hand.
 
 `hatch run update-oscal-schemas`
 Downloads and updates the bundled OSCAL schemas, Metaschema modules, profile resolution specification with its NIST tests, and datatypes XSD from NIST. Set `CURRENT_RELEASE_VERSION`, `CURRENT_RELEASE_COMMIT` (the full commit SHA that tag `v<version>` points to), and `CURRENT_RELEASE_SHA256` (SHA-256 of the release asset `oscal-<version>.zip`; the script fails on a mismatch) in `bin/update-oscal-schemas.sh` first. Also set `METASCHEMA_XSLT_COMMIT`, `METASCHEMA_COMMIT`, and `METASCHEMA_TAG` to the submodule chain the release pins (the script shows how to read them; `bin/update_oscal_specifications.py` checks them through the GitHub API). Then run `hatch run rehash`.
+
+`hatch run find-nist-defects`
+Runs the detectors over the bundled NIST files, writes `data/nist_findings/candidates.json`, joins it with `data/nist_findings/reviews.yaml`, and writes `oscal_findings/findings.json`. Exits 1 while a candidate has no review, a review's digest no longer matches, or a review names no current candidate (see "Updating the findings about the NIST sources"). Run `hatch run rehash` afterwards.
 
 `hatch run update`
 Re-locks `requirements.txt` and syncs the default env. It compiles with `--upgrade`, so it bumps every dependency to the latest version `pyproject.toml` allows, not only the one you changed. After raising a pin in `pyproject.toml`, the first run fails: the default env syncs against the old `requirements.txt` under `UV_CONSTRAINT` before the script runs. Hand-edit that pin in `requirements.txt` to the new version first, then run `hatch run update`.

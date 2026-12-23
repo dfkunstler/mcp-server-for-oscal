@@ -32,6 +32,7 @@ from mcp_server_for_oscal.tools.sources import (
     AUTHOR_KNOWLEDGE_BASE,
     AUTHOR_NIST,
     AUTHOR_OSCAL_BINDINGS,
+    AUTHOR_SERVER_ANALYSIS,
     AUTHOR_UNKNOWN,
     AUTHOR_USER,
     BUNDLED_SOURCES,
@@ -92,10 +93,20 @@ CALLS: dict[str, tuple[Args, ...]] = {
         _fixed(model_name="catalog"),
         _fixed(model_name="system-security-plan", schema_type="xsd"),
     ),
-    "get_allowed_values": (_fixed(model="component-definition", target="defined-component/@type"),),
-    "get_constraints": (_fixed(model="catalog", target="control"),),
+    "get_allowed_values": (
+        _fixed(model="component-definition", target="defined-component/@type"),
+        _fixed(model="component-definition", target="defined-component/prop/@name"),
+    ),
+    "get_constraints": (
+        _fixed(model="catalog", target="control"),
+        _fixed(model="catalog", target="action"),
+    ),
     "find_references_to": (_fixed(assembly="component"),),
-    "get_definition": (_fixed(name="control"), _fixed(name="token", kind="datatype")),
+    "get_definition": (
+        _fixed(name="control"),
+        _fixed(name="token", kind="datatype"),
+        _fixed(name="combine", model="profile"),
+    ),
     "get_metaschema_source": (
         _fixed(),
         _fixed(file="oscal_catalog_metaschema.xml"),
@@ -230,6 +241,35 @@ def test_every_content_bearing_tool_is_called():
 def test_content_result_names_its_author(installed: LeakFixture, tool: str, args: Args):
     result = _call(tool, args(installed))
     assert unlabelled(tool, result) == []
+
+
+def _finding_entries(result: dict) -> list[dict]:
+    entries = list(result.get("nist-findings", []))
+    for item in result.get("items", []):
+        entries += item.get("nist-findings", [])
+    return entries
+
+
+@pytest.mark.parametrize(
+    ("tool", "args"),
+    [
+        ("get_definition", {"name": "combine", "model": "profile"}),
+        ("get_constraints", {"model": "catalog", "target": "action"}),
+        (
+            "get_allowed_values",
+            {"model": "component-definition", "target": "defined-component/prop/@name"},
+        ),
+    ],
+)
+def test_findings_are_the_servers_analysis_and_the_origin_stays_nist(
+    installed: LeakFixture, tool: str, args: dict[str, Any]
+):
+    result = _call(tool, args)
+    entries = _finding_entries(result)
+    assert entries
+    assert {e["author"] for e in entries} == {AUTHOR_SERVER_ANALYSIS}
+    assert AUTHOR_SERVER_ANALYSIS != AUTHOR_NIST
+    assert result["origin"]["author"] == AUTHOR_NIST
 
 
 def test_user_and_bundled_documents_are_told_apart(installed: LeakFixture):

@@ -46,6 +46,7 @@ Every result, or every item of a page that can mix sources, names the party that
 | `awslabs` | The bundled AWS component definitions |
 | `oscal-club` | The bundled awesome-oscal list |
 | `knowledge-base` | Passages from the operator's Bedrock Knowledge Base, whose authors the server cannot tell |
+| `mcp-server-for-oscal` | The server's own analysis: the `author` of each `nist-findings` entry (see [Findings about the NIST sources](#findings-about-the-nist-sources)) |
 | `unknown` | A bundled document that no registry entry matches (tests keep the bundle free of these) |
 
 Where the label appears:
@@ -63,7 +64,7 @@ A result that comes from NIST material carries an `origin` object, so a client c
 | Tools | `origin` keys |
 |---|---|
 | `get_oscal_schema` | `repository`, `tag`, `commit`, `release-asset` (e.g. `oscal-1.2.3.zip`), `release-asset-sha256`, `path` (the file's path in the release asset, e.g. `json/schema/oscal_catalog_schema.json`), `sha256` |
-| `get_definition`, `get_constraints`, `get_allowed_values`, `find_references_to`, `get_metaschema_source` | `repository`, `tag`, `commit`, and `files`: one entry per `source-file` (and `index-source-file`) the response cites, with `path` (e.g. `src/metaschema/oscal_catalog_metaschema.xml`) and `sha256`. A cited file of another bundle also carries that bundle's `repository`, `tag`, and `commit`: for `metaschema-datatypes.xsd`, `usnistgov/metaschema` and `pinned-by` (the OSCAL release and the submodule chain that pin it) |
+| `get_definition`, `get_constraints`, `get_allowed_values`, `find_references_to`, `get_metaschema_source` | `repository`, `tag`, `commit`, and `files`: one entry per `source-file` (and `index-source-file`) the response cites, with `path` (e.g. `src/metaschema/oscal_catalog_metaschema.xml`) and `sha256`. A cited file of another bundle also carries that bundle's `repository`, `tag`, and `commit`: for `metaschema-datatypes.xsd`, `usnistgov/metaschema` and `pinned-by` (the OSCAL release and the submodule chain that pin it). `files` also lists every file a `nist-findings` entry cites, including `oscal_complete_schema.json` (a release-asset file with its `release-asset`) |
 | `get_requirement`; `query_oscal_documentation` pages with a requirement hit | The same keys for the specification bundle: `repository` `usnistgov/OSCAL`, the release `tag` and `commit`, and `files` for every specification and test file the result cites |
 | `get_oscal_documentation` | For a bundled page with a recorded source (OSCAL-Pages, `awesome-oscal.md`): `repository`, `commit`, `path`, `sha256`. For a doc from `OSCAL_DOCUMENTS_DIR`: `server-version` and `author` only. Always `version` (see below) |
 | `list_oscal_resources` | `repository`, `commit`, `path` (`README.md`), `sha256` of the bundled awesome-oscal list |
@@ -74,6 +75,23 @@ A result that comes from NIST material carries an `origin` object, so a client c
 - Sources: `oscal_schemas/provenance.json` (written by `bin/write_schema_provenance.py` from `update-oscal-schemas`), `oscal_metaschema/provenance.json` (written by `bin/update_oscal_metaschema.py`), `oscal_specifications/provenance.json` and `oscal_datatypes/provenance.json` (written by `bin/update_oscal_specifications.py`), and the store's `doc_sources` table, which `build-db` fills from each registry entry's commit file: `data/oscal_docs/OSCAL-Pages-main/SOURCE_COMMIT` (`bin/refresh-nist-docs.sh`), `data/component_definitions/aws-oscal-content.SOURCE_COMMIT` (`bin/update-aws-cdefs.sh`), and `data/oscal_docs/awesome-oscal.SOURCE_COMMIT` (`hatch run update-awesome-oscal`). SHA-256 values of bundled files come from the bundle's `hashes.json`, which is verified at startup.
 - Startup exits with code 2 when the `provenance.json` of `oscal_schemas/`, `oscal_metaschema/`, `oscal_specifications/`, or `oscal_datatypes/` is missing or malformed, as for a hash mismatch.
 - An `origin` never contains a local filesystem path.
+
+### Findings about the NIST sources
+
+`get_definition`, `get_constraints`, and `get_allowed_values` report defects that the server found in the bundled NIST sources (#65). Each is a `nist-findings` list of entries, present only when something was found:
+
+| Key | Value |
+|---|---|
+| `key` | Stable id of the finding, e.g. `F1.member-missing-in-json:oscal-profile/assembly:merge/assembly:combine/method` |
+| `class` | `defect` (the source is wrong), `disagreement` (two NIST sources differ), or `ambiguity` (the source can be read two ways). Findings of class `restriction` are not reported |
+| `summary` | One sentence |
+| `author` | `mcp-server-for-oscal`. This is the server's analysis, not NIST's: the `origin` of the result still names the NIST files |
+| `upstream` | URL of the upstream issue, when known |
+| `sources` | The evidence: `source-file`, `role`, and `line` for a Metaschema or XSD source (read it with `get_metaschema_source`), or `source-file`, `role`, `pointers` (JSON pointers), and `quote` (the object, with nested objects and arrays elided) for a JSON Schema source |
+
+- `get_definition` and `get_constraints` put the list on the item it is about (a definition, an XSD datatype, or a constraint, looked up by `source-file` and `line`). Two constraints that share an `id` in different definitions are separate subjects.
+- `get_allowed_values` puts one `nist-findings` list on the page, with each finding of a constraint behind an item on the page once. Its items carry none.
+- The findings come from `oscal_findings/findings.json`, which `hatch run find-nist-defects` writes from the detectors and the reviews in `data/nist_findings/reviews.yaml`. Startup exits with code 2 when it, or the NIST files it was computed from, do not match their manifests.
 
 ### Version of documentation results
 

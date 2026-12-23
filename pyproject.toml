@@ -53,6 +53,9 @@ devtest = [
   "pytest-asyncio",
   "hypothesis",
   "bedrock-agentcore-starter-toolkit",
+  # bin/nist_findings and its tests only; the server never imports these (#65)
+  "pyyaml",
+  "xmlschema",
 ]
 
 [project.scripts]
@@ -211,6 +214,9 @@ rehash = [
   "git add src/mcp_server_for_oscal/oscal_specifications/profile-resolution/requirement-tests/output-expected/hashes.json",
   "hatch run bin/update_hashes.py src/mcp_server_for_oscal/oscal_datatypes",
   "git add src/mcp_server_for_oscal/oscal_datatypes/hashes.json",
+  # Published findings about the NIST sources (#65), written by find-nist-defects
+  "hatch run bin/update_hashes.py src/mcp_server_for_oscal/oscal_findings",
+  "git add src/mcp_server_for_oscal/oscal_findings/hashes.json",
   "hatch run bin/update_hashes.py data/oscal_docs",
   "git add data/oscal_docs/hashes.json",
   "hatch run bin/update_hashes.py data/component_definitions",
@@ -266,6 +272,13 @@ build-db = [
   "python bin/build_oscal_db.py",
 ]
 
+# Detect defects in the bundled NIST sources and publish the reviewed ones (#65). Writes
+# data/nist_findings/candidates.json and oscal_findings/findings.json; exits 1 while a candidate
+# has no review. After a NIST bump the order is in DEVELOPING.md (rehash before and after).
+find-nist-defects = [
+  "python bin/find_nist_defects.py",
+]
+
 # Package the most recently built wheel as an MCP Bundle (.mcpb) in ./build.
 # Run `hatch build` first. Requires uv and npx (Node.js).
 build-mcpb = [
@@ -279,7 +292,7 @@ build-agentcore-container = [
 [tool.hatch.envs.hatch-test]
 parallel = true
 installer = "uv"
-extra-dependencies = ["pytest-asyncio", "hypothesis"]
+extra-dependencies = ["pytest-asyncio", "hypothesis", "pyyaml", "xmlschema"]
 
 [tool.hatch.envs.hatch-test.env-vars]
 UV_CONSTRAINT = "{root}/requirements.txt"

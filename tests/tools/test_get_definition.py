@@ -554,6 +554,8 @@ def _check_match(
         assert full.startswith(remarks[: -len(TRUNCATION_MARK)])
         expected["remarks"] = remarks
         expected["truncated"] = True
+    # `nist-findings` is optional and has its own tests (tests/tools/test_nist_findings.py).
+    item = {k: v for k, v in item.items() if k != "nist-findings"}
     assert set(item) == set(expected)
     assert set(item) >= REQUIRED_KEYS
     assert item == expected

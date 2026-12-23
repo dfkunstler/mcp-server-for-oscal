@@ -215,11 +215,14 @@ CALLS: dict[str, tuple[Call, ...]] = {
     "get_allowed_values": (
         Call(_fixed(model="component-definition", target="defined-component/@type"), "ok"),
         Call(_fixed(model="component-definition", target="defined-component"), "ok"),
+        # A closed list with findings: the page carries a `nist-findings` list (#65).
+        Call(_fixed(model="component-definition", target="defined-component/prop/@name"), "ok"),
         Call(_fixed(model="catalog", target=f"{UNKNOWN_NAME}/@name"), "unknown"),
         Call(_fixed(model=UNKNOWN_NAME, target="control"), "unknown"),
     ),
     "get_constraints": (
         Call(_fixed(model="catalog", target="control"), "ok"),
+        Call(_fixed(model="catalog", target="action"), "ok"),  # items with `nist-findings` (#65)
         Call(_fixed(model="catalog", target=UNKNOWN_NAME), "unknown"),
     ),
     "find_references_to": (
@@ -229,6 +232,7 @@ CALLS: dict[str, tuple[Call, ...]] = {
     ),
     "get_definition": (
         Call(_fixed(name="control"), "ok"),
+        Call(_fixed(name="combine", model="profile"), "ok"),  # a JSON Schema source (#65)
         Call(_fixed(name=UNKNOWN_NAME), "unknown"),
     ),
     "get_metaschema_source": (
@@ -630,10 +634,12 @@ def test_metaschema_source_files_are_manifest_members(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Requirements 3.5, 5.5: cited files are Metaschema_Source_Files (or, since #66, the
-    datatypes XSD and the specification files), not paths."""
+    datatypes XSD and the specification files; since #65 also the JSON Schema a finding
+    cites), not paths."""
     allowed = {
         *get_index().source_files(),
         DATATYPES_FILE,
+        "oscal_complete_schema.json",
         *get_specification_index().source_files(),
     }
     cited_any = False

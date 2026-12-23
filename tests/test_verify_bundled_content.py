@@ -57,6 +57,12 @@ def bundle(tmp_path: Path) -> Path:
     datatypes.mkdir()
     (datatypes / "metaschema-datatypes.xsd").write_text("<schema/>", encoding="utf-8")
     _write_manifest(datatypes)
+
+    # The published findings (#65)
+    findings = tmp_path / "oscal_findings"
+    findings.mkdir()
+    (findings / "findings.json").write_text('{"findings": []}', encoding="utf-8")
+    _write_manifest(findings)
     return tmp_path
 
 
@@ -66,6 +72,7 @@ def test_bundled_content_dirs():
         "oscal_metaschema",
         "oscal_specifications",
         "oscal_datatypes",
+        "oscal_findings",
     )
 
 

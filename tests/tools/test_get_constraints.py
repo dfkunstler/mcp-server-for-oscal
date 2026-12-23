@@ -658,7 +658,7 @@ _DECLARED_ATTRS: dict[str, tuple[str, ...]] = {
 _KEY_FIELD_TYPES = frozenset({"index", "index-has-key", "is-unique"})
 _DOCUMENTED_KEYS = (
     COMMON_KEYS
-    | {"constraint-id", "namespace", "conditions", "flag-definition", "truncated"}
+    | {"constraint-id", "namespace", "conditions", "flag-definition", "truncated", "nist-findings"}
     | {"allow-other", "value-count", "key-fields", "message"}
     | {attr for attrs in _DECLARED_ATTRS.values() for attr in attrs}
 )
@@ -751,6 +751,8 @@ def _assert_value_types(item: dict) -> None:
         elif key == "key-fields":
             assert value, key
             assert all(isinstance(v, str) for v in value), key
+        elif key == "nist-findings":
+            assert value and all(isinstance(entry, dict) for entry in value), key
         elif key == "conditions":
             assert value, key
             for condition in value:
@@ -848,6 +850,8 @@ def _check_item_shapes(
         expected = _expected_item(item, constraint, name, alternatives, flag_definition, source)
 
         got = dict(item)
+        # Optional and covered by tests/tools/test_nist_findings.py.
+        got.pop("nist-findings", None)
         if got.pop("truncated", False):
             # paginate_within_budget shortened free text to fit the Response_Budget.
             for key in _TRUNCATABLE:

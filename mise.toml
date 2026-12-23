@@ -2,3 +2,4 @@
 python = "3.14"
 uv = "latest"
 "pypi:hatch" = "1.18.1"
+"npm:@fission-ai/openspec" = "2.4"

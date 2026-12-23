@@ -198,6 +198,7 @@ class TestFileIntegrityIntegration:
             "oscal_metaschema",
             "oscal_specifications",
             "oscal_datatypes",
+            "oscal_findings",
         )
 
     @patch("mcp_server_for_oscal.main.verify_bundled_content")
@@ -365,3 +366,85 @@ class TestFileIntegrityIntegration:
         error_message = str(exc_info.value)
         assert "catalog.json has been modified" in error_message
         assert "expected hash" in error_message
+
+
+class TestFindingsBundleStartup:
+    """The published findings (#65) are verified at startup like every other bundle, and must
+    have been computed from the NIST files that are bundled."""
+
+    @pytest.fixture
+    def package_dir(self, tmp_path: Path) -> Path:
+        import shutil
+
+        import mcp_server_for_oscal.main as main_module
+        from mcp_server_for_oscal.tools.utils import BUNDLED_CONTENT_DIRS
+
+        pkg = tmp_path / "pkg"
+        for name in BUNDLED_CONTENT_DIRS:
+            shutil.copytree(Path(main_module.__file__).parent / name, pkg / name)
+        return pkg
+
+    @staticmethod
+    def _start(package_dir: Path) -> None:
+        import mcp_server_for_oscal.main as main_module
+
+        with (
+            patch.object(main_module, "PACKAGE_DIR", package_dir),
+            patch.object(main_module, "mcp") as mock_mcp,
+            patch.object(main_module, "config") as mock_config,
+            patch("mcp_server_for_oscal.main.logging.basicConfig"),
+            patch("mcp_server_for_oscal.main._init_oscal_store"),
+            patch("mcp_server_for_oscal.main._warm_metaschema_index"),
+            patch("sys.argv", ["main.py"]),
+        ):
+            mock_config.log_level = "INFO"
+            mock_config.transport = "stdio"
+            main_module.main()
+            mock_mcp.run.assert_called_once()
+
+    def test_copy_of_the_bundled_content_starts(self, package_dir: Path) -> None:
+        self._start(package_dir)
+
+    def test_tampered_findings_file_exits_2(self, package_dir: Path) -> None:
+        findings = package_dir / "oscal_findings" / "findings.json"
+        findings.write_bytes(findings.read_bytes().replace(b'"findings"', b'"findingz"', 1))
+        with pytest.raises(SystemExit) as exc_info:
+            self._start(package_dir)
+        assert exc_info.value.code == 2
+
+    def test_missing_findings_file_exits_2(self, package_dir: Path) -> None:
+        (package_dir / "oscal_findings" / "findings.json").unlink()
+        with pytest.raises(SystemExit) as exc_info:
+            self._start(package_dir)
+        assert exc_info.value.code == 2
+
+    def test_digest_of_a_nist_file_that_differs_from_the_recorded_one_exits_2(
+        self, package_dir: Path
+    ) -> None:
+        """A valid, re-hashed findings file computed from other NIST files is refused."""
+        import json
+
+        from mcp_server_for_oscal.tools.utils import write_manifest
+
+        directory = package_dir / "oscal_findings"
+        document = json.loads((directory / "findings.json").read_text(encoding="utf-8"))
+        name = next(iter(document["nist-files"]))
+        document["nist-files"][name] = "0" * 64
+        (directory / "findings.json").write_text(json.dumps(document, indent=1), encoding="utf-8")
+        # Keep the bundle's own manifest honest, so only the digest check can fail.
+        import hashlib
+
+        write_manifest(
+            directory,
+            {
+                "commit": "",
+                "file_hashes": {
+                    p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in sorted(directory.iterdir())
+                    if p.name != "hashes.json"
+                },
+            },
+        )
+        with pytest.raises(SystemExit) as exc_info:
+            self._start(package_dir)
+        assert exc_info.value.code == 2
