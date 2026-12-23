@@ -19,6 +19,7 @@ import pytest
 from bin.nist_findings import rules
 from bin.nist_findings.keys import Candidate
 from bin.nist_findings.rules import Context, run_f3
+from tests.nist_findings.conftest import preserved_stats
 
 FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "oscal_departures"
 PINNED_COMMIT = "6e294e7952d4bfa45e2e10e8d494bab76cb584cd"
@@ -139,7 +140,7 @@ class TestDetectorsFindCoveredEntries:
             result["rejects-valid-inside"] = []
             return result
 
-        with patch.object(rules, "_date_results", without_leap_days):
+        with preserved_stats(ctx), patch.object(rules, "_date_results", without_leap_days):
             keys = {c.key for c in run_f3(ctx)}
         # The other date rules still report on DateTimeWithTimezoneDatatype.
         assert any(k.startswith("F3.utc-offset-rejected:datatype:DateTimeWithTimezoneDatatype") for k in keys)
@@ -160,7 +161,7 @@ class TestDetectionIsIndependentOfTheLedger:
         def refuse(*_a, **_k):
             raise AssertionError("the detectors must not open a network connection")
 
-        with patch.object(socket.socket, "connect", refuse):
+        with preserved_stats(ctx), patch.object(socket.socket, "connect", refuse):
             assert list(rules.run_f1(ctx))
             assert list(rules.run_f4(ctx))
 

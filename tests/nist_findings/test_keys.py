@@ -17,6 +17,7 @@ from bin.nist_findings.keys import (
 )
 from bin.nist_findings.rules import Context, run_f1, run_f2
 from mcp_server_for_oscal.tools.metaschema_index import BUNDLE_DIR
+from tests.nist_findings.conftest import preserved_stats
 
 
 def _constraints(ctx: Context, module_short: str, kind: str, name: str, ctype: str, cid: str | None):
@@ -150,7 +151,8 @@ class TestLineShift:
     def test_keys_and_digests_do_not_change_but_lines_do(
         self, shifted: Context, ctx: Context
     ) -> None:
-        before = {c.key: c for c in (*run_f1(ctx), *run_f2(ctx))}
+        with preserved_stats(ctx):
+            before = {c.key: c for c in (*run_f1(ctx), *run_f2(ctx))}
         after = {c.key: c for c in (*run_f1(shifted), *run_f2(shifted))}
         assert before.keys() == after.keys()
         moved = 0
