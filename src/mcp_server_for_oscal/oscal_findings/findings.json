@@ -1582,7 +1582,7 @@
   {
    "key": "F3.utc-offset-rejected:datatype:DateDatatype/json-schema",
    "class": "defect",
-   "summary": "DateDatatype: the JSON Schema pattern rejects 6 UTC offsets in use, for example +08:30.",
+   "summary": "DateDatatype: the JSON Schema pattern rejects 6 UTC offsets that zones have used since 2000. In use today: +13:45, -02:30. No longer in use: +08:30 (last used in 2018), +09:45 (last used in 2009), +11:30 (last used in 2015), -04:30 (last used in 2016).",
    "subjects": [
     {
      "source-file": "metaschema-datatypes.xsd",
@@ -1616,7 +1616,7 @@
   {
    "key": "F3.utc-offset-rejected:datatype:DateDatatype/xsd",
    "class": "defect",
-   "summary": "DateDatatype: the XSD patterns rejects 6 UTC offsets in use, for example +08:30.",
+   "summary": "DateDatatype: the XSD patterns rejects 6 UTC offsets that zones have used since 2000. In use today: +13:45, -02:30. No longer in use: +08:30 (last used in 2018), +09:45 (last used in 2009), +11:30 (last used in 2015), -04:30 (last used in 2016).",
    "subjects": [
     {
      "source-file": "metaschema-datatypes.xsd",
@@ -1644,7 +1644,7 @@
   {
    "key": "F3.utc-offset-rejected:datatype:DateTimeDatatype/xsd",
    "class": "defect",
-   "summary": "DateTimeDatatype: the XSD patterns rejects 6 UTC offsets in use, for example +08:30.",
+   "summary": "DateTimeDatatype: the XSD patterns rejects 6 UTC offsets that zones have used since 2000. In use today: +13:45, -02:30. No longer in use: +08:30 (last used in 2018), +09:45 (last used in 2009), +11:30 (last used in 2015), -04:30 (last used in 2016).",
    "subjects": [
     {
      "source-file": "metaschema-datatypes.xsd",
@@ -1672,7 +1672,7 @@
   {
    "key": "F3.utc-offset-rejected:datatype:DateTimeWithTimezoneDatatype/json-schema",
    "class": "defect",
-   "summary": "DateTimeWithTimezoneDatatype: the JSON Schema pattern rejects 6 UTC offsets in use, for example +08:30.",
+   "summary": "DateTimeWithTimezoneDatatype: the JSON Schema pattern rejects 6 UTC offsets that zones have used since 2000. In use today: +13:45, -02:30. No longer in use: +08:30 (last used in 2018), +09:45 (last used in 2009), +11:30 (last used in 2015), -04:30 (last used in 2016).",
    "subjects": [
     {
      "source-file": "metaschema-datatypes.xsd",
@@ -1707,7 +1707,7 @@
   {
    "key": "F3.utc-offset-rejected:datatype:DateTimeWithTimezoneDatatype/xsd",
    "class": "defect",
-   "summary": "DateTimeWithTimezoneDatatype: the XSD patterns rejects 6 UTC offsets in use, for example +08:30.",
+   "summary": "DateTimeWithTimezoneDatatype: the XSD patterns rejects 6 UTC offsets that zones have used since 2000. In use today: +13:45, -02:30. No longer in use: +08:30 (last used in 2018), +09:45 (last used in 2009), +11:30 (last used in 2015), -04:30 (last used in 2016).",
    "subjects": [
     {
      "source-file": "metaschema-datatypes.xsd",
@@ -1735,7 +1735,7 @@
   {
    "key": "F3.utc-offset-rejected:datatype:DateWithTimezoneDatatype/xsd",
    "class": "defect",
-   "summary": "DateWithTimezoneDatatype: the XSD patterns rejects 6 UTC offsets in use, for example +08:30.",
+   "summary": "DateWithTimezoneDatatype: the XSD patterns rejects 6 UTC offsets that zones have used since 2000. In use today: +13:45, -02:30. No longer in use: +08:30 (last used in 2018), +09:45 (last used in 2009), +11:30 (last used in 2015), -04:30 (last used in 2016).",
    "subjects": [
     {
      "source-file": "metaschema-datatypes.xsd",
@@ -1776,6 +1776,12 @@
      "role": "XSD datatype",
      "line": 11,
      "quote": "<xs:pattern value=\"[0-9A-Za-z+/]+={0,2}\"/>"
+    },
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD base type",
+     "line": 10,
+     "quote": "<xs:restriction base=\"xs:base64Binary\">"
     },
     {
      "source-file": "oscal_complete_schema.json",
@@ -1826,6 +1832,12 @@
      "quote": "<xs:pattern value=\"\\S(.*\\S)?\">"
     },
     {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD base type",
+     "line": 179,
+     "quote": "<xs:restriction base=\"xs:string\">"
+    },
+    {
      "source-file": "oscal_complete_schema.json",
      "role": "JSON Schema datatype",
      "pointers": [
@@ -1861,6 +1873,12 @@
      "role": "XSD datatype",
      "line": 232,
      "quote": "<xs:pattern value=\"\\S(.*\\S)?\">"
+    },
+    {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD base type",
+     "line": 231,
+     "quote": "<xs:restriction base=\"xs:anyURI\">"
     },
     {
      "source-file": "oscal_complete_schema.json",

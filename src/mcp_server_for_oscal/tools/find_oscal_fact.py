@@ -480,6 +480,18 @@ class Evidence:
                         datatype=datatype.name,
                     )
                 )
+            if datatype.base_line is not None:
+                # A base type such as xs:base64Binary restricts the values beyond the patterns.
+                out.append(
+                    self.text_entry(
+                        s.id,
+                        TIER_A3,
+                        "datatype base type",
+                        DATATYPES_FILE,
+                        datatype.base_line,
+                        datatype=datatype.name,
+                    )
+                )
             for pattern in datatype.patterns:
                 out.append(
                     self.text_entry(

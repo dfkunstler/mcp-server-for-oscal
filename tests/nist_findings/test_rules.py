@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from bin.nist_findings import oracles
 from bin.nist_findings.keys import Candidate
 from bin.nist_findings.rules import Context
 from tests.nist_findings.conftest import by_rule
@@ -173,6 +174,33 @@ class TestF3Dates:
         c = candidates["F3.utc-offset-rejected:datatype:DateTimeWithTimezoneDatatype/json-schema"]
         assert {"-02:30", "+13:45"} <= set(c.witnesses)
         assert c.witnesses == sorted(c.witnesses)
+
+    def test_the_offset_summary_separates_offsets_in_use_from_offsets_that_ended(
+        self, candidates: dict[str, Candidate]
+    ) -> None:
+        summary = candidates[
+            "F3.utc-offset-rejected:datatype:DateTimeWithTimezoneDatatype/json-schema"
+        ].summary
+        assert "In use today: +13:45, -02:30." in summary
+        assert "No longer in use:" in summary
+        for ended in ("-04:30 (last used in 2016)", "+08:30 (last used in 2018)",
+                      "+09:45 (last used in 2009)", "+11:30 (last used in 2015)"):
+            assert ended in summary
+        assert "UTC offsets in use" not in summary
+
+    def test_the_oracle_gives_a_last_year_to_the_offsets_that_ended_only(self) -> None:
+        ended = {o.offset: o.last_year for o in oracles.utc_offsets() if o.last_year is not None}
+        assert ended == {"-04:30": 2016, "+08:30": 2018, "+09:45": 2009, "+11:30": 2015}
+
+    def test_the_xsd_source_of_a_value_disagreement_quotes_the_base_type(
+        self, candidates: dict[str, Candidate]
+    ) -> None:
+        c = candidates["F4.value-disagreement:datatype:Base64Datatype/xsd-rejects"]
+        base = next(s for s in c.sources if s.role == "XSD base type")
+        assert base.quote == '<xs:restriction base="xs:base64Binary">'
+        assert base.line is not None
+        roles = [s.role for s in c.sources]
+        assert roles.index("XSD datatype") < roles.index("XSD base type")
 
     def test_years_before_1900_and_24_hours_default_to_restriction(
         self, candidates: dict[str, Candidate]

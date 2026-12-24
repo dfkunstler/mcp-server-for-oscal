@@ -67,12 +67,16 @@ class UtcOffset:
     offset: str  # "+13:45"
     zone: str  # IANA zone
     period: str  # when the offset was or is in use
+    last_year: int | None = None  # last year a zone used it; None while it is in use
 
 
 @lru_cache(maxsize=1)
 def utc_offsets() -> tuple[UtcOffset, ...]:
     data = json.loads(UTC_OFFSETS_FILE.read_text(encoding="utf-8"))
-    return tuple(UtcOffset(**row) for row in data["offsets"])
+    return tuple(
+        UtcOffset(row["offset"], row["zone"], row["period"], row.get("last-year"))
+        for row in data["offsets"]
+    )
 
 
 # ------------------------------------------------------------------------------------------

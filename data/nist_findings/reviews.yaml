@@ -407,61 +407,67 @@ reviews:
       24:00:00 is valid in xs:dateTime and ISO 8601; all NIST patterns reject it (spike/triage.md,
       T3).
   - key: F3.utc-offset-rejected:datatype:DateDatatype/json-schema
-    digest: 055dc082f541eed7f4bdff334a6a6df6dd0a5a4cb127fc3f2ff5e6b4b48d83d1
+    digest: c305e9b9c6dd3cbcdda16f84f5ff8b0831804f258f56788aef2b5cd4438e37eb
     decision: accepted
     class: defect
     ledger: []
     reason: >-
-      The patterns reject offsets in use (zones and periods in
-      data/nist_findings/utc_offsets.json) that their own base type xs:dateTime and RFC 3339
-      accept, with real impact for zones such as Newfoundland and Chatham (spike/triage.md, T1).
+      The patterns reject offsets that zones have used since 2000, two of them in use today
+      (zones and periods in data/nist_findings/utc_offsets.json), that their own base type
+      xs:dateTime and RFC 3339 accept, with real impact for zones such as Newfoundland and
+      Chatham (spike/triage.md, T1).
   - key: F3.utc-offset-rejected:datatype:DateDatatype/xsd
-    digest: 514616da56bb3329f8454b61777f06e2047888552c87cc905a5b4d997a7cc3b1
+    digest: 7f9ba7fbca4cc11bcff9214517179bdebf328520f6a1d030053e832f8cab28e2
     decision: accepted
     class: defect
     ledger: []
     reason: >-
-      The patterns reject offsets in use (zones and periods in
-      data/nist_findings/utc_offsets.json) that their own base type xs:dateTime and RFC 3339
-      accept, with real impact for zones such as Newfoundland and Chatham (spike/triage.md, T1).
+      The patterns reject offsets that zones have used since 2000, two of them in use today
+      (zones and periods in data/nist_findings/utc_offsets.json), that their own base type
+      xs:dateTime and RFC 3339 accept, with real impact for zones such as Newfoundland and
+      Chatham (spike/triage.md, T1).
   - key: F3.utc-offset-rejected:datatype:DateTimeDatatype/xsd
-    digest: 0b790bb45dcd3b9e1044d486d776c028d20010b63ef99504b463ffb3355a381b
+    digest: 7109e1a94f4389ab0a92920bb188a219d1dd43c48280733a1827d24d726f1324
     decision: accepted
     class: defect
     ledger: []
     reason: >-
-      The patterns reject offsets in use (zones and periods in
-      data/nist_findings/utc_offsets.json) that their own base type xs:dateTime and RFC 3339
-      accept, with real impact for zones such as Newfoundland and Chatham (spike/triage.md, T1).
+      The patterns reject offsets that zones have used since 2000, two of them in use today
+      (zones and periods in data/nist_findings/utc_offsets.json), that their own base type
+      xs:dateTime and RFC 3339 accept, with real impact for zones such as Newfoundland and
+      Chatham (spike/triage.md, T1).
   - key: F3.utc-offset-rejected:datatype:DateTimeWithTimezoneDatatype/json-schema
-    digest: d3ef55ff20ed0a4dd6835773012fb077376158a1591f00b63ae6512f63a2b8c2
+    digest: a9fc51f34a6958785a47ccf6bfa7d7278a3f83a847c97b1eedc5f720fcd7901f
     decision: accepted
     class: defect
     ledger: []
     reason: >-
-      The patterns reject offsets in use (zones and periods in
-      data/nist_findings/utc_offsets.json) that their own base type xs:dateTime and RFC 3339
-      accept, with real impact for zones such as Newfoundland and Chatham (spike/triage.md, T1).
+      The patterns reject offsets that zones have used since 2000, two of them in use today
+      (zones and periods in data/nist_findings/utc_offsets.json), that their own base type
+      xs:dateTime and RFC 3339 accept, with real impact for zones such as Newfoundland and
+      Chatham (spike/triage.md, T1).
   - key: F3.utc-offset-rejected:datatype:DateTimeWithTimezoneDatatype/xsd
-    digest: 54f7a2a9e6227b2187dc8dc0087d036b33e7ae323d5b4a11feae9149e96d741d
+    digest: f12d00b4d926d6edbc6a1d414a02ee819c15ec5bbfe440547620cf1c1ee09e42
     decision: accepted
     class: defect
     ledger: []
     reason: >-
-      The patterns reject offsets in use (zones and periods in
-      data/nist_findings/utc_offsets.json) that their own base type xs:dateTime and RFC 3339
-      accept, with real impact for zones such as Newfoundland and Chatham (spike/triage.md, T1).
+      The patterns reject offsets that zones have used since 2000, two of them in use today
+      (zones and periods in data/nist_findings/utc_offsets.json), that their own base type
+      xs:dateTime and RFC 3339 accept, with real impact for zones such as Newfoundland and
+      Chatham (spike/triage.md, T1).
   - key: F3.utc-offset-rejected:datatype:DateWithTimezoneDatatype/xsd
-    digest: 744d2c24d5ea63103c19e509fe7be5357d25aa66315fdcd3cdffa200fac07f95
+    digest: 63766800208dbbb8b6d441544ce719a5907093e91ad5533206e231c35a68eda1
     decision: accepted
     class: defect
     ledger: []
     reason: >-
-      The patterns reject offsets in use (zones and periods in
-      data/nist_findings/utc_offsets.json) that their own base type xs:dateTime and RFC 3339
-      accept, with real impact for zones such as Newfoundland and Chatham (spike/triage.md, T1).
+      The patterns reject offsets that zones have used since 2000, two of them in use today
+      (zones and periods in data/nist_findings/utc_offsets.json), that their own base type
+      xs:dateTime and RFC 3339 accept, with real impact for zones such as Newfoundland and
+      Chatham (spike/triage.md, T1).
   - key: F4.value-disagreement:datatype:Base64Datatype/xsd-rejects
-    digest: 50bd94beefa402067a492d1b86bbabb0157836c9dc83cc85cd92de7ce662a06b
+    digest: e4b3a3ec3e4fddb41022dbc7cd52bfaa65b52ac7d38d50be8b5da98c7c9b4d60
     decision: accepted
     class: disagreement
     ledger: []
@@ -469,13 +475,13 @@ reviews:
       Checked by hand: xs:base64Binary needs a length that is a multiple of 4; the JSON pattern
       ^[0-9A-Za-z+/]+={0,2}$ does not.
   - key: F4.value-disagreement:datatype:DateDatatype/xsd-rejects
-    digest: 8b7c58faf1ab6f6389eaa4c2c7021e8a9e720f81de0d1f7a2ed125cca9f94903
+    digest: bf90b4982ada56e16dc029b14f36079e86cb6524b2933f92156879e5ce1aab76
     decision: rejected
     reason: >-
       The same defect as F3.date-accepts-invalid for DateDatatype (19-02-29). Published once, from
       the F3 candidate.
   - key: F4.value-disagreement:datatype:StringDatatype/json-rejects
-    digest: 758a1d261586317d714928942e9cfa12a152c5127685e536d8aef4cfce7441c6
+    digest: 2a47754a9c732aa576300de4b8a3d563b5fb3ce4c7d612cddd045c52af6c1613
     decision: accepted
     class: ambiguity
     ledger: []
@@ -484,7 +490,7 @@ reviews:
       \s is only space, tab, line feed and carriage return. NIST does not say which dialect the
       JSON Schema pattern uses.
   - key: F4.value-disagreement:datatype:URIReferenceDatatype/xsd-rejects
-    digest: 76217970328028f7d13222f78476f5649e258ec8f6c2e460e44143eaaf39115d
+    digest: 53cfeca35da653b0c889a291693ca58bc97ac50a745a93dd737510a5ced6df42
     decision: accepted
     class: disagreement
     ledger: []
