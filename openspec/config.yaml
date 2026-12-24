@@ -8,7 +8,51 @@ schema: spec-driven
 #   context: |
 #     Designs and tasks must cover Windows, macOS, and Linux
 #     Write all artifacts in Spanish
-
+context: |
+  Write all artifacts using the `/asd-ste100` skill. If you can't find it, stop and ask.
+  Add line breaks to Markdown at 100 columns. It's ok for links, tables, etc. to extend beyond 100.
+  List style: prefer NUMBERED lists (`1.`, `2.`) over bullets for any enumerable prose so each item
+   is referenceable.
+  Proposals and designs cite GitHub issues, discussions, etc. Specs do not.
+  In every phase (explore, propose, design, apply), do not ask for a decision if your recommendation
+   is a logical conclusion of a decision already made. Escalate decisions to the user only when a
+   conflict arises between precedents, tenets, etc.
+  When exploring, proposing, or designing, NEVER extend the scope beyond what is explicitly stated
+   in the context. If you find an edge case or ambiguity that seems to justify extending the scope,
+   stop and seek clarification. Work that the stated goal needs to be usable or correct is in scope,
+   not an extension: if leaving it out would make the deliverable broken or useless, include it and
+   say so.
+  Discussion during exploration may raise questions or considerations that are ruled out. Do not
+   include those in the artifacts. Future readers will not understand answers to questions that were
+   never asked.
+  Always propose, spec, and design the smallest, simplest change that is a durable solution to the
+   problem at hand.
+  When it seems like a requirement or scenario needs an extension or exception, first ask if the
+   problem is better solved by eliminating the requirement or scenario.
+  User time and tokens are constrained resources. Do not waste them on trivial matters. If you're
+   inclined to qualify a matter as a nit, minor, small, or otherwise inconsequential, then either
+   justify raising it or drop the matter.
+rules:
+  specs:
+    - >-
+      Place new requirements to minimize inter-spec dependencies when practical and appropriate.
+    - >-
+      Requirements MUST be 500 chars or less.
+    - >-
+      Historical narration, temporal tags and statements of what changed relative to previous
+      requirements are prohibited in specs. You MUST NOT introduce such language. You MUST replace
+      or delete such language when you find it in a spec, without changing intent. If that seems
+      unsafe, flag it for user review, but do not ignore it. A spec is not a change log. It defines
+      the intended steady state.
+    - >-
+      Inside requirement text, use NUMBERED lists (`1.`, `2.`) for enumerable prose, such as
+      conditions, constraints and allowed values, so each item is referenceable. Never renumber
+      scenario lines.
+    - >-
+      When you reference a section of the proposal, the design or another document in the project,
+      use a link with a GitHub-compatible (github-slugger) anchor. Prefer references over
+      duplication. Never copy normative content from one spec to another. In spec deltas, write
+      links so that they resolve after archive.
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
 # Example:
