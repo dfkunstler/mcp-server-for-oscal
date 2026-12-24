@@ -10,9 +10,19 @@ and compare the sources. The tool does these steps over the NIST sources that th
 * C the requirements of the profile resolution specification.
 * D1 and D2 the NIST tests of those requirements.
 
-Tiers D3, E and F are listed as not read. The verdict reports conflicts only: ``disagree`` when
-an accepted finding of class ``disagreement`` covers the subject, else ``no-known-disagreement``.
-The tool does not decide a disagreement and writes no ledger entry.
+Tiers D3, E and F are evidence of intent. The page lists them as not read, each with its URLs
+(``evidence-of-intent-not-read``), and names the process with a pinned URL (``process``).
+
+Each subject has a ``decision`` block, a function of its entries and findings only:
+
+* ``cases``: one case for each listed finding, with the class, the process step, the finding key
+  and a fixed text. A subject with no listed finding has the case ``no-listed-finding`` of step 4.1,
+  with the tier to cite.
+* ``supplied``: the work that the result did, each item with its step.
+* ``remaining``: the work that only the caller can do, in process order: the sources to read, then
+  the evidence of intent, then the decisions.
+
+The tool makes no ruling, does not decide a case, and writes no ledger entry.
 
 All data comes from the indexes of ``metaschema_index``, ``json_schema_index``,
 ``datatype_index``, ``specification_index`` and ``nist_findings``. A result names a source by
@@ -62,7 +72,12 @@ from mcp_server_for_oscal.tools.metaschema_index import (
 )
 from mcp_server_for_oscal.tools.nist_findings import Finding, get_findings_index
 from mcp_server_for_oscal.tools.provenance import metaschema_origin
-from mcp_server_for_oscal.tools.sources import AUTHOR_NIST, AUTHOR_SERVER_ANALYSIS
+from mcp_server_for_oscal.tools.sources import (
+    AUTHOR_NIST,
+    AUTHOR_SERVER_ANALYSIS,
+    DEPARTURES_LEDGER_NAME,
+    DEPARTURES_LEDGER_URL,
+)
 from mcp_server_for_oscal.tools.specification_index import (
     BINDINGS_FILE,
     KIND_EXPECTED_OUTPUT,
@@ -106,8 +121,6 @@ TIER_D2: Final = "D2"
 # The tiers the server reads, in the order of an entry list.
 TIER_ORDER: Final = (TIER_A1, TIER_A2, TIER_A3, TIER_B, TIER_C, TIER_D1, TIER_D2)
 
-VERDICT_DISAGREE: Final = "disagree"
-VERDICT_NONE: Final = "no-known-disagreement"
 LISTED_CLASSES: Final = frozenset({"disagreement", "defect", "ambiguity"})
 NOTE_CLASS: Final = "restriction"
 
@@ -116,7 +129,71 @@ KIND_CONSTRAINT: Final = "constraint"
 KIND_REQUIREMENT: Final = "requirement"
 
 OSCAL_REPOSITORY: Final = "https://github.com/usnistgov/OSCAL"
+METASCHEMA_REPOSITORY: Final = "https://github.com/usnistgov/metaschema"
 CONTENT_REPOSITORY: Final = "https://github.com/usnistgov/oscal-content"
+
+# The "Find OSCAL facts" process of oscal-bindings-specs. No release tag has it, so a commit pin
+# keeps its step numbers stable. Update the pin and the STEP_* constants together.
+PROCESS_NAME: Final = "Find OSCAL facts"
+PROCESS_URL: Final = (
+    "https://github.com/cairn-proofs/oscal-bindings-specs/blob/"
+    "2c4a18ef90666e843c3212d9714be76dbce85062/CONTRIBUTING.md#find-oscal-facts"
+)
+
+TIER_D3: Final = "D3"
+TIER_E: Final = "E"
+TIER_F: Final = "F"
+# Tiers that hold the rule sources, and tiers that hold NIST tests, in process step 3.
+RULE_TIERS: Final = (TIER_A1, TIER_A2, TIER_A3, TIER_C)
+TEST_TIERS: Final = (TIER_D1, TIER_D2)
+# Tiers in which a subject is a profile resolution subject.
+RESOLUTION_TIERS: Final = (TIER_C, TIER_D1, TIER_D2)
+
+STEP_READ: Final = "3.1"
+STEP_TESTS: Final = "3.2"
+STEP_SEARCH: Final = "3.3"
+STEP_QUOTE_FINDING: Final = "3.4"
+STEP_COMPARE: Final = "4"
+STEP_NO_FINDING: Final = "4.1"
+STEP_AMBIGUITY: Final = "4.2"
+STEP_CONFLICT: Final = "4.3"
+STEP_QUOTE_BOTH: Final = "4.3.1"
+STEP_INTENT: Final = "4.3.2"
+
+CASE_NONE: Final = "no-listed-finding"
+CASE_DISAGREE: Final = "sources-disagree"
+CASE_DEFECT: Final = "source-defect"
+CASE_UNBUNDLED: Final = "needs-unbundled-source"
+CASE_AMBIGUITY: Final = "source-ambiguity"
+
+# The fixed text of each case. Only the case `no-listed-finding` varies, by its `cite` tier.
+CASE_TEXTS: Final = {
+    CASE_NONE: (
+        "No listed finding covers this subject. The quotes of tiers A to C are the answer. "
+        "Cite the first source in tier order."
+    ),
+    CASE_DISAGREE: (
+        "The finding quotes two sources that disagree. "
+        "Decide which source to follow, by the intent of the standard (step 4.3)."
+    ),
+    CASE_DEFECT: (
+        "The finding reports a defect in a source. "
+        "Decide which source to follow, by the intent of the standard (step 4.3)."
+    ),
+    CASE_UNBUNDLED: (
+        "The finding needs a source that the server does not bundle. Read that source first."
+    ),
+    CASE_AMBIGUITY: (
+        "The finding shows a rule with more than one reading. Decide which case applies: "
+        "the sources disagree (step 4.3) or NIST is silent (step 4.2)."
+    ),
+}
+# Finding class -> (case, step).
+CLASS_CASES: Final = {
+    "disagreement": (CASE_DISAGREE, STEP_CONFLICT),
+    "defect": (CASE_DEFECT, STEP_CONFLICT),
+    "ambiguity": (CASE_AMBIGUITY, STEP_AMBIGUITY),
+}
 
 
 @tool()
@@ -129,8 +206,8 @@ def find_oscal_fact(
 ) -> dict:
     """Find what the bundled NIST sources say about one OSCAL subject, in tier order: Metaschema,
     JSON Schema, datatypes, standards, specification, and NIST tests. Use when you must check an
-    OSCAL fact against the NIST sources. Each result lists the tiers not read and a verdict that
-    covers conflicts only; the findings list every defect and ambiguity."""
+    OSCAL fact against the NIST sources. Each subject has a decision block: its cases in the Find
+    OSCAL facts process, what the result supplied, and what remains for you."""
     logger.debug(
         "find_oscal_fact(subject: %s, model: %s, offset: %s, limit: %s)",
         subject,
@@ -284,13 +361,37 @@ class SubjectData:
         present = {e["tier"] for e in self.entries}
         return [t for t in TIER_ORDER if t not in present]
 
-    def verdict(self) -> str:
-        if any(f.cls == "disagreement" for f in self.covering):
-            return VERDICT_DISAGREE
-        return VERDICT_NONE
-
     def listed_findings(self) -> list[Finding]:
         return [f for f in self.covering if f.cls in LISTED_CLASSES]
+
+    def classified(self) -> list[tuple[dict, Finding | None]]:
+        """Each case of the subject with its finding, in the order of the finding keys.
+
+        A listed finding gives one case. A subject with no listed finding gives the case
+        ``no-listed-finding``. A finding of class ``restriction`` is a tier B note and gives none.
+        """
+        found: list[tuple[dict, Finding | None]] = []
+        for finding in self.listed_findings():
+            case, step = CLASS_CASES[finding.cls]
+            if finding.cls == "ambiguity" and unbundled_source_for(finding.key) is not None:
+                case, step = CASE_UNBUNDLED, STEP_READ
+            found.append(
+                (
+                    {"case": case, "step": step, "finding": finding.key, "text": CASE_TEXTS[case]},
+                    finding,
+                )
+            )
+        if not found:
+            none: dict = {"case": CASE_NONE, "step": STEP_NO_FINDING, "text": CASE_TEXTS[CASE_NONE]}
+            present = {e["tier"] for e in self.entries}
+            cite = next((t for t in RULE_TIERS if t in present), None)
+            if cite is not None:
+                none["cite"] = cite
+            found.append((none, None))
+        return found
+
+    def cases(self) -> list[dict]:
+        return [case for case, _finding in self.classified()]
 
     def notes(self) -> list[Finding]:
         return [f for f in self.covering if f.cls == NOTE_CLASS]
@@ -311,6 +412,7 @@ class Evidence:
         self._json: JsonSchemaIndex | None = None
         self._spec_files = frozenset(spec.source_files())
         self._cap = QUOTE_CAPS[0]
+        self.intent = self.evidence_of_intent()
 
     # -- the JSON Schema index is loaded only when a subject needs it ------------------------
 
@@ -718,16 +820,223 @@ class Evidence:
             item["source-file"] = SPEC_FILE
             item["line"] = s.requirement.line
         item["no-evidence"] = data.tiers_without_evidence()
-        item["verdict"] = data.verdict()
         item["finding-keys"] = [f.key for f in data.listed_findings()]
-        unread: dict[str, dict] = {}
-        for finding in data.covering:
-            source = unbundled_source_for(finding.key)
-            if source is not None:
-                unread[source.name] = {"source": source.name, "url": source.url}
-        if unread:
-            item["also-not-read"] = list(unread.values())
+        item["decision"] = self.decision(data)
         return item
+
+    # -- the decision ------------------------------------------------------------------------
+
+    def decision(self, data: SubjectData) -> dict:
+        """The cases of a subject, the work that the result did, and the work that remains.
+
+        The block is a function of the entries, the covering findings and the subject text. It
+        makes no ruling. Its author is the server analysis, as for a finding.
+        """
+        classified = data.classified()
+        return {
+            "author": AUTHOR_SERVER_ANALYSIS,
+            "cases": [case for case, _finding in classified],
+            "supplied": self.supplied(data, classified),
+            "remaining": self.remaining(data, classified),
+        }
+
+    @staticmethod
+    def supplied(
+        data: SubjectData, classified: Sequence[tuple[dict, Finding | None]]
+    ) -> list[dict]:
+        """What the result did, by process step. An item with no tier is left out."""
+        present = {e["tier"] for e in data.entries}
+        out: list[dict] = []
+        rule = [t for t in RULE_TIERS if t in present]
+        if rule:
+            out.append(
+                {
+                    "step": STEP_READ,
+                    "tiers": rule,
+                    "text": "The result quotes the rule sources of these tiers.",
+                }
+            )
+        tests = [t for t in TEST_TIERS if t in present]
+        if tests:
+            out.append(
+                {
+                    "step": STEP_TESTS,
+                    "tiers": tests,
+                    "text": "The result quotes the NIST tests of these tiers.",
+                }
+            )
+        for case, finding in classified:
+            if finding is None:
+                continue
+            both = case["step"] == STEP_CONFLICT and len(finding.sources) >= 2
+            out.append(
+                {
+                    "step": STEP_QUOTE_BOTH if both else STEP_QUOTE_FINDING,
+                    "finding": finding.key,
+                    "text": (
+                        "The finding quotes both sources."
+                        if both
+                        else "The finding quotes its sources."
+                    ),
+                }
+            )
+        return out
+
+    def remaining(
+        self, data: SubjectData, classified: Sequence[tuple[dict, Finding | None]]
+    ) -> list[dict]:
+        """What only the caller can do, in process order: read the sources, then read the
+        evidence of intent, then decide."""
+        out = self._sources_to_read(data, classified)
+        out += self._intent_to_read(data, classified)
+        out += self._decisions(classified)
+        return out
+
+    def _sources_to_read(
+        self, data: SubjectData, classified: Sequence[tuple[dict, Finding | None]]
+    ) -> list[dict]:
+        out: list[dict] = []
+        # 1. Each standard that a tier B entry names. The server cannot tell whether the rule
+        # depends on the standard, so the text states the condition.
+        named: dict[str, str] = {}
+        for entry in data.entries:
+            standard = entry.get("standard")
+            if entry["tier"] == TIER_B and standard is not None:
+                named.setdefault(standard["name"], standard["url"])
+        for name, url in named.items():
+            out.append(
+                {
+                    "step": STEP_READ,
+                    "standard": name,
+                    "urls": [url],
+                    "text": (
+                        f"Read {name} if the rule depends on it. "
+                        "The result names it but does not quote it."
+                    ),
+                }
+            )
+        # 2. Each source that a finding needs and the server does not bundle.
+        unbundled: dict[str, tuple[str, str]] = {}
+        for covering in data.covering:
+            source = unbundled_source_for(covering.key)
+            if source is not None:
+                unbundled.setdefault(source.name, (source.url, covering.key))
+        for name, (url, key) in unbundled.items():
+            out.append(
+                {
+                    "step": STEP_READ,
+                    "source": name,
+                    "finding": key,
+                    "urls": [url],
+                    "text": (
+                        f"Read the {name}. A finding needs it and the server does not bundle it."
+                    ),
+                }
+            )
+        # 3. Each datatype of tier A.3 with listed findings that do not cover the subject.
+        own = {f.key for f in data.covering}
+        in_a3 = {e["datatype"] for e in data.entries if e["tier"] == TIER_A3}
+        for datatype in self.datatypes_used(data.subject):
+            if datatype.name not in in_a3:
+                continue
+            others = [
+                f
+                for f in self.findings.covering(DATATYPES_FILE, datatype.line)
+                if f.cls in LISTED_CLASSES and f.key not in own
+            ]
+            if others:
+                out.append(
+                    {
+                        "step": STEP_READ,
+                        "datatype": datatype.name,
+                        "text": (
+                            f"Call find_oscal_fact with {datatype.name}. "
+                            "It has listed findings that this subject does not show."
+                        ),
+                    }
+                )
+        # 4. Each case of step 4.3 whose finding quotes only one source.
+        for case, finding in classified:
+            if finding is not None and case["step"] == STEP_CONFLICT and len(finding.sources) < 2:
+                out.append(
+                    {
+                        "step": STEP_QUOTE_BOTH,
+                        "finding": finding.key,
+                        "text": (
+                            "The finding quotes only the side with the defect. Find, name and "
+                            "quote the standard or rule that it contradicts. Start from the "
+                            "finding summary and the A.3 and B entries of this subject."
+                        ),
+                    }
+                )
+        return out
+
+    def _intent_to_read(
+        self, data: SubjectData, classified: Sequence[tuple[dict, Finding | None]]
+    ) -> list[dict]:
+        """Each tier of evidence of intent that the cases need, once. A subject with no listed
+        finding has its answer in the quotes of tiers A to C, so it needs none."""
+        if all(finding is None for _case, finding in classified):
+            return []
+        present = {e["tier"] for e in data.entries}
+        wanted = [TIER_E, TIER_F]
+        if present & set(RESOLUTION_TIERS):
+            wanted.insert(0, TIER_D3)
+        steps = {TIER_D3: STEP_TESTS, TIER_E: STEP_TESTS, TIER_F: STEP_SEARCH}
+        by_tier = {entry["tier"]: entry for entry in self.intent}
+        return [
+            {
+                "step": steps[tier],
+                "tier": tier,
+                "urls": by_tier[tier]["urls"],
+                "text": f"Read as evidence of intent: {by_tier[tier]['source']}.",
+            }
+            for tier in wanted
+        ]
+
+    @staticmethod
+    def _decisions(classified: Sequence[tuple[dict, Finding | None]]) -> list[dict]:
+        out: list[dict] = []
+        for case, finding in classified:
+            if finding is None or case["step"] != STEP_CONFLICT:
+                continue
+            item: dict = {"step": STEP_INTENT, "finding": finding.key}
+            text = (
+                "Decide by the intent of the standard. "
+                "Use the tiers D, E and F as evidence of intent."
+            )
+            if finding.ledger:
+                item["ledger"] = list(finding.ledger)
+                item["urls"] = [DEPARTURES_LEDGER_URL]
+                text += (
+                    f" The entries {', '.join(finding.ledger)} of {DEPARTURES_LEDGER_NAME} "
+                    "cover this finding. Read them before you decide."
+                )
+            item["text"] = text
+            out.append(item)
+        for case, finding in classified:
+            if finding is not None and case["case"] == CASE_AMBIGUITY:
+                out.append(
+                    {
+                        "step": STEP_AMBIGUITY,
+                        "finding": finding.key,
+                        "text": (
+                            "Decide which case applies. If the quoted sources give different "
+                            "rules, the sources disagree: follow step 4.3. If NIST states no "
+                            "rule, NIST is silent: follow step 4.2."
+                        ),
+                    }
+                )
+        for case, finding in classified:
+            if finding is not None and case["case"] == CASE_UNBUNDLED:
+                out.append(
+                    {
+                        "step": STEP_COMPARE,
+                        "finding": finding.key,
+                        "text": "After you read the source, compare the sources (step 4).",
+                    }
+                )
+        return out
 
     def _capped(self, entry: dict) -> dict:
         """A finding entry whose text quotes are shortened to the current cap."""
@@ -743,23 +1052,32 @@ class Evidence:
 
     # -- pages -------------------------------------------------------------------------------
 
-    def not_read(self) -> list[dict]:
+    def evidence_of_intent(self) -> list[dict]:
+        """The tiers that the process uses as evidence of intent, which the server did not read."""
         tag = f"v{self.release}"
+        subject = quote(self.text, safe="")
         return [
             {
-                "tier": "D3",
+                "tier": TIER_D3,
                 "source": "NIST implementation code: the profile resolver pipeline",
-                "url": f"{OSCAL_REPOSITORY}/tree/{tag}/src/utils/resolver-pipeline",
+                "urls": [f"{OSCAL_REPOSITORY}/tree/{tag}/src/utils/resolver-pipeline"],
             },
             {
-                "tier": "E",
+                "tier": TIER_E,
                 "source": "NIST OSCAL content: the example and the official catalogs and profiles",
-                "url": CONTENT_REPOSITORY,
+                "urls": [CONTENT_REPOSITORY],
             },
             {
-                "tier": "F",
-                "source": "NIST OSCAL issues, searched for the subject",
-                "url": f"{OSCAL_REPOSITORY}/issues?q={quote(self.text, safe='')}",
+                "tier": TIER_F,
+                "source": (
+                    "NIST OSCAL issues, OSCAL discussions and Metaschema issues, "
+                    "searched for the subject"
+                ),
+                "urls": [
+                    f"{OSCAL_REPOSITORY}/issues?q={subject}",
+                    f"{OSCAL_REPOSITORY}/discussions?discussions_q={subject}",
+                    f"{METASCHEMA_REPOSITORY}/issues?q={subject}",
+                ],
             },
         ]
 
@@ -789,7 +1107,6 @@ class Evidence:
                 if finding.key not in finding_entries:
                     finding_entries[finding.key] = self._capped(finding.entry(detail=True))
         total = len(items)
-        not_read = self.not_read()
 
         def assemble(count: int) -> dict:
             chosen = items[offset : offset + count]
@@ -802,7 +1119,8 @@ class Evidence:
             files = _cited_files(chosen, findings.values())
             return {
                 "release": self.release,
-                "not-read": not_read,
+                "process": {"name": PROCESS_NAME, "url": PROCESS_URL},
+                "evidence-of-intent-not-read": self.intent,
                 "subjects": subjects,
                 "findings": findings,
                 "items": chosen,

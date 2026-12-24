@@ -11,15 +11,19 @@ import pytest
 
 from mcp_server_for_oscal.tools.datatype_index import DATATYPES_FILE
 from mcp_server_for_oscal.tools.find_oscal_fact import (
+    PROCESS_URL,
     QUOTE_CAPS,
     TIER_ORDER,
+    FactSubject,
+    SubjectData,
     find_oscal_fact,
 )
 from mcp_server_for_oscal.tools import find_oscal_fact as tool_module
 from mcp_server_for_oscal.tools.datatype_index import get_datatype_index
 from mcp_server_for_oscal.tools.metaschema_index import BUNDLE_DIR, get_index
-from mcp_server_for_oscal.tools.nist_findings import FindingsIndex, get_findings_index
+from mcp_server_for_oscal.tools.nist_findings import Finding, FindingsIndex, get_findings_index
 from mcp_server_for_oscal.tools.provenance import DATATYPES_DIR, SPECIFICATIONS_DIR
+from mcp_server_for_oscal.tools.sources import DEPARTURES_LEDGER_NAME, DEPARTURES_LEDGER_URL
 from mcp_server_for_oscal.tools.specification_index import get_specification_index
 from mcp_server_for_oscal.tools.utils import RESPONSE_BUDGET, get_bundled_oscal_version
 
@@ -65,6 +69,19 @@ def source_line(source_file: str, line: int) -> str:
 
 def subject_of(page: dict, subject_id: int) -> dict:
     return next(s for s in page["subjects"] if s["id"] == subject_id)
+
+
+def decision_of(subject: str, model: str | None = None, subject_id: int = 0) -> dict:
+    return subject_of(call(subject, model, limit=100), subject_id)["decision"]
+
+
+def case_names(decision: dict) -> list[str]:
+    return [c["case"] for c in decision["cases"]]
+
+
+def remaining_of(decision: dict, **match: object) -> list[dict]:
+    """The ``remaining`` items whose keys equal ``match``."""
+    return [i for i in decision["remaining"] if all(i.get(k) == v for k, v in match.items())]
 
 
 # --------------------------------------------------------------------------------------
@@ -433,7 +450,7 @@ class TestComparison:
     def test_combine_disagrees_and_lists_the_finding_with_its_ledger_ids(self) -> None:
         page = call("combine", "profile")
         subject = subject_of(page, 0)
-        assert subject["verdict"] == "disagree"
+        assert case_names(subject["decision"]) == ["sources-disagree"]
         assert subject["finding-keys"] == [COMBINE_KEY]
         finding = page["findings"][COMBINE_KEY]
         assert finding["class"] == "disagreement"
@@ -446,30 +463,30 @@ class TestComparison:
     def test_the_method_flag_covers_the_same_finding(self) -> None:
         page = call("method", "profile")
         assert [s["kind"] for s in page["subjects"]] == ["flag"]
-        assert page["subjects"][0]["verdict"] == "disagree"
+        assert case_names(page["subjects"][0]["decision"]) == ["sources-disagree"]
         assert page["findings"][COMBINE_KEY]["ledger"] == ["D-003", "D-009"]
 
-    def test_a_requirement_with_no_finding_has_no_known_disagreement(self) -> None:
+    def test_a_requirement_with_no_finding_has_no_listed_finding(self) -> None:
         page = call("req-merge-flat")
         subject = subject_of(page, 0)
-        assert subject["verdict"] == "no-known-disagreement"
+        assert case_names(subject["decision"]) == ["no-listed-finding"]
         assert subject["finding-keys"] == []
         assert page["findings"] == {}
 
     def test_a_defect_only_subject_is_not_a_disagreement_and_lists_the_finding(self) -> None:
         page = call("oscal-component-inherited-uuid-value-datatype")
         first = subject_of(page, 0)
-        assert first["verdict"] == "no-known-disagreement"
+        assert case_names(first["decision"]) == ["source-defect"]
         (key,) = first["finding-keys"]
         assert page["findings"][key]["class"] == "defect"
         assert subject_of(page, 1)["finding-keys"] == []
 
-    def test_the_verdict_does_not_depend_on_how_many_tiers_have_evidence(self) -> None:
+    def test_the_cases_do_not_depend_on_how_many_tiers_have_evidence(self) -> None:
         sparse = call("combine", "profile")
         dense = call("req-merge-flat")
         assert len(subject_of(sparse, 0)["no-evidence"]) >= 1
-        assert subject_of(sparse, 0)["verdict"] == "disagree"
-        assert subject_of(dense, 0)["verdict"] == "no-known-disagreement"
+        assert case_names(subject_of(sparse, 0)["decision"]) == ["sources-disagree"]
+        assert case_names(subject_of(dense, 0)["decision"]) == ["no-listed-finding"]
 
     def test_a_flag_of_a_datatype_with_a_finding_is_not_covered_by_it(self) -> None:
         datatype = call("DateTimeWithTimezoneDatatype")
@@ -477,7 +494,7 @@ class TestComparison:
         page = call("on-date")
         subject = subject_of(page, 0)
         assert subject["finding-keys"] == []
-        assert subject["verdict"] == "no-known-disagreement"
+        assert case_names(subject["decision"]) == ["no-listed-finding"]
         a3 = [e for e in every_item("on-date") if e["tier"] == "A.3"]
         assert any(e["datatype"] == "DateTimeWithTimezoneDatatype" for e in a3)
 
@@ -495,18 +512,18 @@ class TestComparison:
             if (c.location.source_file, c.location.line) == place
         )
         page = call(owner)
-        flagged = [s for s in page["subjects"] if "also-not-read" in s]
+        flagged = [s for s in page["subjects"] if finding.key in s["finding-keys"]]
         assert flagged
-        assert flagged[0]["also-not-read"] == [
-            {
-                "source": "Metaschema specification",
-                "url": "https://framework.metaschema.dev/specification/",
-            }
-        ]
-        assert finding.key in flagged[0]["finding-keys"]
+        decision = flagged[0]["decision"]
+        assert case_names(decision) == ["needs-unbundled-source"]
+        (item,) = remaining_of(decision, step="3.1", source="Metaschema specification")
+        assert item["urls"] == ["https://framework.metaschema.dev/specification/"]
+        assert item["finding"] == finding.key
+        assert remaining_of(decision, step="4", finding=finding.key)
 
-    def test_a_subject_without_such_a_finding_lists_no_unread_source(self) -> None:
-        assert all("also-not-read" not in s for s in call("combine", "profile")["subjects"])
+    def test_a_subject_without_such_a_finding_lists_no_unbundled_source(self) -> None:
+        for subject in call("combine", "profile")["subjects"]:
+            assert not [i for i in subject["decision"]["remaining"] if "source" in i]
 
     def test_every_finding_and_note_names_the_server_analysis_as_its_author(self) -> None:
         for subject, model in (("combine", "profile"), ("DateDatatype", None)):
@@ -522,6 +539,256 @@ class TestComparison:
         page = call("combine", "profile")
         finding = page["findings"][COMBINE_KEY]
         assert "upstream" not in finding or finding["upstream"].startswith("https://")
+
+
+# --------------------------------------------------------------------------------------
+# The decision block (#87)
+# --------------------------------------------------------------------------------------
+
+
+def a_restriction_finding() -> Finding:
+    return Finding(
+        key="F3.restriction:constructed",
+        cls="restriction",
+        summary="a note",
+        subjects=(("a.xsd", 1),),
+        sources=({"source-file": "a.xsd", "role": "r", "line": 1, "quote": "q"},),
+    )
+
+
+def a_finding(key: str, cls: str, sources: int = 1, ledger: tuple[str, ...] = ()) -> Finding:
+    source = {"source-file": "a.xsd", "role": "r", "line": 1, "quote": "q"}
+    return Finding(key, cls, "s", (("a.xsd", 1),), (source,) * sources, ledger=ledger)
+
+
+def a_subject_data(*findings: Finding, tiers: tuple[str, ...] = ()) -> SubjectData:
+    entries = [{"tier": t} for t in tiers]
+    return SubjectData(FactSubject(0, "datatype", "x"), entries=entries, covering=list(findings))
+
+
+class TestDecisionCases:
+    def test_combine_has_one_case_of_step_4_3_with_the_finding_key(self) -> None:
+        (case,) = decision_of("combine", "profile")["cases"]
+        assert (case["case"], case["step"], case["finding"]) == (
+            "sources-disagree",
+            "4.3",
+            COMBINE_KEY,
+        )
+        assert case["text"]
+
+    def test_a_requirement_with_no_finding_has_the_case_no_listed_finding_of_step_4_1(self) -> None:
+        (case,) = decision_of("req-merge-flat")["cases"]
+        assert (case["case"], case["step"]) == ("no-listed-finding", "4.1")
+        assert "finding" not in case
+
+    def test_a_subject_that_a_defect_and_an_ambiguity_cover_has_a_case_for_each(self) -> None:
+        decision = decision_of("action")
+        by_case: dict[str, list[dict]] = {}
+        for case in decision["cases"]:
+            by_case.setdefault(case["case"], []).append(case)
+        assert set(by_case) == {"source-defect", "source-ambiguity"}
+        assert {c["step"] for c in by_case["source-defect"]} == {"4.3"}
+        assert {c["step"] for c in by_case["source-ambiguity"]} == {"4.2"}
+        page = call("action", limit=100)
+        assert [c["finding"] for c in decision["cases"]] == page["subjects"][0]["finding-keys"]
+
+    def test_a_finding_that_needs_an_unbundled_source_has_the_case_of_step_3_1(self) -> None:
+        (case,) = decision_of("country")["cases"]
+        assert (case["case"], case["step"]) == ("needs-unbundled-source", "3.1")
+        assert case["finding"].startswith("F2.regex-anchoring-differs")
+
+    def test_an_ambiguity_with_no_unbundled_source_is_a_source_ambiguity(self) -> None:
+        (case,) = decision_of("StringDatatype")["cases"]
+        assert (case["case"], case["step"]) == ("source-ambiguity", "4.2")
+
+    def test_a_subject_with_only_a_restriction_finding_has_the_case_no_listed_finding(self) -> None:
+        data = a_subject_data(a_restriction_finding())
+        (case,) = data.cases()
+        assert (case["case"], case["step"]) == ("no-listed-finding", "4.1")
+
+    def test_each_listed_class_gives_its_case(self) -> None:
+        data = a_subject_data(
+            a_finding("F1.a", "disagreement", 2),
+            a_finding("F3.b", "defect"),
+            a_finding("F4.c", "ambiguity"),
+            a_restriction_finding(),
+        )
+        assert [(c["case"], c["step"]) for c in data.cases()] == [
+            ("sources-disagree", "4.3"),
+            ("source-defect", "4.3"),
+            ("source-ambiguity", "4.2"),
+        ]
+
+    def test_the_cases_do_not_hold_the_verdict_keys(self) -> None:
+        for subject in call("combine", "profile")["subjects"]:
+            assert "verdict" not in subject
+            assert "also-not-read" not in subject
+
+
+class TestDecisionTexts:
+    def test_the_case_no_listed_finding_cites_the_specification_for_a_requirement(self) -> None:
+        (case,) = decision_of("req-merge-flat")["cases"]
+        assert case["cite"] == "C"
+
+    def test_the_case_no_listed_finding_cites_the_metaschema_for_a_field(self) -> None:
+        (case,) = decision_of("collected")["cases"]
+        assert (case["case"], case["cite"]) == ("no-listed-finding", "A.1")
+
+    def test_the_cite_is_the_first_of_a1_a2_a3_and_c_with_an_entry(self) -> None:
+        assert a_subject_data(tiers=("A.3", "B", "C")).cases()[0]["cite"] == "A.3"
+        assert a_subject_data(tiers=("B", "D2")).cases()[0].get("cite") is None
+
+    def test_the_text_of_a_case_is_fixed_for_its_kind(self) -> None:
+        texts: dict[str, set[str]] = {}
+        for subject, model in (("combine", "profile"), ("action", None), ("req-merge-flat", None)):
+            for case in decision_of(subject, model)["cases"]:
+                texts.setdefault(case["case"], set()).add(case["text"])
+        assert all(len(t) == 1 for t in texts.values())
+
+    def test_every_decision_block_names_the_server_analysis_as_its_author(self) -> None:
+        for subject, model in (("combine", "profile"), ("req-merge-flat", None)):
+            for page in every_page(subject, model):
+                assert page["subjects"]
+                assert all(
+                    s["decision"]["author"] == "mcp-server-for-oscal" for s in page["subjects"]
+                )
+
+
+class TestDecisionSupplied:
+    def test_combine_supplies_the_rule_sources_and_the_two_sources_of_its_finding(self) -> None:
+        supplied = decision_of("combine", "profile")["supplied"]
+        (rule,) = [i for i in supplied if i["step"] == "3.1"]
+        assert rule["tiers"] == ["A.1", "A.2", "A.3", "C"]
+        (both,) = [i for i in supplied if i["step"] == "4.3.1"]
+        assert both["finding"] == COMBINE_KEY
+
+    def test_a_requirement_supplies_tier_c_and_the_nist_tests_of_tier_d2(self) -> None:
+        supplied = decision_of("req-merge-flat")["supplied"]
+        assert [(i["step"], i["tiers"]) for i in supplied] == [("3.1", ["C"]), ("3.2", ["D2"])]
+
+    def test_a_standard_that_is_only_named_is_not_a_supplied_tier(self) -> None:
+        supplied = decision_of("DateTimeWithTimezoneDatatype")["supplied"]
+        (rule,) = [i for i in supplied if i["step"] == "3.1"]
+        assert "B" not in rule["tiers"]
+        assert rule["tiers"] == ["A.2", "A.3"]
+
+    def test_a_one_source_defect_is_supplied_at_step_3_4_and_not_at_step_4_3_1(self) -> None:
+        decision = decision_of("DateDatatype")
+        keys = [c["finding"] for c in decision["cases"]]
+        assert keys
+        assert [i["finding"] for i in decision["supplied"] if i["step"] == "3.4"] == keys
+        assert not [i for i in decision["supplied"] if i["step"] == "4.3.1"]
+
+    def test_an_item_with_no_tier_is_left_out(self) -> None:
+        assert tool_module.Evidence.supplied(a_subject_data(), a_subject_data().classified()) == []
+
+
+class TestDecisionRemaining:
+    def test_a_named_standard_is_read_if_the_rule_depends_on_it(self) -> None:
+        decision = decision_of("DateTimeWithTimezoneDatatype")
+        (item,) = remaining_of(decision, step="3.1", standard="RFC 3339")
+        assert item["urls"] == ["https://www.rfc-editor.org/rfc/rfc3339.html"]
+        assert "if the rule depends on it" in item["text"]
+        assert not [i for i in decision["remaining"] if "restriction" in i["text"].lower()]
+        assert not [i for i in decision["remaining"] if i.get("standard") not in (None, "RFC 3339")]
+
+    def test_combine_lists_d3_e_and_f_once_each_and_ends_with_the_ledger_decision(self) -> None:
+        decision = decision_of("combine", "profile")
+        intent = [i for i in decision["remaining"] if "tier" in i]
+        assert [(i["tier"], i["step"]) for i in intent] == [
+            ("D3", "3.2"),
+            ("E", "3.2"),
+            ("F", "3.3"),
+        ]
+        assert intent[2]["urls"] == [
+            "https://github.com/usnistgov/OSCAL/issues?q=combine",
+            "https://github.com/usnistgov/OSCAL/discussions?discussions_q=combine",
+            "https://github.com/usnistgov/metaschema/issues?q=combine",
+        ]
+        last = decision["remaining"][-1]
+        assert last["step"] == "4.3.2"
+        assert last["finding"] == COMBINE_KEY
+        assert last["ledger"] == ["D-003", "D-009"]
+        assert last["urls"] == [DEPARTURES_LEDGER_URL]
+        assert "D-003, D-009" in last["text"]
+        assert DEPARTURES_LEDGER_NAME in last["text"]
+        assert decision["remaining"].index(last) > max(
+            decision["remaining"].index(i) for i in intent
+        )
+
+    def test_a_requirement_with_no_finding_has_no_item_for_d3_e_or_f(self) -> None:
+        assert decision_of("req-merge-flat")["remaining"] == []
+
+    def test_a_datatype_with_defects_has_a_4_3_1_item_for_each_and_no_d3_item(self) -> None:
+        decision = decision_of("DateDatatype")
+        keys = [c["finding"] for c in decision["cases"]]
+        assert [i["finding"] for i in remaining_of(decision, step="4.3.1")] == keys
+        assert [i["tier"] for i in decision["remaining"] if "tier" in i] == ["E", "F"]
+        assert [i["finding"] for i in remaining_of(decision, step="4.3.2")] == keys
+
+    def test_an_ambiguity_has_a_step_4_2_item_that_names_steps_4_3_and_4_2(self) -> None:
+        decision = decision_of("StringDatatype")
+        (item,) = remaining_of(decision, step="4.2")
+        assert "step 4.3" in item["text"]
+        assert "step 4.2" in item["text"]
+        assert [i["tier"] for i in decision["remaining"] if "tier" in i] == ["E", "F"]
+
+    def test_an_unbundled_source_finding_gives_the_source_and_a_step_4_item(self) -> None:
+        decision = decision_of("country")
+        (item,) = remaining_of(decision, step="3.1", source="Metaschema specification")
+        assert item["urls"] == ["https://framework.metaschema.dev/specification/"]
+        (compare,) = remaining_of(decision, step="4")
+        assert compare["finding"] == decision["cases"][0]["finding"]
+
+    def test_a_field_without_a_finding_points_to_the_datatype_that_has_findings(self) -> None:
+        decision = decision_of("collected")
+        assert case_names(decision) == ["no-listed-finding"]
+        (item,) = remaining_of(decision, step="3.1", datatype="DateTimeWithTimezoneDatatype")
+        assert "find_oscal_fact" in item["text"]
+        assert not [i for i in decision["remaining"] if "tier" in i]
+
+    def test_a_datatype_whose_findings_cover_the_subject_gets_no_datatype_item(self) -> None:
+        decision = decision_of("DateDatatype")
+        assert not [i for i in decision["remaining"] if "datatype" in i]
+
+    def test_the_remaining_items_follow_the_process_order(self) -> None:
+        def rank(item: dict) -> int:
+            if item["step"] in ("3.1", "4.3.1") and "tier" not in item:
+                return 0
+            return 1 if "tier" in item else 2
+
+        for subject, model in (
+            ("action", None),
+            ("DateTimeWithTimezoneDatatype", None),
+            ("combine", "profile"),
+        ):
+            ranks = [rank(i) for i in decision_of(subject, model)["remaining"]]
+            assert ranks == sorted(ranks), subject
+
+    def test_a_ledger_text_is_added_only_where_the_finding_has_ledger_ids(self) -> None:
+        decision = decision_of("DateTimeWithTimezoneDatatype")
+        for item in remaining_of(decision, step="4.3.2"):
+            has_ledger_text = DEPARTURES_LEDGER_NAME in item["text"]
+            assert ("ledger" in item) == ("urls" in item) == has_ledger_text
+
+    def test_a_text_that_names_a_step_also_says_what_the_step_decides(self) -> None:
+        by_case: dict[str, str] = {}
+        for subject, model in (("combine", "profile"), ("action", None), ("StringDatatype", None)):
+            for case in decision_of(subject, model)["cases"]:
+                by_case[case["case"]] = case["text"]
+        assert "intent of the standard" in by_case["sources-disagree"]
+        assert "intent of the standard" in by_case["source-defect"]
+        assert "sources disagree (step 4.3)" in by_case["source-ambiguity"]
+        assert "NIST is silent (step 4.2)" in by_case["source-ambiguity"]
+        (item,) = remaining_of(decision_of("StringDatatype"), step="4.2")
+        assert "the sources disagree: follow step 4.3" in item["text"]
+        assert "NIST is silent: follow step 4.2" in item["text"]
+
+    def test_the_server_does_not_rule_on_a_case(self) -> None:
+        for subject, model in (("combine", "profile"), ("req-merge-flat", None), ("country", None)):
+            text = json.dumps(decision_of(subject, model)).lower()
+            assert "no-known-disagreement" not in text
+            assert "inconclusive" not in text
 
 
 # --------------------------------------------------------------------------------------
@@ -597,7 +864,7 @@ class TestPages:
             page = call(cid)
         assert list(page["findings"]) == ["F2.shared:both"]
         assert [s["finding-keys"] for s in page["subjects"]] == [["F2.shared:both"]] * 2
-        assert all(s["verdict"] == "no-known-disagreement" for s in page["subjects"])
+        assert all(case_names(s["decision"]) == ["source-defect"] for s in page["subjects"])
 
     def test_a_later_page_carries_the_data_of_its_subjects(self) -> None:
         pages = every_page("uuid", limit=5)
@@ -607,7 +874,7 @@ class TestPages:
             ids = {s["id"] for s in page["subjects"]}
             assert on_page <= ids
             for s in page["subjects"]:
-                assert {"verdict", "finding-keys", "no-evidence"} <= set(s)
+                assert {"decision", "finding-keys", "no-evidence"} <= set(s)
 
     def test_a_subject_with_no_entry_is_on_the_first_page_only(self) -> None:
         # Every bundled subject has an entry, so empty one subject of a shared name.
@@ -625,7 +892,8 @@ class TestPages:
         assert holders == [0]
         first = subject_of(pages[0], 1)
         assert first["no-evidence"] == list(TIER_ORDER)
-        assert first["verdict"] == "no-known-disagreement"
+        assert case_names(first["decision"]) == ["no-listed-finding"]
+        assert "cite" not in first["decision"]["cases"][0]
         assert all(1 not in {i["subject"] for i in p["items"]} for p in pages)
 
     def test_a_single_entry_that_overflows_is_built_again_with_shorter_quotes(self) -> None:
@@ -656,18 +924,55 @@ class TestPages:
         with patch.object(tool_module, "RESPONSE_BUDGET", 500), pytest.raises(RuntimeError):
             call("combine", "profile")
 
-    def test_every_page_names_the_release_and_the_unread_tiers(self) -> None:
+    def test_every_page_names_the_release_the_process_and_the_evidence_of_intent(self) -> None:
         for page in every_page("req-merge-flat") + every_page("combine", "profile"):
             assert page["release"] == get_bundled_oscal_version()
-            assert [n["tier"] for n in page["not-read"]] == ["D3", "E", "F"]
-            assert all(n["url"].startswith("https://github.com/usnistgov/") for n in page["not-read"])
+            assert page["process"] == {"name": "Find OSCAL facts", "url": PROCESS_URL}
+            not_read = page["evidence-of-intent-not-read"]
+            assert [n["tier"] for n in not_read] == ["D3", "E", "F"]
+            for n in not_read:
+                assert n["urls"]
+                assert all(u.startswith("https://github.com/usnistgov/") for u in n["urls"])
+            assert "not-read" not in page
         tag = f"v{get_bundled_oscal_version()}"
-        d3 = call("req-merge-flat")["not-read"][0]
-        assert tag in d3["url"]
+        d3 = call("req-merge-flat")["evidence-of-intent-not-read"][0]
+        assert tag in d3["urls"][0]
 
-    def test_the_search_url_encodes_the_subject(self) -> None:
-        f = call("req-merge-flat")["not-read"][2]
-        assert f["url"].endswith("issues?q=req-merge-flat")
+    def test_the_process_url_pins_a_commit(self) -> None:
+        assert re.fullmatch(
+            r"https://github\.com/cairn-proofs/oscal-bindings-specs/blob/[0-9a-f]{40}/"
+            r"CONTRIBUTING\.md#find-oscal-facts",
+            PROCESS_URL,
+        )
+
+    def test_tier_f_searches_the_issues_the_discussions_and_the_metaschema_issues(self) -> None:
+        f = call("combine", "profile")["evidence-of-intent-not-read"][2]
+        assert f["tier"] == "F"
+        assert f["urls"] == [
+            "https://github.com/usnistgov/OSCAL/issues?q=combine",
+            "https://github.com/usnistgov/OSCAL/discussions?discussions_q=combine",
+            "https://github.com/usnistgov/metaschema/issues?q=combine",
+        ]
+
+    def test_the_search_urls_encode_the_subject(self) -> None:
+        f = call("req-merge-flat")["evidence-of-intent-not-read"][2]
+        assert [u.rsplit("=", 1)[1] for u in f["urls"]] == ["req-merge-flat"] * 3
+        with patch.object(tool_module, "quote", return_value="ENCODED") as encode:
+            f = call("req-merge-flat")["evidence-of-intent-not-read"][2]
+        encode.assert_called_with("req-merge-flat", safe="")
+        assert all(u.endswith("=ENCODED") for u in f["urls"])
+
+    def test_the_pages_of_the_subjects_with_the_most_findings_fit_the_budget(self) -> None:
+        for subject in ("DateTimeWithTimezoneDatatype", "DateDatatype"):
+            for limit in (1, 10):
+                offset = 0
+                while True:
+                    page = call(subject, offset=offset, limit=limit)
+                    assert len(json.dumps(page)) <= RESPONSE_BUDGET, (subject, limit, offset)
+                    assert page["items"]
+                    offset += len(page["items"])
+                    if not page["hasMore"]:
+                        break
 
     def test_the_origin_lists_each_cited_file_with_its_sha256(self) -> None:
         page = call("combine", "profile")

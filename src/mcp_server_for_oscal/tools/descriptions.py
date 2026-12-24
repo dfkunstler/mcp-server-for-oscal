@@ -137,8 +137,8 @@ for definitions that contain capabilities
 - OSCAL documentation questions: query_oscal_documentation, then get_oscal_documentation \
 for the full page of a hit with a docId (Knowledge Base hits are snippets only), or \
 get_requirement for a profile resolution requirement (requirementId) and its NIST tests
-- Check one OSCAL fact against the NIST sources in tier order, with unread tiers and a \
-conflict verdict: find_oscal_fact
+- Check one OSCAL fact against the NIST sources in tier order, with the process steps that \
+remain: find_oscal_fact
 - OSCAL community tools and resources: list_oscal_resources
 Metaschema tip: rules for every prop and link are declared on the generic "property" and \
 "link" definitions, so also query "property/@name" and "link/@rel"."""
