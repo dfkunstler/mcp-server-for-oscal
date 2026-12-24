@@ -11,7 +11,6 @@ import pytest
 
 from mcp_server_for_oscal.tools.datatype_index import DATATYPES_FILE
 from mcp_server_for_oscal.tools.find_oscal_fact import (
-    LEDGER_URL,
     PROCESS_URL,
     QUOTE_CAPS,
     TIER_ORDER,
@@ -24,6 +23,7 @@ from mcp_server_for_oscal.tools.datatype_index import get_datatype_index
 from mcp_server_for_oscal.tools.metaschema_index import BUNDLE_DIR, get_index
 from mcp_server_for_oscal.tools.nist_findings import Finding, FindingsIndex, get_findings_index
 from mcp_server_for_oscal.tools.provenance import DATATYPES_DIR, SPECIFICATIONS_DIR
+from mcp_server_for_oscal.tools.sources import DEPARTURES_LEDGER_NAME, DEPARTURES_LEDGER_URL
 from mcp_server_for_oscal.tools.specification_index import get_specification_index
 from mcp_server_for_oscal.tools.utils import RESPONSE_BUDGET, get_bundled_oscal_version
 
@@ -649,7 +649,9 @@ class TestDecisionTexts:
         for subject, model in (("combine", "profile"), ("req-merge-flat", None)):
             for page in every_page(subject, model):
                 assert page["subjects"]
-                assert all(s["decision"]["author"] == "mcp-server-for-oscal" for s in page["subjects"])
+                assert all(
+                    s["decision"]["author"] == "mcp-server-for-oscal" for s in page["subjects"]
+                )
 
 
 class TestDecisionSupplied:
@@ -707,8 +709,9 @@ class TestDecisionRemaining:
         assert last["step"] == "4.3.2"
         assert last["finding"] == COMBINE_KEY
         assert last["ledger"] == ["D-003", "D-009"]
-        assert last["urls"] == [LEDGER_URL]
+        assert last["urls"] == [DEPARTURES_LEDGER_URL]
         assert "D-003, D-009" in last["text"]
+        assert DEPARTURES_LEDGER_NAME in last["text"]
         assert decision["remaining"].index(last) > max(
             decision["remaining"].index(i) for i in intent
         )
@@ -730,7 +733,7 @@ class TestDecisionRemaining:
         assert "step 4.2" in item["text"]
         assert [i["tier"] for i in decision["remaining"] if "tier" in i] == ["E", "F"]
 
-    def test_a_field_with_an_unbundled_source_finding_has_the_source_and_a_step_4_item(self) -> None:
+    def test_an_unbundled_source_finding_gives_the_source_and_a_step_4_item(self) -> None:
         decision = decision_of("country")
         (item,) = remaining_of(decision, step="3.1", source="Metaschema specification")
         assert item["urls"] == ["https://framework.metaschema.dev/specification/"]
@@ -754,14 +757,32 @@ class TestDecisionRemaining:
                 return 0
             return 1 if "tier" in item else 2
 
-        for subject, model in (("action", None), ("DateTimeWithTimezoneDatatype", None), ("combine", "profile")):
+        for subject, model in (
+            ("action", None),
+            ("DateTimeWithTimezoneDatatype", None),
+            ("combine", "profile"),
+        ):
             ranks = [rank(i) for i in decision_of(subject, model)["remaining"]]
             assert ranks == sorted(ranks), subject
 
     def test_a_ledger_text_is_added_only_where_the_finding_has_ledger_ids(self) -> None:
         decision = decision_of("DateTimeWithTimezoneDatatype")
         for item in remaining_of(decision, step="4.3.2"):
-            assert ("ledger" in item) == ("urls" in item) == ("ledger entries" in item["text"])
+            has_ledger_text = DEPARTURES_LEDGER_NAME in item["text"]
+            assert ("ledger" in item) == ("urls" in item) == has_ledger_text
+
+    def test_a_text_that_names_a_step_also_says_what_the_step_decides(self) -> None:
+        by_case: dict[str, str] = {}
+        for subject, model in (("combine", "profile"), ("action", None), ("StringDatatype", None)):
+            for case in decision_of(subject, model)["cases"]:
+                by_case[case["case"]] = case["text"]
+        assert "intent of the standard" in by_case["sources-disagree"]
+        assert "intent of the standard" in by_case["source-defect"]
+        assert "sources disagree (step 4.3)" in by_case["source-ambiguity"]
+        assert "NIST is silent (step 4.2)" in by_case["source-ambiguity"]
+        (item,) = remaining_of(decision_of("StringDatatype"), step="4.2")
+        assert "the sources disagree: follow step 4.3" in item["text"]
+        assert "NIST is silent: follow step 4.2" in item["text"]
 
     def test_the_server_does_not_rule_on_a_case(self) -> None:
         for subject, model in (("combine", "profile"), ("req-merge-flat", None), ("country", None)):

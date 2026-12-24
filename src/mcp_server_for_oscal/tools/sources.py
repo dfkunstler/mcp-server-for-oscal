@@ -29,6 +29,14 @@ AUTHOR_OSCAL_BINDINGS: Final = "oscal-bindings"
 # made, so `nist` would be false; each source inside a finding is NIST material.
 AUTHOR_SERVER_ANALYSIS: Final = "mcp-server-for-oscal"
 AUTHOR_USER: Final = "user"
+
+# The departures ledger of oscal-bindings-specs, the project whose contract the oscal-bindings
+# package implements. A finding of this server lists the ids of the ledger entries that cover it.
+# The URL names `main`, not a commit: the ledger gets new entries more often than it changes form.
+DEPARTURES_LEDGER_NAME: Final = "the departures ledger of oscal-bindings-specs"
+DEPARTURES_LEDGER_URL: Final = (
+    "https://github.com/cairn-proofs/oscal-bindings-specs/blob/main/openspec/oscal-departures.yaml"
+)
 AUTHOR_AWSLABS: Final = "awslabs"
 AUTHOR_OSCAL_CLUB: Final = "oscal-club"
 # Passages of the operator's Bedrock Knowledge Base. The server cannot tell who wrote them.

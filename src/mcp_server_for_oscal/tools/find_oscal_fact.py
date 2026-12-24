@@ -72,7 +72,12 @@ from mcp_server_for_oscal.tools.metaschema_index import (
 )
 from mcp_server_for_oscal.tools.nist_findings import Finding, get_findings_index
 from mcp_server_for_oscal.tools.provenance import metaschema_origin
-from mcp_server_for_oscal.tools.sources import AUTHOR_NIST, AUTHOR_SERVER_ANALYSIS
+from mcp_server_for_oscal.tools.sources import (
+    AUTHOR_NIST,
+    AUTHOR_SERVER_ANALYSIS,
+    DEPARTURES_LEDGER_NAME,
+    DEPARTURES_LEDGER_URL,
+)
 from mcp_server_for_oscal.tools.specification_index import (
     BINDINGS_FILE,
     KIND_EXPECTED_OUTPUT,
@@ -134,10 +139,6 @@ PROCESS_URL: Final = (
     "https://github.com/cairn-proofs/oscal-bindings-specs/blob/"
     "2c4a18ef90666e843c3212d9714be76dbce85062/CONTRIBUTING.md#find-oscal-facts"
 )
-# The ledger uses `main`, not the pin: it gets new entries more often than the process changes.
-LEDGER_URL: Final = (
-    "https://github.com/cairn-proofs/oscal-bindings-specs/blob/main/openspec/oscal-departures.yaml"
-)
 
 TIER_D3: Final = "D3"
 TIER_E: Final = "E"
@@ -171,12 +172,21 @@ CASE_TEXTS: Final = {
         "No listed finding covers this subject. The quotes of tiers A to C are the answer. "
         "Cite the first source in tier order."
     ),
-    CASE_DISAGREE: "The finding quotes two sources that disagree. Decide the case by step 4.3.",
-    CASE_DEFECT: "The finding reports a defect in a source. Decide the case by step 4.3.",
+    CASE_DISAGREE: (
+        "The finding quotes two sources that disagree. "
+        "Decide which source to follow, by the intent of the standard (step 4.3)."
+    ),
+    CASE_DEFECT: (
+        "The finding reports a defect in a source. "
+        "Decide which source to follow, by the intent of the standard (step 4.3)."
+    ),
     CASE_UNBUNDLED: (
         "The finding needs a source that the server does not bundle. Read that source first."
     ),
-    CASE_AMBIGUITY: "The finding shows a rule with more than one reading. Decide the reading.",
+    CASE_AMBIGUITY: (
+        "The finding shows a rule with more than one reading. Decide which case applies: "
+        "the sources disagree (step 4.3) or NIST is silent (step 4.2)."
+    ),
 }
 # Finding class -> (case, step).
 CLASS_CASES: Final = {
@@ -831,7 +841,9 @@ class Evidence:
         }
 
     @staticmethod
-    def supplied(data: SubjectData, classified: Sequence[tuple[dict, Finding | None]]) -> list[dict]:
+    def supplied(
+        data: SubjectData, classified: Sequence[tuple[dict, Finding | None]]
+    ) -> list[dict]:
         """What the result did, by process step. An item with no tier is left out."""
         present = {e["tier"] for e in data.entries}
         out: list[dict] = []
@@ -916,7 +928,9 @@ class Evidence:
                     "source": name,
                     "finding": key,
                     "urls": [url],
-                    "text": f"Read the {name}. A finding needs it and the server does not bundle it.",
+                    "text": (
+                        f"Read the {name}. A finding needs it and the server does not bundle it."
+                    ),
                 }
             )
         # 3. Each datatype of tier A.3 with listed findings that do not cover the subject.
@@ -993,10 +1007,10 @@ class Evidence:
             )
             if finding.ledger:
                 item["ledger"] = list(finding.ledger)
-                item["urls"] = [LEDGER_URL]
+                item["urls"] = [DEPARTURES_LEDGER_URL]
                 text += (
-                    f" The ledger entries {', '.join(finding.ledger)} cover this finding. "
-                    "Read them before you decide."
+                    f" The entries {', '.join(finding.ledger)} of {DEPARTURES_LEDGER_NAME} "
+                    "cover this finding. Read them before you decide."
                 )
             item["text"] = text
             out.append(item)
@@ -1007,8 +1021,9 @@ class Evidence:
                         "step": STEP_AMBIGUITY,
                         "finding": finding.key,
                         "text": (
-                            "Decide the reading. If the quoted sources differ, follow step 4.3. "
-                            "If NIST states no rule, follow step 4.2."
+                            "Decide which case applies. If the quoted sources give different "
+                            "rules, the sources disagree: follow step 4.3. If NIST states no "
+                            "rule, NIST is silent: follow step 4.2."
                         ),
                     }
                 )
