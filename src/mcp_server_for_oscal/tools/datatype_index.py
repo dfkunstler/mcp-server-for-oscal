@@ -56,6 +56,7 @@ class Datatype:
     member_types: tuple[str, ...]
     line: int
     description_line: int | None = None  # line of the first documentation element, if any
+    base_line: int | None = None  # line of the xs:restriction element that names the base
 
 
 def _documentation(element: safe_xml.Element) -> str:
@@ -82,11 +83,13 @@ def parse_datatypes(data: bytes) -> tuple[Datatype, ...]:
         if not name:
             continue
         base = ""
+        base_line: int | None = None
         patterns: list[Pattern] = []
         members: tuple[str, ...] = ()
         restriction = simple.first("restriction")
         if restriction is not None:
             base = restriction.attrs.get("base", "")
+            base_line = restriction.line if base else None
             patterns = [
                 Pattern(p.attrs.get("value", ""), _documentation(p), p.line)
                 for p in restriction.elements("pattern")
@@ -103,6 +106,7 @@ def parse_datatypes(data: bytes) -> tuple[Datatype, ...]:
                 members,
                 simple.line,
                 _documentation_line(simple),
+                base_line,
             )
         )
     return tuple(found)

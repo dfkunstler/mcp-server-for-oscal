@@ -1627,7 +1627,7 @@
    "key": "F3.utc-offset-rejected:datatype:DateDatatype/json-schema",
    "rule": "utc-offset-rejected",
    "default-class": "defect",
-   "summary": "DateDatatype: the JSON Schema pattern rejects 6 UTC offsets in use, for example +08:30.",
+   "summary": "DateDatatype: the JSON Schema pattern rejects 6 UTC offsets that zones have used since 2000. In use today: +13:45, -02:30. No longer in use: +08:30 (last used in 2018), +09:45 (last used in 2009), +11:30 (last used in 2015), -04:30 (last used in 2016).",
    "witnesses": [
     "+08:30",
     "+09:45",
@@ -1656,13 +1656,13 @@
      }
     }
    ],
-   "digest": "055dc082f541eed7f4bdff334a6a6df6dd0a5a4cb127fc3f2ff5e6b4b48d83d1"
+   "digest": "c305e9b9c6dd3cbcdda16f84f5ff8b0831804f258f56788aef2b5cd4438e37eb"
   },
   {
    "key": "F3.utc-offset-rejected:datatype:DateDatatype/xsd",
    "rule": "utc-offset-rejected",
    "default-class": "defect",
-   "summary": "DateDatatype: the XSD patterns rejects 6 UTC offsets in use, for example +08:30.",
+   "summary": "DateDatatype: the XSD patterns rejects 6 UTC offsets that zones have used since 2000. In use today: +13:45, -02:30. No longer in use: +08:30 (last used in 2018), +09:45 (last used in 2009), +11:30 (last used in 2015), -04:30 (last used in 2016).",
    "witnesses": [
     "+08:30",
     "+09:45",
@@ -1685,13 +1685,13 @@
      "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?\"/>"
     }
    ],
-   "digest": "514616da56bb3329f8454b61777f06e2047888552c87cc905a5b4d997a7cc3b1"
+   "digest": "7f9ba7fbca4cc11bcff9214517179bdebf328520f6a1d030053e832f8cab28e2"
   },
   {
    "key": "F3.utc-offset-rejected:datatype:DateTimeDatatype/xsd",
    "rule": "utc-offset-rejected",
    "default-class": "defect",
-   "summary": "DateTimeDatatype: the XSD patterns rejects 6 UTC offsets in use, for example +08:30.",
+   "summary": "DateTimeDatatype: the XSD patterns rejects 6 UTC offsets that zones have used since 2000. In use today: +13:45, -02:30. No longer in use: +08:30 (last used in 2018), +09:45 (last used in 2009), +11:30 (last used in 2015), -04:30 (last used in 2016).",
    "witnesses": [
     "+08:30",
     "+09:45",
@@ -1714,13 +1714,13 @@
      "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?\"/>"
     }
    ],
-   "digest": "0b790bb45dcd3b9e1044d486d776c028d20010b63ef99504b463ffb3355a381b"
+   "digest": "7109e1a94f4389ab0a92920bb188a219d1dd43c48280733a1827d24d726f1324"
   },
   {
    "key": "F3.utc-offset-rejected:datatype:DateTimeWithTimezoneDatatype/json-schema",
    "rule": "utc-offset-rejected",
    "default-class": "defect",
-   "summary": "DateTimeWithTimezoneDatatype: the JSON Schema pattern rejects 6 UTC offsets in use, for example +08:30.",
+   "summary": "DateTimeWithTimezoneDatatype: the JSON Schema pattern rejects 6 UTC offsets that zones have used since 2000. In use today: +13:45, -02:30. No longer in use: +08:30 (last used in 2018), +09:45 (last used in 2009), +11:30 (last used in 2015), -04:30 (last used in 2016).",
    "witnesses": [
     "+08:30",
     "+09:45",
@@ -1750,13 +1750,13 @@
      }
     }
    ],
-   "digest": "d3ef55ff20ed0a4dd6835773012fb077376158a1591f00b63ae6512f63a2b8c2"
+   "digest": "a9fc51f34a6958785a47ccf6bfa7d7278a3f83a847c97b1eedc5f720fcd7901f"
   },
   {
    "key": "F3.utc-offset-rejected:datatype:DateTimeWithTimezoneDatatype/xsd",
    "rule": "utc-offset-rejected",
    "default-class": "defect",
-   "summary": "DateTimeWithTimezoneDatatype: the XSD patterns rejects 6 UTC offsets in use, for example +08:30.",
+   "summary": "DateTimeWithTimezoneDatatype: the XSD patterns rejects 6 UTC offsets that zones have used since 2000. In use today: +13:45, -02:30. No longer in use: +08:30 (last used in 2018), +09:45 (last used in 2009), +11:30 (last used in 2015), -04:30 (last used in 2016).",
    "witnesses": [
     "+08:30",
     "+09:45",
@@ -1779,13 +1779,13 @@
      "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))\"/>"
     }
    ],
-   "digest": "54f7a2a9e6227b2187dc8dc0087d036b33e7ae323d5b4a11feae9149e96d741d"
+   "digest": "f12d00b4d926d6edbc6a1d414a02ee819c15ec5bbfe440547620cf1c1ee09e42"
   },
   {
    "key": "F3.utc-offset-rejected:datatype:DateWithTimezoneDatatype/xsd",
    "rule": "utc-offset-rejected",
    "default-class": "defect",
-   "summary": "DateWithTimezoneDatatype: the XSD patterns rejects 6 UTC offsets in use, for example +08:30.",
+   "summary": "DateWithTimezoneDatatype: the XSD patterns rejects 6 UTC offsets that zones have used since 2000. In use today: +13:45, -02:30. No longer in use: +08:30 (last used in 2018), +09:45 (last used in 2009), +11:30 (last used in 2015), -04:30 (last used in 2016).",
    "witnesses": [
     "+08:30",
     "+09:45",
@@ -1808,7 +1808,7 @@
      "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))\"/>"
     }
    ],
-   "digest": "744d2c24d5ea63103c19e509fe7be5357d25aa66315fdcd3cdffa200fac07f95"
+   "digest": "63766800208dbbb8b6d441544ce719a5907093e91ad5533206e231c35a68eda1"
   },
   {
    "key": "F4.value-disagreement:datatype:Base64Datatype/xsd-rejects",
@@ -1844,6 +1844,12 @@
      "quote": "<xs:pattern value=\"[0-9A-Za-z+/]+={0,2}\"/>"
     },
     {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD base type",
+     "line": 10,
+     "quote": "<xs:restriction base=\"xs:base64Binary\">"
+    },
+    {
      "source-file": "oscal_complete_schema.json",
      "role": "JSON Schema datatype",
      "pointers": [
@@ -1857,7 +1863,7 @@
      }
     }
    ],
-   "digest": "50bd94beefa402067a492d1b86bbabb0157836c9dc83cc85cd92de7ce662a06b"
+   "digest": "e4b3a3ec3e4fddb41022dbc7cd52bfaa65b52ac7d38d50be8b5da98c7c9b4d60"
   },
   {
    "key": "F4.value-disagreement:datatype:DateDatatype/xsd-rejects",
@@ -1881,6 +1887,12 @@
      "quote": "<xs:pattern value=\"(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?\"/>"
     },
     {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD base type",
+     "line": 28,
+     "quote": "<xs:restriction base=\"xs:date\">"
+    },
+    {
      "source-file": "oscal_complete_schema.json",
      "role": "JSON Schema datatype",
      "pointers": [
@@ -1893,7 +1905,7 @@
      }
     }
    ],
-   "digest": "8b7c58faf1ab6f6389eaa4c2c7021e8a9e720f81de0d1f7a2ed125cca9f94903"
+   "digest": "bf90b4982ada56e16dc029b14f36079e86cb6524b2933f92156879e5ce1aab76"
   },
   {
    "key": "F4.value-disagreement:datatype:StringDatatype/json-rejects",
@@ -1919,6 +1931,12 @@
      "quote": "<xs:pattern value=\"\\S(.*\\S)?\">"
     },
     {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD base type",
+     "line": 179,
+     "quote": "<xs:restriction base=\"xs:string\">"
+    },
+    {
      "source-file": "oscal_complete_schema.json",
      "role": "JSON Schema datatype",
      "pointers": [
@@ -1931,7 +1949,7 @@
      }
     }
    ],
-   "digest": "758a1d261586317d714928942e9cfa12a152c5127685e536d8aef4cfce7441c6"
+   "digest": "2a47754a9c732aa576300de4b8a3d563b5fb3ce4c7d612cddd045c52af6c1613"
   },
   {
    "key": "F4.value-disagreement:datatype:URIReferenceDatatype/xsd-rejects",
@@ -1957,6 +1975,12 @@
      "quote": "<xs:pattern value=\"\\S(.*\\S)?\">"
     },
     {
+     "source-file": "metaschema-datatypes.xsd",
+     "role": "XSD base type",
+     "line": 231,
+     "quote": "<xs:restriction base=\"xs:anyURI\">"
+    },
+    {
      "source-file": "oscal_complete_schema.json",
      "role": "JSON Schema datatype",
      "pointers": [
@@ -1969,7 +1993,7 @@
      }
     }
    ],
-   "digest": "76217970328028f7d13222f78476f5649e258ec8f6c2e460e44143eaaf39115d"
+   "digest": "53cfeca35da653b0c889a291693ca58bc97ac50a745a93dd737510a5ced6df42"
   }
  ]
 }

@@ -80,6 +80,7 @@ class XsdType:
     line: int
     base: str  # a built-in "xs:..." type, or the name of another datatype of the file
     patterns: tuple[tuple[int, str], ...]  # (line of xs:pattern, value)
+    base_line: int = 0  # line of the xs:restriction element that names the base
 
 
 def parse_xsd_types(data: bytes) -> dict[str, XsdType]:
@@ -93,7 +94,9 @@ def parse_xsd_types(data: bytes) -> dict[str, XsdType]:
         patterns = tuple(
             (p.line, p.attrs.get("value", "")) for p in restriction.elements("pattern")
         )
-        out[name] = XsdType(name, simple.line, restriction.attrs.get("base", ""), patterns)
+        out[name] = XsdType(
+            name, simple.line, restriction.attrs.get("base", ""), patterns, restriction.line
+        )
     return out
 
 
@@ -828,6 +831,24 @@ def _offset_valid(offset: str) -> bool:
     return minutes < 60 and (hours < 14 or (hours == 14 and minutes == 0))
 
 
+def _offset_status(offsets: list[str]) -> str:
+    """Which rejected offsets a zone uses today and which ones no zone uses any more.
+
+    The table of ``oracles.utc_offsets`` records the last year of an offset that ended, so the
+    summary does not say "in use" of an offset that a zone dropped.
+    """
+    table = {entry.offset: entry for entry in oracles.utc_offsets()}
+    current = [o for o in offsets if table[o].last_year is None]
+    ended = [o for o in offsets if table[o].last_year is not None]
+    parts = []
+    if current:
+        parts.append(f"In use today: {', '.join(current)}.")
+    if ended:
+        listed = ", ".join(f"{o} (last used in {table[o].last_year})" for o in ended)
+        parts.append(f"No longer in use: {listed}.")
+    return " ".join(parts)
+
+
 @dataclass(slots=True)
 class DateSource:
     """A pattern source for one date-like datatype: JSON Schema or XSD."""
@@ -1052,8 +1073,8 @@ def _date_candidates(
             "utc-offset-rejected",
             "",
             "defect",
-            f"{name}: {where} rejects {len(result['offsets'])} UTC offsets in use, "
-            f"for example {result['offsets'][0]}.",
+            f"{name}: {where} rejects {len(result['offsets'])} UTC offsets that zones have used "
+            f"since 2000. {_offset_status(result['offsets'])}",
             result["offsets"],
         )
     if result["24:00:00"]:
@@ -1242,6 +1263,13 @@ def _value_candidates(
         subjects=[Subject(DATATYPES_FILE, xsd.line)],
         sources=[
             ctx.metaschema_source(DATATYPES_FILE, line, "XSD datatype"),
+            # The base type can reject a value that the pattern accepts, for example
+            # xs:base64Binary rejects "+1", so the evidence quotes it.
+            *(
+                [ctx.metaschema_source(DATATYPES_FILE, xsd.base_line, "XSD base type")]
+                if xsd.base_line
+                else []
+            ),
             ctx.json_source([f"#/definitions/{pointer_token(name)}"], "JSON Schema datatype"),
         ],
         witnesses=sorted(witnesses),

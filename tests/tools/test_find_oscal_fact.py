@@ -121,7 +121,9 @@ class TestSubjects:
         ]
 
     def test_uuid_matches_the_datatype_and_each_definition_named_uuid(self) -> None:
-        subjects = [s for p in every_page("uuid") for s in p["subjects"]]
+        # A page lists the subjects of its entries, so a subject can repeat across pages.
+        by_id = {s["id"]: s for p in every_page("uuid") for s in p["subjects"]}
+        subjects = list(by_id.values())
         kinds = [s["kind"] for s in subjects]
         assert kinds.count("datatype") == 1
         assert [s["name"] for s in subjects if s["kind"] == "datatype"] == ["UUIDDatatype"]
@@ -186,12 +188,30 @@ class TestTierA:
     def test_a_definition_with_a_uri_flag_gives_the_uri_datatype_at_its_lines(self) -> None:
         a3 = entries("document-id", "A.3")
         uri = [e for e in a3 if e["datatype"] == "URIDatatype"]
-        assert [e["role"] for e in uri] == ["datatype description", "datatype pattern"]
-        description, pattern = uri
+        assert [e["role"] for e in uri] == [
+            "datatype description",
+            "datatype base type",
+            "datatype pattern",
+        ]
+        description, base, pattern = uri
+        assert base["quote"] == '<xs:restriction base="xs:anyURI">'
+        assert description["line"] < base["line"] < pattern["line"]
         assert "A universal resource identifier (URI)" in description["quote"]
         assert 'xs:pattern value="[a-zA-Z]' in pattern["quote"]
         assert description["source-file"] == pattern["source-file"] == DATATYPES_FILE
         assert description["line"] < pattern["line"]
+
+    def test_a_datatype_quotes_the_xsd_base_type_between_description_and_pattern(self) -> None:
+        # xs:base64Binary rejects "+1" although the pattern accepts it, so the base type is evidence.
+        a3 = entries("Base64Datatype", "A.3")
+        assert [e["role"] for e in a3] == [
+            "datatype description",
+            "datatype base type",
+            "datatype pattern",
+        ]
+        base = a3[1]
+        assert base["quote"] == '<xs:restriction base="xs:base64Binary">'
+        assert base["quote"] == source_line(DATATYPES_FILE, base["line"])
 
     def test_a_constraint_id_gives_the_constraint_and_its_definition(self) -> None:
         cid = "oscal-component-inherited-uuid-value-datatype"
