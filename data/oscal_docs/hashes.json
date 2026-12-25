@@ -1,7 +1,7 @@
 {
-  "commit": "'bd7812d21854bd243543cdf0c3ba95f90f345187'",
+  "commit": "'1a57cfb999bf7e2f2ffc701b9bc4f36e0e59a048'",
   "file_hashes": {
-    "awesome-oscal.md": "77eed89466fbd1dcef131f39c498743675306bf7e1e4a211dc147838accb8c61",
-    "awesome-oscal.SOURCE_COMMIT": "15387346e656d9b0813ae5855c74d61c0baa2943f3e41e5cf208390559d0af15"
+    "awesome-oscal.SOURCE_COMMIT": "8a349fbeda31328fc5b50394f56fb1bcde058521a02650a42c80af924c67ac58",
+    "awesome-oscal.md": "7ed0b7f7da1afe01bd8650a0a3f8ca5d62b2283f465ff588b4f24414e7e44457"
   }
 }
